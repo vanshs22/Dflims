@@ -13,9 +13,10 @@ Read `STUDIO/references/making-videos.md` for the full module list. Summary:
 Built-in: `heroMan`, `scanHead`. For custom or more realistic people read `references/humans.md`.
 
 ## Non-body topics
-The template has no space, machine or data sets. Build them as a new module in `src/core/` from three.js primitives and
-licensed models (record source and licence), preview it alone from 3 angles, then use it in shots. Reuse `engine.js`
-(`makeEngine`, `lightRig`) so the look stays consistent.
+- Space: `src/core/space.js` (ray-traced `blackHole`, jointed `astronaut` with stretch/redshift/fade, `ship`, `arrow`, `debris`).
+  Full worked example: `SKILL/examples/blackhole/` (research, script, storyboard, shots). Copy its `shots.js` as the start point.
+- Anything else (machines, data, history) has no set yet. Build a module like `space.js` from three.js primitives, preview it
+  from 3 angles, then use it in shots. Scenes with no body parts render far faster (about 1-2 s per frame).
 
 ## Credits to include
 Lee Perry-Smith head scan (CC BY 3.0), BodyParts3D (CC BY-SA 2.1 JP), Poly Haven (CC0), MakeHuman/MPFB (CC0), Kokoro (Apache-2.0), three.js (MIT).
