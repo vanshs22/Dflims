@@ -17,5 +17,5 @@ Score each shot 1-5 on clarity, beauty, motion. Fix every score under 4. Two fix
 It cannot judge beauty or truth; the frame review does.
 
 ## Render time
-Software WebGL: about 3 s per frame, so 35 s is about 50 min. Iterate with sheets. Final only when the sheet passes.
+Software WebGL: 3-5 s per frame, so 35 s is 50-90 min. Run the final render in the background with a 2 h limit, or split it by time range. Iterate with sheets. Final only when the sheet passes.
 `QS='&res=1.5'` supersamples (sharper, about 2x time). Set `SOFTWARE_GL=1` without a GPU and `CHROME=<binary>` if not found.
