@@ -65,11 +65,13 @@ def sound_patch(mix_py):
     patch(mix_py, "        x = render_fx(c)\n        if x is None: print", "        if c['type'] == 'drop': continue\n        x = render_fx(c)\n        if x is None: print")
 
 def film_patch(main_js):
-    """?blur=N: average N moments inside each frame's shutter = real motion blur; no black fade on the first frame"""
+    """?blur=N: average N moments inside each frame's shutter = real motion blur; no black fades, so the short loops"""
     patch(main_js, "    OP.draw = draw;", """    const BLUR = +(new URLSearchParams(location.search).get('blur') || 1), acc = layer(), XX = acc.getContext('2d');
     OP.draw = BLUR < 2 ? draw : (t) => { for (let i = 0; i < BLUR; i++) { draw(t + (i / BLUR - 0.5) * 0.5 / 30); XX.globalAlpha = 1 / (i + 1); XX.drawImage(cv, 0, 0); } MAIN.setTransform(1, 0, 0, 1, 0, 0); MAIN.globalAlpha = 1; MAIN.drawImage(acc, 0, 0); };""")
+    patch(main_js, "\n  drawCaption(t);", "\n  if (!location.search.includes('nocaps')) drawCaption(t);")
     patch(main_js, "OP.frame = (t, q = 0.92) => { draw(t);", "OP.frame = (t, q = 0.92) => { OP.draw(t);")
-    patch(main_js, "Math.min(clamp(t / 0.25), clamp((T.dur - t) / 0.4))", "clamp((T.dur - t) / 0.3)")
+    patch(main_js, "Math.min(clamp(t / 0.25), clamp((T.dur - t) / 0.4))", "1")
+    patch(main_js.parent / 'core/captions.js', "lineEnd + 0.35 : next.s) : T.dur", "lineEnd + 0.35 : next.s) : lineEnd + 0.4")
 
 def apply_overlay(engine):
     core = engine / 'src/core'

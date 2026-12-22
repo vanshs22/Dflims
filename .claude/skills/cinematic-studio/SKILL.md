@@ -16,21 +16,22 @@ Direct first, code second. Never go from topic to shots without the storyboard.
 ## Ask once, only what is missing
 Topic or script, audience, length (default 35 s). Given a bare topic, take the defaults and say so.
 
-## Pipeline: each stage writes a file and passes its gate before the next
-| # | Stage | Read | Output | Gate |
+## Pipeline: do not move on until the gate passes
+| # | Stage | Read | Command | Gate |
 |---|---|---|---|---|
-| 1 | Research | references/science.md | `research.json` | every claim has 2 sources or is marked uncertain |
-| 2 | Story | references/story.md | `script.json` | hook in first line, payoff answers it |
-| 3 | Storyboard | references/direction.md | `storyboard.json` | `scripts/storyboard_check.py <project>` passes |
-| 4 | Assets | references/engine.md | list of modules/models to reuse or build | each new object previewed alone |
-| 5 | Voice | references/engine.md | `data/narration.wav`, `words.json` | 2.2-3.0 words/s |
-| 6 | Build shots | references/engine.md | `src/shots.js` | `capture.mjs check` prints CHECK OK |
-| 7 | Look | references/quality.md | contact sheet | `scripts/frame_check.py review/s` passes, then **judge every frame** |
-| 8 | Render + QA | references/quality.md | MP4, cover, description | `scripts/qa.py` and `scripts/frame_check.py` pass on the MP4, then check a 2 fps strip |
+| 1 | Facts | references/science.md | | every claim has 2 sources, or is left out |
+| 2 | Story | references/story.md, references/film-file.md | `film.py new <name>`, then edit `film.json` | `film.py check <name>` prints STORY OK |
+| 3 | Cast and things | | `make_character.py`, `fetch_assets.py` | each person seen close up: eyes, nose, hair |
+| 4 | Pictures | references/film-file.md | `film.py look <name>` | FRAMING OK, then **judge every picture yourself** |
+| 5 | Mute test | | `film.py mute <name>` | a fresh reader who sees only `review/mute.jpg` tells the story back correctly; clarity 7/10 or more |
+| 6 | Preview | | `film.py preview <name>` | **the user watches it and says yes** |
+| 7 | Final | references/quality.md | `film.py final <name> --blur 4` | `scripts/qa.py` and `scripts/frame_check.py` pass on the MP4 |
 
-New project: `python SKILL/scripts/new_video.py <name>`.
+Scripts are in `SKILL/scripts/`. A paid GPU is only for stage 7, after a price and a yes.
+Before the first person: `make_character.py --setup`, then `fetch_assets.py bones` and `fetch_assets.py sfx`.
+For a shot the film file cannot do, use the older hand-written route: references/direction.md, references/engine.md, `storyboard_check.py`.
 
-Fix only the shot that failed. Re-render the sheet after every fix.
+If the mute test fails, change the picture, not the reader. Fix only the beat that failed, then look again.
 
 ## Non-negotiables
 - Every narration line changes what the viewer sees. No narrator over a standing character.

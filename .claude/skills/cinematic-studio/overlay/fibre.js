@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 const RINGS = 260, SEG = 14;
 export const FIBRES = {
-  nerve: { color: '#F6C945', spark: '#FFF3B0', radius: 0.0062, density: 5.5, dir: -1, rough: 0.35 },   // touch travels up to the brain
+  nerve: { color: '#FFAA00', spark: '#FFE27A', radius: 0.0085, density: 5.5, dir: -1, rough: 0.35 },   // touch travels up to the brain
   artery: { color: '#D9263A', spark: '#FF6A5A', radius: 0.0055, density: 4, dir: 1, rough: 0.3 },
   vein: { color: '#3E63C9', spark: '#86A8FF', radius: 0.0055, density: 3, dir: -1, rough: 0.3 },
   airway: { color: '#8FE3D0', spark: '#E4FFF8', radius: 0.012, density: 3, dir: 1, rough: 0.4 },
@@ -36,10 +36,10 @@ export function fibre(kind, { radius, color } = {}) {
       base.set(s.color || D.color); sp.set(D.spark); Nn.set(0, 0, 1);
       for (let i = 0; i <= RINGS; i++) {
         const u = i / RINGS; curve.getPoint(u, p); curve.getTangent(u, T); Nn.sub(q.copy(T).multiplyScalar(Nn.dot(T))).normalize(); Bn.crossVectors(T, Nn);
-        const near = bump((u - s.at) * L, 0.022) * s.squeeze, past = D.dir < 0 ? THREE.MathUtils.smoothstep(s.at - u, -0.01, 0.02) : THREE.MathUtils.smoothstep(u - s.at, -0.01, 0.02), cut = past * s.squeeze;
+        const near = bump((u - s.at) * L, 0.03) * s.squeeze, past = D.dir < 0 ? THREE.MathUtils.smoothstep(s.at - u, -0.01, 0.02) : THREE.MathUtils.smoothstep(u - s.at, -0.01, 0.02), cut = past * s.squeeze;
         const f = (((u * L * D.density - D.dir * s.phase) % 1) + 1) % 1, pulse = bump(f - 0.5, 0.1) * s.flow * (1 - cut);
         const k = Math.floor(u * L * 45), storm = s.wild * Math.max(0, hash(k, Math.floor(t * 15)) - 0.45) * 1.8, jam = s.squeeze * s.flow * bump((u - s.at - D.dir * -0.028) * L * 1.0, 0.03);
-        const wob = s.wild * 0.0035, a = R * (1 + 0.55 * pulse + 0.7 * storm) * (1 - 0.35 * near) * (s.show ?? 1), fl = 1 - 0.62 * near;
+        const wob = s.wild * 0.0035, a = R * (1 + 0.55 * pulse + 0.7 * storm) * (1 - 0.6 * near) * (s.show ?? 1), fl = 1 - 0.7 * near;
         p.x += wob * (hash(k, Math.floor(t * 20)) - 0.5); p.y += wob * (hash(k + 9, Math.floor(t * 20)) - 0.5);
         c.copy(base).lerp(dead, 0.8 * Math.max(cut, s.dead || 0)).lerp(hot, Math.min(1, near * 1.2));
         const gk = 2.4 * pulse + 3.0 * storm;

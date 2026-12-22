@@ -10,7 +10,7 @@ import { fibre, FIBRES } from './fibre.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const io = (k) => { k = clamp(k); return k * k * k * (k * (k * 6 - 15) + 10); };
-export const COLORS = { danger: '#E8252B', blood: '#C81E2E', cold: '#3E63C9', answer: '#FFC928', nerve: '#F6C945', air: '#37C98B', pressure: '#35D6E8', numb: '#7C8796', dead: '#565C66', alive: '#FF9D7A', white: '#FFFFFF', black: '#15181D' };
+export const COLORS = { danger: '#E8252B', blood: '#C81E2E', cold: '#3E63C9', answer: '#FFC928', nerve: '#F6C945', air: '#37C98B', pressure: '#35D6E8', numb: '#74808C', dead: '#515C66', alive: '#FF9D7A', white: '#FFFFFF', black: '#15181D' };
 const colour = (c) => new THREE.Color(COLORS[c] || c);
 const SIZES = { detail: 0.2, close: 0.42, medium: 0.9, wide: 1.95, huge: 4.5 };                       // metres of world the frame is tall
 const FROM = { front: [0, 6], 'front-left': [38, 8], 'front-right': [-38, 8], left: [82, 6], right: [-82, 6], back: [180, 10], 'back-left': [140, 10], 'back-right': [-140, 10], above: [20, 55], below: [10, -28] };
@@ -42,7 +42,9 @@ function stageLights(sc, { key = '#FFE9D0', keyI = 3, rim = '#CFE8FF', rimI = 2.
 const WORLDS = {
   /** plain bright studio: one colour behind, a soft shadow on the ground. The default */
   studio(w) {
-    const S = studioVoid(A.env.studio, w.color || '#62C6F2'), f = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.32 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; f.userData.noAO = true; S.scene.add(f); S.key.intensity = 2.5; S.scene.environmentIntensity = 0.62; S.ao = 0; return S;
+    const S = studioVoid(A.env.studio, w.color || '#62C6F2'), f = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.32 })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; f.userData.noAO = true; S.scene.add(f); S.key.intensity = 4.2; S.key.color.set('#FFF4E8'); S.rim.intensity = 1.5; S.scene.environmentIntensity = 0.62;
+    const c = document.createElement('canvas'); c.width = 256; c.height = 512; const x = c.getContext('2d'), g = x.createRadialGradient(128, 200, 0, 128, 220, 400), base = new THREE.Color(w.color || '#62C6F2'); [[0, 0.1], [0.55, -0.02], [1, -0.15]].forEach(([k, l]) => g.addColorStop(k, '#' + base.clone().offsetHSL(0, 0, l).getHexString())); x.fillStyle = g; x.fillRect(0, 0, 256, 512);
+    S.scene.background = new THREE.CanvasTexture(c); S.scene.background.colorSpace = THREE.SRGBColorSpace; S.ao = 0; return S;
   },
   /** floor and back wall with real textures (or "#hex") */
   room(w) {
@@ -90,7 +92,9 @@ export const VERBS = {
     look: [0.5, (a, e, t, d) => a.tr.look.key(t, d, e.to || null)],
     colour: [0.6, (a, e, t, d) => partsOf(e.part).forEach((p) => { const c = colour(e.to); a.tr['tint.' + p].key(t, d, [c.r, c.g, c.b, e.amount ?? 0.85, e.glow ?? 0]); })],
     clear: [0.6, (a, e, t, d) => partsOf(e.part).forEach((p) => a.tr['tint.' + p].key(t, d, [1, 1, 1, 0, 0]))],
-    open: [0.9, (a, e, t, d) => { a.tr.openAt.key(t, 0.001, e.part || 'body'); a.tr.open.key(t, d, e.size ?? (e.part && e.part !== 'body' ? 0.3 : 2.4)); }], close: [0.7, (a, e, t, d) => a.tr.open.key(t, d, 0)],
+    // open "legR" / "legs" / "armL" / "torso" / "head": only that part turns to glass. "body": all of it. Any other place ("chest", "kneesideR"): a round window
+    open: [0.9, (a, e, t, d) => { const only = /^(leg|arm|torso|head)/.test(e.part || '') ? partsOf(e.part) : null, at = { legs: 'kneeR', legR: 'kneeR', legL: 'kneeL', armR: 'elbowR', armL: 'elbowL', torso: 'spine' }[e.part] || e.part || 'body';
+      a.tr.mask.key(t, a.tr.open.at(t) < 0.01 ? 0.001 : d, REGIONS.map((r) => (!only || only.includes(r) ? 1 : 0))); a.tr.openAt.key(t, 0.001, at); a.tr.open.key(t, d, e.size ?? (only || at === 'body' ? 2.4 : 0.3)); }], close: [0.7, (a, e, t, d) => a.tr.open.key(t, d, 0)],
     pins: [0.5, (a, e, t, d) => { a.pinPart = e.part || 'footR'; a.tr.pins.key(t, d, e.amount ?? 1); }], calm: [0.8, (a, e, t, d) => a.tr.pins.key(t, d, 0)],
   },
   fibre: {
@@ -107,21 +111,21 @@ export const VERBS = {
 };
 const kindOf = (c) => (c.is === 'person' ? 'person' : FIBRES[c.is] ? 'fibre' : 'thing');
 /** sound each verb makes unless the event says "sfx": false (or names its own) */
-const VERB_SFX = { open: 'cinematic-air-soft', squeeze: 'impact-deep-soft', storm: 'digital-interference', pins: 'digital-static', move: null };
+const VERB_SFX = { open: 'whoosh-slow-soft', squeeze: 'impact-deep-soft', storm: 'digital-interference', pins: 'digital-static', move: null };
 
 export function buildFilm(E, F) {
   const shots = [], cues = [], report = []; let line = 0;
   const cam = new THREE.PerspectiveCamera(30, 1080 / 1920, 0.02, 200);
   scenesOf(F).forEach((S, si) => {
     const W = WORLDS[S.world?.is || 'studio'](S.world || {}), sc = W.scene, cast = {}, first = line, at0 = si === 0 ? 0 : L(line) - 0.06;
-    W.key.shadow.mapSize.set(SHADOW, SHADOW); W.key.shadow.radius = 5; W.key.shadow.bias = -0.0003; W.key.shadow.normalBias = 0.01;
+    W.key.shadow.mapSize.set(SHADOW, SHADOW); W.key.shadow.radius = 9; W.key.shadow.bias = -0.0003; W.key.shadow.normalBias = 0.01;
 
     for (const [n, c] of Object.entries(S.cast || {})) {
       const kind = kindOf(c), a = (cast[n] = { n, c, kind, tr: {} }), tr = (k, v) => (a.tr[k] = new Track(v)), p3 = (p) => (p && p.length === 2 ? [p[0], 0, p[1]] : p || [0, 0, 0]);
       if (kind === 'person') {
         a.P = person(A.models[`${si}:${n}`], A, { hair: c.hairColor }); a.obj = a.P.group; sc.add(a.obj);
-        tr('pose', c.pose || 'stand'); tr('face', c.face || 'neutral'); tr('look', c.look || null); tr('open', 0); tr('openAt', 'body'); tr('pins', 0); REGIONS.forEach((r) => tr('tint.' + r, [1, 1, 1, 0, 0]));
-        const NP = 46, needle = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0011, 0.00012, 0.05, 10).translate(0, 0.025, 0), new THREE.MeshStandardMaterial({ color: '#e8edf2', metalness: 0.95, roughness: 0.18 }), NP), heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0032, 16, 12).translate(0, 0.05, 0), new THREE.MeshPhysicalMaterial({ color: '#F0392B', roughness: 0.25, clearcoat: 1 }), NP);
+        tr('pose', c.pose || 'stand'); tr('face', c.face || 'neutral'); tr('look', c.look || null); tr('open', 0); tr('openAt', 'body'); tr('mask', REGIONS.map(() => 1)); tr('pins', 0); REGIONS.forEach((r) => tr('tint.' + r, [1, 1, 1, 0, 0]));
+        const NP = 80, needle = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0011, 0.00012, 0.05, 10).translate(0, 0.025, 0), new THREE.MeshStandardMaterial({ color: '#e8edf2', metalness: 0.95, roughness: 0.18 }), NP), heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0032, 16, 12).translate(0, 0.05, 0), new THREE.MeshPhysicalMaterial({ color: '#F0392B', roughness: 0.25, clearcoat: 1 }), NP);
         needle.frustumCulled = heads.frustumCulled = false; needle.castShadow = true; a.pins = [needle, heads]; sc.add(needle, heads); a.NP = NP;
       } else if (kind === 'fibre') { a.F = fibre(c.is, { radius: c.radius, color: c.color }); sc.add(a.F.mesh); a.win = cast[c.of].P.U; a.F.window(c.outside ? null : a.win); a.sq = c.squeezeAt || c.path[0]; tr('flow', c.flow ?? 1); tr('rate', 1.4); tr('squeeze', 0); tr('wild', 0); tr('show', c.hidden ? 0 : 1); tr('size', 1); a.extra = (c.branches || []).map(() => { const f = fibre(c.is, { radius: (c.radius || FIBRES[c.is].radius) * 0.55, color: c.color }); f.window(c.outside ? null : a.win); sc.add(f.mesh); return f; }); }
       else {
@@ -152,7 +156,7 @@ export function buildFilm(E, F) {
         const v = VERBS[a.kind][e.act]; if (!v) throw new Error(`${id}: ${n} can't "${e.act}". ${a.kind} can: ${Object.keys(VERBS[a.kind])}`);
         const t = when(e), ev = { ...e, part: e.part || p }; if (e.act === 'move') ev.to = ev.to.length === 2 ? [ev.to[0], 0, ev.to[1]] : ev.to; if (e.act === 'pose' && !POSES[e.to]) throw new Error(`${id}: pose "${e.to}"? Use ${Object.keys(POSES)}`);
         if (e.act === 'colour' && a.kind === 'person' && !partsOf(ev.part)) throw new Error(`${id}: part "${ev.part}" can't take a colour. Use ${REGIONS}, legs, body`);
-        v[1](a, ev, t, e.over ?? v[0]); const s = e.sfx === false ? null : typeof e.sfx === 'string' ? e.sfx : VERB_SFX[e.act]; if (s) cues.push({ t, type: s, gain: e.gain ?? 0.5 });
+        v[1](a, ev, t, e.over ?? v[0]); const s = e.sfx === false ? null : typeof e.sfx === 'string' ? e.sfx : VERB_SFX[e.act]; if (s) cues.push({ t, type: s, gain: e.gain ?? (/^digital/.test(s) ? 0.22 : 0.5) });
       }
       for (const s of b.sfx || []) cues.push({ t: when(s), type: s.play, gain: s.gain ?? 0.5, ...(s.dur ? { dur: s.dur } : {}) });
       if (b.quiet) cues.push({ t: when(b.quiet === true ? {} : b.quiet), type: 'drop', dur: b.quiet.for ?? 1.2 });
@@ -176,13 +180,14 @@ export function buildFilm(E, F) {
         a.obj.rotation.x = P.tilt; const lk = a.tr.look.names(t), lookTo = (q) => { if (!q) return [0, 0]; const h = a.P.at('head'), v = a.obj.worldToLocal(find(q)()).sub(a.obj.worldToLocal(h)); return [clamp(Math.atan2(v.x, v.z), -1.1, 1.1), clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.5, 0.75)]; };
         a.P.pose(P, f.a === f.b ? f.b : { [f.a]: 1 - f.k + 1e-4, [f.b]: f.k + 1e-4 }, t, lerpN(lookTo(lk.a), lookTo(lk.b), lk.k));
         for (const r of REGIONS) { const q = a.tr['tint.' + r].at(t); a.P.tint(r, { r: q[0], g: q[1], b: q[2] }, q[3], q[4]); }
-        a.P.open(a.P.at(a.tr.openAt.names(t).b === 'body' ? 'body' : a.tr.openAt.names(t).b), a.tr.open.at(t));
+        a.P.open(a.P.at(a.tr.openAt.names(t).b), a.tr.open.at(t), a.tr.mask.at(t));
         const k = a.tr.pins.at(t); a.pins.forEach((m) => (m.visible = k > 0.01)); if (k > 0.01) { const M = new THREE.Matrix4(), q = new THREE.Quaternion(), pts = a.P.skin(a.pinPart, a.NP, 3); a.pins.forEach((m) => { m.count = Math.min(a.NP, pts.length); });
-          pts.forEach((s, i) => { const h = Math.sin(i * 12.9898) * 43758.5453, r = h - Math.floor(h), ph = (t * (1.7 + r * 1.6) + r * 7) % 1, out = ph < 0.25 ? 0.05 * (1 - ph / 0.25) ** 2 : ph < 0.6 ? 0 : 0.05 * io((ph - 0.6) / 0.4), on = i / pts.length < k ? 1 : 0; q.setFromUnitVectors(V(0, 1, 0), s.n); M.compose(s.p.clone().addScaledVector(s.n, out - 0.004), q, V(on, on, on)); a.pins.forEach((m) => m.setMatrixAt(i, M)); }); a.pins.forEach((m) => (m.instanceMatrix.needsUpdate = true)); }
+          pts.forEach((s, i) => { const h = Math.sin(i * 12.9898) * 43758.5453, r = h - Math.floor(h), ph = (t * (1.7 + r * 1.6) + r * 7) % 1, out = ph < 0.15 ? 0.03 * (1 - ph / 0.15) ** 2 : ph < 0.75 ? 0 : 0.03 * io((ph - 0.75) / 0.25), on = i / pts.length < k ? clamp((s.n.y + 0.25) * 6) : 0; q.setFromUnitVectors(V(0, 1, 0), s.n); M.compose(s.p.clone().addScaledVector(s.n, out - 0.008), q, V(on, on, on)); a.pins.forEach((m) => m.setMatrixAt(i, M)); }); a.pins.forEach((m) => (m.instanceMatrix.needsUpdate = true)); }
       }
+      for (const a of Object.values(cast)) if (a.kind === 'thing' && a.c.stick) { a.obj.position.add(find(a.c.stick)()); a.obj.updateMatrixWorld(true); }   // rides on a place on someone; its own "at" is the distance from there
       for (const a of Object.values(cast)) if (a.kind === 'fibre') {
         const P = cast[a.c.of].P, pts = a.c.path.map((n) => P.at(n)), si2 = a.c.path.indexOf(a.sq), curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), len = curve.getLengths(400), tot = len[400], uAt = (i) => i / (pts.length - 1);
-        const s = { phase: sample(a.ph, t), flow: a.tr.flow.at(t), wild: a.tr.wild.at(t), squeeze: a.tr.squeeze.at(t), at: uAt(Math.max(0, si2)), show: a.tr.show.at(t), size: a.tr.size.at(t) }; a.F.update(pts, s, t);
+        const s = { phase: sample(a.ph, t), flow: a.tr.flow.at(t), dead: 1 - clamp(a.tr.flow.at(t)), wild: a.tr.wild.at(t), squeeze: a.tr.squeeze.at(t), at: uAt(Math.max(0, si2)), show: a.tr.show.at(t), size: a.tr.size.at(t) }; a.F.update(pts, s, t);
         a.extra.forEach((f, i) => { const b = a.c.branches[i], root = P.at(a.c.path[a.c.path.length - 1]), prev = P.at(a.c.path[a.c.path.length - 2]), end = P.at(b); f.update([prev.clone().lerp(root, 0.9), root, root.clone().lerp(end, 0.5).add(V(0, 0.004, 0)), end], { ...s, squeeze: 0, phase: s.phase + i * 0.17 }, t); }); void tot;
       }
     };

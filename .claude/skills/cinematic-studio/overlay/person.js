@@ -29,7 +29,7 @@ export const POSES = {
   sit: SIT,
   // right knee over the left: the right foot hangs free
   sit_crossed: pose({ ...SIT, side: 0.01, lean: 0.07, ankle: { L: [0.08, 0.075, 0.4], R: [0.22, 0.3, 0.55] }, knee: { L: [0.1, 0.9, 0.7], R: [0.02, 0.95, 0.62] }, toe: { L: [0.12, -0.25, 1], R: [0.25, -0.55, 1] },
-    wrist: { R: [-0.07, 0.71, 0.3], L: [0.17, 0.65, 0.24] }, hand: { R: [0.75, -0.3, 0.6], L: [-0.15, -0.25, 1] } }),
+    wrist: two([-0.27, 0.56, 0.04]), elbow: two([-0.5, 0.8, -0.3]), hand: two([0.1, -0.9, 0.4]) }),   // hands on the seat, so the knees stay in view
   sit_lean: pose({ ...SIT, hand: two([0.4, -0.6, 0.5]), lean: 0.55, nod: 0.1, wrist: two([-0.12, 0.55, 0.42]), elbow: two([-0.4, 0.5, 0.1]) }),
   rub_foot: pose({ ...SIT, hand: { R: [0.8, -0.4, 0.2], L: [-0.8, -0.4, 0.2] }, curl: 0.45, lean: 0.62, nod: 0.25, ankle: { L: [0.12, 0.075, 0.42], R: [0.13, 0.52, 0.42] }, knee: { L: [0.16, 0.9, 0.7], R: [-0.5, 0.75, 0.45] }, toe: { L: [0.12, -0.25, 1], R: [1, -0.1, 0.35] }, wrist: { R: [0.06, 0.6, 0.5], L: [0.24, 0.62, 0.5] } }),
   // weight on the left leg, the right foot just off the floor
@@ -62,25 +62,31 @@ function regionAttributes(mesh) {
 }
 const VDEF = 'attribute vec4 aRegA; attribute vec4 aRegB; varying vec4 vRegA; varying vec4 vRegB; varying vec3 vWPos;';
 const VSET = 'vRegA = aRegA; vRegB = aRegB; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;';
-const FDEF = `uniform vec4 uTint[8]; uniform vec3 uGlow[8]; uniform vec3 uOpenC; uniform float uOpenR; varying vec4 vRegA; varying vec4 vRegB; varying vec3 vWPos;
+const FDEF = `uniform vec4 uTint[8]; uniform vec3 uGlow[8]; uniform vec3 uOpenC; uniform float uOpenR; uniform vec4 uMaskA; uniform vec4 uMaskB; varying vec4 vRegA; varying vec4 vRegB; varying vec3 vWPos;
+  float openR(){ return uOpenR * clamp(dot(vRegA, uMaskA) + dot(vRegB, uMaskB), 0.0, 1.0); }
   vec4 regTint(){ vec4 t = vec4(0.0); for (int i = 0; i < 4; i++) { t += vec4(uTint[i].rgb, 1.0) * uTint[i].a * vRegA[i]; t += vec4(uTint[i + 4].rgb, 1.0) * uTint[i + 4].a * vRegB[i]; } return vec4(t.rgb / max(t.a, 1e-4), clamp(t.a, 0.0, 1.0)); }
   vec3 regGlow(){ vec3 g = vec3(0.0); for (int i = 0; i < 4; i++) g += uGlow[i] * vRegA[i] + uGlow[i + 4] * vRegB[i]; return g; }`;
-function tintable(m, U) {
+/** average skin colour of a texture, as a ratio to its own brightness (linear light) */
+function skinTone(map) {
+  const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); x.drawImage(map.image, 0, 0, 16, 16); const d = x.getImageData(0, 0, 16, 16).data, k = new THREE.Color(0, 0, 0), q = new THREE.Color();
+  for (let i = 0; i < d.length; i += 4) k.add(q.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255, THREE.SRGBColorSpace)); return k.multiplyScalar(1 / (0.3 * k.r + 0.6 * k.g + 0.1 * k.b));
+}
+function tintable(m, U, tone) {
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
   m.onBeforeCompile = (s, r) => {
     if (prev) prev.call(m, s, r); Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VDEF).replace('#include <project_vertex>', '#include <project_vertex>\n' + VSET);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FDEF)
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n float dOpen = distance(vWPos, uOpenC) - uOpenR; if (dOpen < 0.0) discard;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\n { vec4 rt = regTint(); float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(diffuseColor.rgb, rt.rgb * (0.45 + 0.9 * l), rt.a); }')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n float dOpen = distance(vWPos, uOpenC) - openR(); if (dOpen < 0.0) discard;')
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${tone ? ` { float sl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(diffuseColor.rgb, sl * vec3(${[tone.r, tone.g, tone.b].map((v) => v.toFixed(3))}), 0.6 * (1.0 - vRegA.x)); }` : ''}` + ' { vec4 rt = regTint(); float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(diffuseColor.rgb, rt.rgb * (0.45 + 0.9 * l), rt.a); }')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += regGlow() + vec3(0.35, 0.85, 1.0) * smoothstep(0.012, 0.0, dOpen) * step(0.001, uOpenR);');
   };
-  m.customProgramCacheKey = () => key + '|tint'; m.needsUpdate = true;
+  m.customProgramCacheKey = () => key + '|tint' + (tone ? tone.getHexString() : ''); m.needsUpdate = true;
 }
 function glassBody(U) {
   return new THREE.ShaderMaterial({ uniforms: { ...U, uCol: { value: new THREE.Color('#E9FBFF') } }, transparent: true, depthWrite: false,
     vertexShader: `#include <common>\n#include <skinning_pars_vertex>\n${VDEF} varying vec3 vN; varying vec3 vVw; void main(){\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n vec4 mv = modelViewMatrix * vec4(transformed, 1.0); vN = normalize(normalMatrix * objectNormal); vVw = normalize(-mv.xyz); ${VSET} gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `${FDEF} uniform vec3 uCol; varying vec3 vN; varying vec3 vVw; void main(){ if (distance(vWPos, uOpenC) > uOpenR) discard;
+    fragmentShader: `${FDEF} uniform vec3 uCol; varying vec3 vN; varying vec3 vVw; void main(){ if (distance(vWPos, uOpenC) > openR()) discard;
       float f = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vVw))), 0.0, 1.0), 2.0); vec4 rt = regTint();
       vec3 c = mix(uCol * vec3(0.30, 0.52, 0.68), uCol * 1.15, smoothstep(0.05, 0.75, f)); c = mix(c, rt.rgb * (0.7 + 0.6 * f), rt.a) + regGlow();
       gl_FragColor = vec4(c, clamp(0.13 + 0.62 * f + 0.45 * rt.a, 0.0, 0.92)); }` });
@@ -99,6 +105,15 @@ function bonePiece(obj, mat) {
   }
   return { g, pts };
 }
+/** split small loose parts (a kneecap) off a bone piece */
+function splitLoose(piece) {
+  const m = piece.g.children[0], ix = m.geometry.index.array, n = m.geometry.attributes.position.count, up = Int32Array.from({ length: n }, (_, i) => i), top = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (let i = 0; i < ix.length; i += 3) { up[top(ix[i])] = top(ix[i + 1]); up[top(ix[i + 1])] = top(ix[i + 2]); }
+  const size = {}; for (let i = 0; i < n; i++) { const r = top(i); size[r] = (size[r] || 0) + 1; } const A = [], B = [];
+  for (let i = 0; i < ix.length; i += 3) (size[top(ix[i])] > n * 0.12 ? A : B).push(ix[i], ix[i + 1], ix[i + 2]); if (!B.length) return null;
+  const g2 = m.geometry.clone(); g2.setIndex(B); m.geometry.setIndex(A); const g = new THREE.Group(), k = new THREE.Mesh(g2, m.material); k.castShadow = true; g.add(k); g.position.copy(piece.g.position); g.quaternion.copy(piece.g.quaternion); g.scale.copy(piece.g.scale);
+  const c = V(); for (const i of B) c.add(new THREE.Vector3().fromBufferAttribute(g2.attributes.position, i)); c.multiplyScalar(1 / B.length); g2.translate(-c.x, -c.y, -c.z); g.position.add(c.multiply(g.scale).applyQuaternion(g.quaternion)); return { g };   // turns about its own middle
+}
 const mean = (a) => a.reduce((s, p) => s.add(p), V()).multiplyScalar(1 / Math.max(1, a.length));
 /** move a piece so its own axis a→b lies on the person's joint line A→B */
 function fitBetween(piece, a, b, A, B, scale) {
@@ -111,11 +126,11 @@ export function person(gltf, A, { hair = '#ffffff' } = {}) {
   const B = H.B, wp = (b) => { b.updateWorldMatrix(true, false); return b.getWorldPosition(V()); };
   for (const k in H.bones) { const b = H.bones[k]; b.userData.pos0 = b.position.clone(); }
   // glTF loading drops the dots from bone names: recover the side from the last letter
-  const U = { uTint: { value: REGIONS.map(() => new THREE.Vector4(1, 1, 1, 0)) }, uGlow: { value: REGIONS.map(() => V()) }, uOpenC: { value: V() }, uOpenR: { value: 0 } };
+  const U = { uTint: { value: REGIONS.map(() => new THREE.Vector4(1, 1, 1, 0)) }, uGlow: { value: REGIONS.map(() => V()) }, uOpenC: { value: V() }, uOpenR: { value: 0 }, uMaskA: { value: new THREE.Vector4(1, 1, 1, 1) }, uMaskB: { value: new THREE.Vector4(1, 1, 1, 1) } };
   const glass = glassBody(U), ghosts = [];
   for (const o of H.meshes) {
     regionAttributes(o);
-    if (!o.material.userData.tint) { o.material.userData.tint = 1; tintable(o.material, U); }
+    if (!o.material.userData.tint) { o.material.userData.tint = 1; tintable(o.material, U, /body/i.test(o.material.name) && o.material.map ? skinTone(o.material.map) : null); }
     const n = o.material.name.toLowerCase();
     if (/high-poly/.test(n)) { o.material.depthWrite = true; if (/eye/.test(n) === false) o.castShadow = false; }
     if (/hair|brow|lash/.test(n)) {                                           // solid core + soft see-through edges, so strands do not look cut out with scissors
@@ -123,7 +138,7 @@ export function person(gltf, A, { hair = '#ffffff' } = {}) {
       const soft = o.material.clone(); soft.onBeforeCompile = () => {}; soft.customProgramCacheKey = () => ''; Object.assign(soft, { alphaTest: 0.02, transparent: true, depthWrite: false }); soft.userData = {}; tintable(soft, U);
       const e = new THREE.SkinnedMesh(o.geometry, soft); e.bind(o.skeleton, o.bindMatrix); e.frustumCulled = false; e.renderOrder = 3; e.receiveShadow = true; o.parent.add(e); if (!core) o.castShadow = false;
     }
-    if (/body|suit|shoes|ears/.test(n)) { const s = new THREE.SkinnedMesh(o.geometry, glass); s.bind(o.skeleton, o.bindMatrix); s.frustumCulled = false; s.renderOrder = 5; s.visible = false; o.parent.add(s); ghosts.push(s); }
+    if (/body|ears/.test(n)) { const s = new THREE.SkinnedMesh(o.geometry, glass); s.bind(o.skeleton, o.bindMatrix); s.frustumCulled = false; s.renderOrder = 5; s.visible = false; o.parent.add(s); ghosts.push(s); }
   }
   let hairMesh = null; B('head').traverse((o) => { if (o.isMesh && o.geometry.attributes.color) hairMesh = o; });
   if (hairMesh) { const m = hairMesh.material, pc = m.onBeforeCompile; m.onBeforeCompile = (s) => { pc && pc(s); Object.assign(s.uniforms, U);
@@ -154,12 +169,15 @@ export function person(gltf, A, { hair = '#ffffff' } = {}) {
   // skeleton
   const inside = new THREE.Group(), boneMat = organMat('bone', { opacity: 1 }); boneMat.transparent = false; boneMat.depthWrite = true;
   const pieces = [];
-  const put = (piece, bone) => { const b = B(bone); piece.g.visible = false; group.add(piece.g); piece.g.updateMatrixWorld(true); b.attach(piece.g); pieces.push(piece.g); };
+  const put = (piece, bone) => { const b = B(bone); piece.g.visible = false; group.add(piece.g); piece.g.updateMatrixWorld(true); b.attach(piece.g); piece.g.userData.region = REGIONS.indexOf(regionOf(bone)); pieces.push(piece.g); };
+  const caps = [], kneecap = (piece, s) => { const c = splitLoose(piece); if (!c) return; const u = B('upperleg01' + s), l = B('lowerleg01' + s); c.g.updateMatrixWorld(true); const M = c.g.matrixWorld.clone(); put(c, 'lowerleg01' + s); caps.push({ g: c.g, u, l, mu: u.matrixWorld.clone().invert().multiply(M), ml: l.matrixWorld.clone().invert().multiply(M) }); };
+  /** a kneecap turns half as far as the shin */
+  const setCaps = () => { const p = V(), q = new THREE.Quaternion(), s = V(), p2 = V(), q2 = new THREE.Quaternion(), M = new THREE.Matrix4(); for (const c of caps) { M.multiplyMatrices(c.u.matrixWorld, c.mu).decompose(p, q, s); M.multiplyMatrices(c.l.matrixWorld, c.ml).decompose(p2, q2, s); M.compose(p.lerp(p2, 0.5), q.slerp(q2, 0.5), s).premultiply(c.l.matrixWorld.clone().invert()).decompose(c.g.position, c.g.quaternion, c.g.scale); } };
   const band = (pts, lo, hi) => { const ys = pts.map((p) => p.y), a = Math.min(...ys), r = Math.max(...ys) - a; return pts.filter((p) => p.y >= a + lo * r && p.y <= a + hi * r); };
   for (const [s, x] of [['L', 1], ['R', -1]]) {
     const has = (k) => A.obj[k + s];
-    if (has('femur')) { const p = bonePiece(A.obj['femur' + s], boneMat), top = band(p.pts, 0.9, 1), mx = Math.min(...top.map((q) => q.x * x)); fitBetween(p, mean(top.filter((q) => q.x * x < mx + 0.045)), mean(band(p.pts, 0, 0.06)), J('upperleg01' + s), J('lowerleg01' + s)); put(p, 'upperleg01' + s); }
-    if (has('shank')) { const p = bonePiece(A.obj['shank' + s], boneMat); fitBetween(p, mean(band(p.pts, 0.84, 0.9)), mean(band(p.pts, 0, 0.07)), J('lowerleg01' + s), J('foot' + s)); put(p, 'lowerleg01' + s); }
+    if (has('femur')) { const p = bonePiece(A.obj['femur' + s], boneMat), top = band(p.pts, 0.9, 1), mx = Math.min(...top.map((q) => q.x * x)); fitBetween(p, mean(top.filter((q) => q.x * x < mx + 0.045)), mean(band(p.pts, 0, 0.06)), J('upperleg01' + s), J('lowerleg01' + s)); kneecap(p, s); put(p, 'upperleg01' + s); }
+    if (has('shank')) { const p = bonePiece(A.obj['shank' + s], boneMat); fitBetween(p, mean(band(p.pts, 0.84, 0.9)), mean(band(p.pts, 0, 0.07)), J('lowerleg01' + s), J('foot' + s)); kneecap(p, s); put(p, 'lowerleg01' + s); }
     if (has('foot')) { const p = bonePiece(A.obj['foot' + s], boneMat), bx = new THREE.Box3().setFromPoints(p.pts), len = bx.max.z - bx.min.z, a = mean(band(p.pts, 0.88, 1));
       const toe = V(bx.min.x * (x > 0 ? 1 : 0) + bx.max.x * (x > 0 ? 0 : 1) + x * 0.018, bx.min.y + 0.02, bx.min.z + len * 0.72); fitBetween(p, a, toe, J('foot' + s).add(V(0, 0.006, 0)), J('toe1-1' + s)); put(p, 'foot' + s); }
     if (has('humerus')) { const p = bonePiece(A.obj['humerus' + s], boneMat); fitBetween(p, mean(band(p.pts, 0.93, 1)), mean(band(p.pts, 0, 0.05)), J('upperarm01' + s), J('lowerarm01' + s)); put(p, 'upperarm01' + s); }
@@ -186,7 +204,7 @@ export function person(gltf, A, { hair = '#ffffff' } = {}) {
     /** P = pose numbers (see POSES), f = { name, k }, t = film time */
     pose(P, f, t, look) {
       const r = B('root'); for (const k in H.bones) H.bones[k].position.copy(H.bones[k].userData.pos0);
-      face(H, f, 0.8, t, { arms: 1, head: [P.nod + (look ? look[1] : 0), P.turnHead + (look ? look[0] : 0), 0], look: [0, 0] });
+      face(H, f, 0.95, t, { arms: 1, head: [P.nod + (look ? look[1] : 0), P.turnHead + (look ? look[0] : 0), 0], look: [0, 0] });
       for (const e of ['L', 'R']) { const l = B('orbicularis03.' + e) || B('orbicularis03' + e); if (l && f !== 'asleep' && f !== 'sleepy' && f !== 'crash') l.rotation.x -= 0.07; }   // this cast's lids rest a little low
       group.updateMatrixWorld(true);
       const qg = group.getWorldQuaternion(new THREE.Quaternion()), W = (a) => V(a[0] * S, a[1] * S, a[2] * S).applyMatrix4(group.matrixWorld), dir = (a) => V(...a).applyQuaternion(qg);
@@ -202,18 +220,19 @@ export function person(gltf, A, { hair = '#ffffff' } = {}) {
         const w0 = B('wrist' + s); turn(w0, wp(B('finger3-1' + s)).sub(wp(w0)), dir(P.hand[s]));
       }
       H.curlR(P.curl, P.curl);
-      group.updateMatrixWorld(true);
+      group.updateMatrixWorld(true); setCaps(); group.updateMatrixWorld(true);
     },
     tint(region, color, k, glow = 0) { const i = REGIONS.indexOf(region); U.uTint.value[i].set(color.r, color.g, color.b, k); U.uGlow.value[i].set(color.r * glow, color.g * glow, color.b * glow); },
-    /** round window through skin and clothes: everything within r metres of c turns to glass and shows the bones */
-    open(c, r) { U.uOpenC.value.copy(c); U.uOpenR.value = r; const on = r > 0.004; ghosts.forEach((g) => (g.visible = on)); pieces.forEach((g) => (g.visible = on)); H.anatomy.group.visible = on && wp(B('head')).distanceTo(c) < r; },
+    /** round window through skin and clothes: everything within r metres of c turns to glass and shows the bones. mask = how far each body part may open (0..1) */
+    open(c, r, mask) { mask = mask || [1, 1, 1, 1, 1, 1, 1, 1]; U.uMaskA.value.fromArray(mask); U.uMaskB.value.fromArray(mask, 4); U.uOpenC.value.copy(c); U.uOpenR.value = r; const on = r > 0.004; ghosts.forEach((g) => (g.visible = on)); pieces.forEach((g) => (g.visible = on && mask[g.userData.region] > 0.5)); H.anatomy.group.visible = on && mask[0] > 0.5 && wp(B('head')).distanceTo(c) < r; },
     /** n points on the skin of a body part (world), with outward normals: for pins, sparks, sweat */
     skin(region, n, seed = 1) {
       const o = H.meshes.find((m) => /body/i.test(m.material.name)), i = REGIONS.indexOf(region), at = o.geometry.attributes[i < 4 ? 'aRegA' : 'aRegB'];
       const key = region + n + seed; api._skin = api._skin || {};
       if (!api._skin[key]) { const ok = []; for (let v = 0; v < at.count; v++) if (at.getComponent(v, i % 4) > 0.9) ok.push(v); let s = seed * 7919; api._skin[key] = Array.from({ length: Math.min(n, ok.length) }, () => ok[(s = (s * 16807 + 11) % 2147483647) % ok.length]); }
       const c = V(); const P = api._skin[key].map((v) => o.localToWorld(o.getVertexPosition(v, V()))); P.forEach((p) => c.add(p)); c.multiplyScalar(1 / (P.length || 1));
-      return P.map((p) => ({ p, n: p.clone().sub(c).normalize() }));
+      const sd = region.slice(-1), ax = /^foot/.test(region) ? ['heel', 'toes'] : /^leg/.test(region) ? ['hip', 'ankle'] : /^arm/.test(region) ? ['shoulder', 'wrist'] : null, dir = ax ? api.at(ax[1] + sd).sub(api.at(ax[0] + sd)).normalize() : null;   // long parts: point away from the middle line, not the middle point
+      return P.map((p) => { const n = p.clone().sub(c); if (dir) n.addScaledVector(dir, -0.85 * n.dot(dir)); return { p, n: n.normalize() }; });
     },
   };
   return api;

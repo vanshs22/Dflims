@@ -4,6 +4,7 @@
   film.py check <name>      story rules + every name, pose, word and camera in the file (seconds)
   film.py voice <name>      speak the script and time every word
   film.py look <name>       one picture per beat -> review/look.jpg, plus framing problems
+  film.py mute <name>       the film as wordless pictures -> review/mute.jpg, for someone who has not read the script
   film.py preview <name>    quick low-detail video with real voice, music and sounds -> renders/preview.mp4
   film.py final <name>      full quality -> renders/final.mp4 (add --blur 4 for motion blur: 4x slower)
 """
@@ -102,6 +103,13 @@ def film_video(P, out, qs, fps, draft):
 
 def sound(P): run(['node', 'tools/capture.mjs', 'cues'], P, QS='&res=0.1&aa=0'); print(run([sys.executable, 'tools/mix.py', '.'], P).strip())
 
+def mute(P):
+    from PIL import Image
+    dur = json.loads((P / 'data/lines.json').read_text())['duration']; T = [round((i + .5) * dur / 20, 2) for i in range(20)]
+    run(['node', 'tools/capture.mjs', 'frames', 'review/mute', ','.join(map(str, T))], P, QS='&res=0.5&nocaps=1'); S = Image.new('RGB', (7 * 300, 3 * 533))
+    for i, t in enumerate(T): S.paste(Image.open(P / f'review/mute/t{t:.2f}.jpg').resize((300, 533)), (i % 7 * 300, i // 7 * 533))
+    S.save(P / 'review/mute.jpg', quality=90); print(P / 'review/mute.jpg')
+
 def look(P, F):
     lines = json.loads((P / 'data/lines.json').read_text()); T, k, li = [], 0, 0
     for _, _, b in beats(F):
@@ -143,6 +151,7 @@ if __name__ == '__main__':
     if mode == 'voice' or (mode != 'check' and (not stamp.exists() or stamp.read_text() != spoken)):
         print(run([sys.executable, STUDIO / 'scripts/voice.py', P], P).strip()[-300:]); print(run([sys.executable, STUDIO / 'scripts/words.py', P], P).strip()[-300:]); stamp.write_text(spoken)
     if mode == 'look' and look(P, F): sys.exit(1)
+    if mode == 'mute': mute(P)
     if mode == 'preview': sound(P); film_video(P, P / 'renders/preview.mp4', '&res=0.4&aa=0&shadow=1024', 15, True); print(P / 'renders/preview.mp4', f'{time.time() - t0:.0f}s')
     if mode == 'final':
         b = sys.argv[sys.argv.index('--blur') + 1] if '--blur' in sys.argv else '1'
