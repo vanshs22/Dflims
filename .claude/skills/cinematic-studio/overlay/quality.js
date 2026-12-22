@@ -24,6 +24,7 @@ function strands(mesh, color, { count = 30000, len = 0.022, width = 0.00045, see
     area += new THREE.Triangle(P[t[0]], P[t[1]], P[t[2]]).getArea(); tri.push(t); cdf.push(area);
   }
   const centre = P.reduce((s, p) => s.add(p), new THREE.Vector3()).multiplyScalar(1 / P.length);
+  const box = new THREE.Box3().setFromPoints(P), size = box.getSize(new THREE.Vector3());
   const alpha = alphaReader(mesh.material.map);
   const pos = [], nor = [], col = [], base = new THREE.Color(color);
   const SEG = 3;
@@ -40,8 +41,11 @@ function strands(mesh, color, { count = 30000, len = 0.022, width = 0.00045, see
     const n = new THREE.Triangle(P[a], P[b], P[c]).getNormal(new THREE.Vector3());
     if (n.dot(root.clone().sub(centre)) < 0) n.negate();
     const comb = new THREE.Vector3(0.25 + (R() - 0.5) * 0.35, -0.15, -1);        // swept back, a little to one side
-    const dir = comb.addScaledVector(n, -comb.dot(n)).normalize().addScaledVector(n, 0.22 + R() * 0.2).normalize();
-    const L = len * (0.55 + R() * 0.7) * (0.4 + 0.6 * al), side = new THREE.Vector3().crossVectors(dir, n).normalize();
+    const dir = comb.addScaledVector(n, -comb.dot(n)).normalize().addScaledVector(n, 0.22 + R() * 0.2);
+    const top = THREE.MathUtils.smoothstep((root.y - box.min.y) / size.y, 0.6, 0.95);      // 1 on the crown
+    const front = THREE.MathUtils.smoothstep((root.z - box.min.z) / size.z, 0.6, 0.95);    // 1 at the hairline
+    dir.addScaledVector(new THREE.Vector3(0, 1, 0.5), top * front * 0.9).normalize();      // swept-up fringe covers the high forehead
+    const L = len * (1 + 1.1 * top) * (0.55 + R() * 0.7) * (0.4 + 0.6 * al), side = new THREE.Vector3().crossVectors(dir, n).normalize();
     const shade = base.clone().multiplyScalar(0.3 + R() * 0.55);
     const pts = [];
     for (let k = 0; k <= SEG; k++) {
@@ -89,6 +93,19 @@ function detail(mat, { freq, bump, rough, scatter }) {
   mat.needsUpdate = true;
 }
 
+const wave = (t, a, b) => Math.sin(t * a) * 0.6 + Math.sin(t * b + 1.7) * 0.4;
+
+/** never a statue: breathing, small head drift and eye darts on top of any pose. Pure function of film time. */
+export function life(bone, group, t) {
+  const add = (name, x, y, z = 0) => { const b = bone(name); if (b) { b.rotation.x += x; b.rotation.y += y; b.rotation.z += z; } };
+  const breath = Math.sin(t * 1.55);
+  add('spine03', -0.012 * breath, 0.006 * wave(t, 0.5, 0.23));
+  add('head', 0.016 * wave(t, 0.73, 0.31) + 0.006 * breath, 0.022 * wave(t, 0.47, 0.19), 0.01 * wave(t, 0.37, 0.61));
+  const dart = Math.floor(t / 0.9), h = (n) => { const v = Math.sin(n * 91.7) * 43758.5453; return v - Math.floor(v) - 0.5; };
+  for (const s of ['L', 'R']) add(`eye.${s}`, h(dart + 3) * 0.025, h(dart) * 0.045);
+  group.updateMatrixWorld(true);
+}
+
 /** fade the cap along its open edges, so the hairline breaks up into strands instead of ending in a cut line */
 function softenEdges(mesh, width = 0.014) {
   const g = mesh.geometry, p = g.attributes.position, idx = g.index;
@@ -121,7 +138,7 @@ export function enhanceHero(group, meshes, bone, hairColor) {
       m.color.multiplyScalar(0.55); m.roughness = 0.9;                 // the cap becomes the shadow under the strands
     } else if (/body|lips|ears/.test(n) && !m.userData.q) {
       m.userData.q = 1; m.roughness = n.includes('lips') ? 0.38 : 0.5;
-      detail(m, { freq: 700, bump: 0.00022, rough: 0.25, scatter: [0.055, 0.012, 0.006] });
+      detail(m, { freq: 700, bump: 0.00022, rough: 0.25, scatter: [0.022, 0.004, 0.002] });
     } else if (n.includes('suit') && !m.userData.q) {
       m.userData.q = 1; m.roughness = 0.85;
       detail(m, { freq: 450, bump: 0.0005, rough: 0.2, scatter: [0, 0, 0] });

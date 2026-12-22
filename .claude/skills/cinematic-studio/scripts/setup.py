@@ -12,6 +12,17 @@ def patch(f, old, new):
     if old not in s: raise SystemExit(f'patch failed: {f.name}: {old!r} not found (different zip version?)')
     f.write_text(s.replace(old, new, 1), encoding='utf-8')
 
+def studio(sets):
+    """Shape and depth: spotlit backdrop, stronger key-to-fill ratio and rim, glass with a darker body and bright edges."""
+    patch(sets, "scene.environmentIntensity = 0.85;", "scene.environmentIntensity = 0.55;")
+    patch(sets, "scene.background = canvasTex(16, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#' + top.getHexString()); gr.addColorStop(1, '#' + bot.getHexString()); g.fillStyle = gr; g.fillRect(0, 0, w, h); });",
+          "const hex = (c, l) => '#' + c.clone().offsetHSL(0, 0, l).getHexString();\n  scene.background = canvasTex(256, 512, (g, w, h) => { const gr = g.createRadialGradient(w * 0.5, h * 0.36, 0, w * 0.5, h * 0.4, h * 0.66); gr.addColorStop(0, hex(top, 0.06)); gr.addColorStop(0.5, hex(bot, -0.04)); gr.addColorStop(1, hex(bot, -0.3)); g.fillStyle = gr; g.fillRect(0, 0, w, h); });")
+    patch(sets, "DirectionalLight('#FFF1E0', 2.4); key.position.set(-1.6, 3.2, 2.6)", "DirectionalLight('#FFEBD2', 3.1); key.position.set(-2.4, 2.9, 1.9)")
+    patch(sets, "DirectionalLight('#D8F0FF', 1.8)", "DirectionalLight('#CFE8FF', 3.4)")
+    patch(sets, "DirectionalLight('#BFE6FF', 0.5)", "DirectionalLight('#BFE6FF', 0.25)")
+    patch(sets, "float a = clamp((0.08 + 0.85 * f) * uS, 0.0, 1.0); gl_FragColor = vec4(uCol * (0.85 + 0.35 * f), a);",
+          "float a = clamp((0.16 + 0.8 * f) * uS, 0.0, 1.0); gl_FragColor = vec4(mix(uCol * vec3(0.22, 0.4, 0.55), uCol * 1.2, smoothstep(0.05, 0.75, f)), a);")
+
 def unzip(src, dest):
     root = dest.resolve()
     with zipfile.ZipFile(src) as z:
@@ -23,8 +34,14 @@ def apply_overlay(engine):
     core = engine / 'src/core'
     for f in (SKILL / 'overlay').glob('*.js'): shutil.copy(f, core / f.name)
     hero = core / 'hero.js'
-    patch(hero, "import { realHead } from './anatomy.js';", "import { realHead } from './anatomy.js';\nimport { enhanceHero } from './quality.js';")
+    patch(hero, "import { realHead } from './anatomy.js';", "import { realHead } from './anatomy.js';\nimport { enhanceHero, life } from './quality.js';")
     patch(hero, "api.ARMDOWN = 0.82;", "const fx = enhanceHero(group, meshes, B, hair);\n  const xr = api.setXray; api.setXray = (on) => { xr(on); fx.visible(!on); return api; };\n  api.ARMDOWN = 0.82;")
+    patch(hero, "api.pose({});\n  return api;", "const posed = api.pose; api.pose = (o) => { posed(o); life(B, group, window.__t || 0); return api; };\n  api.pose({});\n  return api;")
+    patch(core.parent / 'main.js', "function draw(t) {\n  t = clamp(t, 0, T.dur - 1e-4);", "function draw(t) {\n  t = clamp(t, 0, T.dur - 1e-4); window.__t = t;")
+    studio(core / 'sets.js')
+    moods = core / 'moods.js'   # wide-open lids read as a blank stare
+    patch(moods, "alert: { lid: -0.16", "alert: { lid: -0.07")
+    patch(moods, "wired: { lid: -0.27", "wired: { lid: -0.13")
     eng = core / 'engine.js'
     patch(eng, "uWarm: { value: 0.04 } },", "uWarm: { value: 0.04 }, uSharp: { value: 0.35 }, uCon: { value: 0.12 }, uSat: { value: 1.06 } },")
     patch(eng, "uniform float uVig, uGrain, uTime, uWarm;", "uniform float uVig, uGrain, uTime, uWarm, uSharp, uCon, uSat;")
