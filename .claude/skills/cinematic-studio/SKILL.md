@@ -25,8 +25,8 @@ Topic or script, audience, length (default 35 s). Given a bare topic, take the d
 | 4 | Assets | references/engine.md | list of modules/models to reuse or build | each new object previewed alone |
 | 5 | Voice | references/engine.md | `data/narration.wav`, `words.json` | 2.2-3.0 words/s |
 | 6 | Build shots | references/engine.md | `src/shots.js` | `capture.mjs check` prints CHECK OK |
-| 7 | Look | references/quality.md | contact sheet | **open the sheet and judge every frame** |
-| 8 | Render + QA | references/quality.md | MP4, cover, description | `scripts/qa.py <mp4>` passes, then watch frames again |
+| 7 | Look | references/quality.md | contact sheet | `scripts/frame_check.py review/s` passes, then **judge every frame** |
+| 8 | Render + QA | references/quality.md | MP4, cover, description | `scripts/qa.py` and `scripts/frame_check.py` pass on the MP4, then check a 2 fps strip |
 
 New project: `python SKILL/scripts/new_video.py <name>`.
 

@@ -1,10 +1,10 @@
 {
  "title": "What Happens If You Fall Into A Black Hole",
  "voice": "am_michael",
- "speed": 1.05,
- "lead": 0.3,
- "outro": 0.9,
- "gap": 0.24,
+ "speed": 1.02,
+ "lead": 0.15,
+ "outro": 0.5,
+ "gap": 0.12,
  "music": "bed",
  "sources": [
   "https://science.nasa.gov/universe/what-happens-when-something-gets-too-close-to-a-black-hole/",
@@ -14,49 +14,34 @@
  ],
  "lines": [
   {
-   "text": "If you fall feet first into a black hole,",
-   "caps": "If you fall | feet first | into a | black hole,",
-   "gap": 0.28
+   "text": "What if you fell into a black hole?",
+   "caps": "What if | you fell | into a | black hole?",
+   "gap": 0.14
   },
   {
-   "text": "gravity pulls your feet much harder than your head.",
-   "caps": "gravity pulls | your feet | much harder | than your head.",
-   "gap": 0.28
+   "text": "Near a small one, gravity pulls your feet harder than your head,",
+   "caps": "Near a | small one, | gravity pulls | your feet | harder | than your head,",
+   "gap": 0.14
   },
   {
-   "text": "So your body starts to stretch, like spaghetti.",
-   "caps": "So your body | starts | to stretch, | like spaghetti.",
-   "gap": 0.28
+   "text": "stretching you like spaghetti until you rip apart.",
+   "caps": "stretching you | like spaghetti | until you | rip apart.",
+   "gap": 0.14
   },
   {
-   "text": "Scientists really call it spaghettification.",
-   "caps": "Scientists | really call it | spaghettification.",
-   "gap": 0.28
+   "text": "But a giant one? You slip inside in one piece.",
+   "caps": "But a | giant one? | You slip | inside | in one piece.",
+   "gap": 0.14
   },
   {
-   "text": "Near a small black hole, it tears you apart before you even reach the edge.",
-   "caps": "Near a small | black hole, | it tears | you apart | before you | even reach | the edge.",
-   "gap": 0.28
+   "text": "Your friend watches you slow down, turn red, and fade.",
+   "caps": "Your friend | watches you | slow down, | turn red, | and fade.",
+   "gap": 0.14
   },
   {
-   "text": "But a giant one can let you slip inside in one piece.",
-   "caps": "But a giant one | can let you | slip inside | in one piece.",
-   "gap": 0.28
-  },
-  {
-   "text": "From far away, your friend sees you slow down, turn red, and fade.",
-   "caps": "From far away, | your friend | sees you | slow down, | turn red, | and fade.",
-   "gap": 0.28
-  },
-  {
-   "text": "You never seem to arrive.",
-   "caps": "You never | seem | to arrive.",
-   "gap": 0.28
-  },
-  {
-   "text": "But for you, time feels normal, and there is no way back out.",
-   "caps": "But for you, | time feels | normal, | and there is | no way | back out.",
-   "gap": 0.28
+   "text": "They never see you go in.",
+   "caps": "They never | see you | go in.",
+   "gap": 0.14
   }
  ]
 }

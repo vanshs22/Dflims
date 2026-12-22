@@ -47,3 +47,12 @@
 | data | statistics, abstract | objects that are the data (stacks, crowds, flows) | flat bright, one accent |
 
 Colour is consistent inside a video: one colour means one thing (red danger, blue veins, yellow "this is the answer").
+
+## Lessons from review (each one was a real bad frame)
+- Characters: limbs as one lathed surface with folds at joints and overlapping joint balls. Separate capsules read as a toy.
+- Show a deformation from the front (yaw under 0.3 rad). Edge-on, a stretched body looks like paper.
+- Break-up: many thin strands along the flow. Few flat shards look like confetti.
+- The picture must show the word being said at that moment (stretch while saying "stretch").
+- Darken the caption band behind bright backdrops.
+- Clamp colour maths in shaders: an HDR overflow plus bloom gives black blocks, often in only some shots.
+

@@ -29,3 +29,9 @@ One line = one cut. Numbers in `text` are written as spoken; `caps` may use digi
 ## Score before storyboarding
 Write 3 different hooks and 2 different angles; keep the best. Score 1-5: hook (stops the scroll in 1 s), curiosity gap (a question stays open), escalation (each line raises the stakes or zooms in), surprise (one thing the viewer did not expect), payoff (answers line 1), filmability (every line is a picture). Rewrite anything under 4.
 Give the viewer a character to follow: same person at start and end, visibly changed by what happened inside.
+
+## 10-20 second cut
+45-60 words, 6 lines. Order: question to the viewer, cause, consequence, twist ("But ..."), what someone else sees,
+payoff that reopens line 1. One idea per line. Cut every sentence that only names a term. Pace 2.2-3.2 words/s
+(`storyboard_check.py` measures it after the voice exists; slow or speed `speed` to fit).
+

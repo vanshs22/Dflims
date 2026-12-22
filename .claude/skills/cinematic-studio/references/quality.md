@@ -1,21 +1,30 @@
-# Quality checks
+# Quality gates. All must pass, in order. A failed gate sends you back, not forward.
 
-## Look at the frames (only eyes can do this)
-`node tools/capture.mjs sheet review/sheet.jpg 0.5 10` then open it. Reject a shot if:
-- it only shows a person standing or talking, or does not show what the line says
-- a prop floats, clips or intersects a hand; a limb passes through a body
-- the subject is cut off, hidden behind captions or too small to read on a phone
-- same framing as the previous shot
-- flat or blown-out lighting, empty background with no depth, glow turned white
-- the character changes look, or the face is black/broken
-- the science picture contradicts the research
-Then full frames of the doubtful times: `node tools/capture.mjs frames review/f "2.1,7.8"`.
-Score each shot 1-5 on clarity, beauty, motion. Fix every score under 4. Two fix rounds, then report what is still weak.
+| Gate | Command | Must say |
+|---|---|---|
+| 1 story | `scripts/storyboard_check.py <project>` | STORYBOARD OK (run again after the voice exists, for pace) |
+| 2 frames | `scripts/frame_check.py <project>/review/s` (one frame per shot) | FRAMES OK |
+| 3 eyes | open the contact sheet, score it (below) | every shot 4 or 5 |
+| 4 file | `scripts/qa.py renders/x.mp4` | QA OK |
+| 5 motion | `scripts/frame_check.py renders/x.mp4`, then a 2 fps strip | FRAMES OK, and the strip shows no jump or pop |
 
-## Measure the render
-`python SKILL/scripts/qa.py renders/x.mp4` checks size, fps, length, loudness, peak, black and frozen stretches.
-It cannot judge beauty or truth; the frame review does.
+Strip: `ffmpeg -i x.mp4 -vf "fps=2,scale=180:320,tile=10x4" -frames:v 1 strip.jpg`
+
+## Gate 3: score every shot 1-5, write the lowest and why
+- **Says the line:** would a muted viewer get the point?
+- **Object quality:** reads as a real thing, with joints joined, materials distinct, no primitive-shape look.
+- **Depth:** foreground, subject, background; a key and a rim light.
+- **Composition:** subject clear of captions and edges; different size or angle from the neighbour shots.
+- **Change:** something new happens inside the shot, not only the camera.
+
+## Gate 3b: story, asked before rendering
+Does line 1 make a stranger stay? Is there a question still open at the halfway point? Is the biggest surprise in the
+second half? Does the last line pay off line 1? Can the last frame cut back to the first?
+
+## Report
+State what failed, what was fixed, what is still weak. Passing the scripts does not mean the video is beautiful or true.
+Never claim it beats another channel: only viewers' retention can show that.
 
 ## Render time
-Software WebGL: 3-5 s per frame, so 35 s is 50-90 min. Run the final render in the background with a 2 h limit, or split it by time range. Iterate with sheets. Final only when the sheet passes.
-`QS='&res=1.5'` supersamples (sharper, about 2x time). Set `SOFTWARE_GL=1` without a GPU and `CHROME=<binary>` if not found.
+Software WebGL: 1-2 s per frame for object scenes, 3-5 s for full human and anatomy scenes. Iterate with sheets.
+`QS='&res=1.5'` supersamples. Set `SOFTWARE_GL=1` without a GPU and `CHROME=<binary>` if not found.
