@@ -83,7 +83,8 @@ def shape(V, o, data):
                     if h: add(T / f'height/{s}-{a}-{m}-{w}-{h}.target', k * hei[h])
     # face: a clean default (slimmer nose with a bridge, open eyes, defined jaw), then small personal differences from --face, then --morph
     M = {'nose/nose-scale-depth-incr': .35, 'nose/nose-width3-decr': .45, 'nose/nose-point-width-decr': .45, 'nose/nose-nostrils-width-decr': .3, 'nose/nose-width2-decr': .25, 'nose/nose-greek-incr': .2,
-         'eyes/@-eye-scale-incr': .5, 'eyes/@-eye-height2-incr': .5, 'eyes/@-eye-height1-incr': .2, 'eyes/@-eye-height3-incr': .2, 'cheek/@-cheek-bones-incr': .35, 'cheek/@-cheek-volume-decr': .55, 'cheek/@-cheek-inner-decr': .2, 'head/head-fat-decr': .35, 'head/head-scale-horiz-decr': .3, 'chin/chin-jaw-drop-decr': .1, 'eyes/@-eye-epicanthus-out': .4, 'chin/chin-prominent-incr': .15, 'mouth/mouth-scale-vert-decr': .15, 'eyebrows/eyebrows-trans-forward': .3}
+         'eyes/@-eye-scale-incr': .5, 'eyes/@-eye-height2-incr': .5, 'eyes/@-eye-height1-incr': .2, 'eyes/@-eye-height3-incr': .2, 'cheek/@-cheek-bones-incr': .35, 'cheek/@-cheek-volume-decr': .15, 'head/head-fat-decr': .2, 'head/head-scale-horiz-decr': .15, 'chin/chin-jaw-drop-decr': .1, 'eyes/@-eye-epicanthus-out': .4, 'chin/chin-prominent-incr': .15, 'mouth/mouth-scale-vert-decr': .15, 'eyebrows/eyebrows-trans-backward': .35, 'forehead/forehead-nubian-decr': .2}
+    if o.sex == 'male': M.update({'eyes/@-eye-scale-incr': .15, 'eyes/@-eye-height2-incr': .3, 'head/head-square': .35, 'chin/chin-width-incr': .3, 'mouth/mouth-scale-vert-decr': .4, 'mouth/mouth-upperlip-volume-decr': .3})
     if race == 'asian': M['eyes/@-eye-epicanthus-out'] = 0
     if race == 'african': M.update({'cheek/@-cheek-volume-decr': .2, 'head/head-fat-decr': .1, 'head/head-scale-horiz-decr': .1,'nose/nose-width3-decr': .1, 'nose/nose-point-width-decr': .15, 'nose/nose-nostrils-width-decr': 0, 'nose/nose-scale-depth-incr': .2})
     if o.face:
@@ -260,7 +261,7 @@ def build(name, o):
     if o.shoes != 'none': item('clothes', o.shoes, 'shoes-' + o.shoes, False)
     if o.hat != 'none': item('clothes', o.hat, 'hat-' + o.hat, False)
     item('eyes', 'high-poly', 'high-poly', True); item('teeth', 'teeth_base', 'teeth_base', False); item('tongue', 'tongue01', 'tongue01', False)
-    item('eyebrows', o.brows, o.brows, True); item('eyelashes', 'eyelashes02', 'eyelashes02', True)
+    item('eyebrows', o.brows, o.brows, True); lash = 'eyelashes02' if o.sex == 'female' else 'eyelashes01'; item('eyelashes', lash, lash, True)
     item('hair', o.hair, 'hair', True)
     skin = material(sysd / 'skins' / o.skin / f'{o.skin}.mhmat')
     mesh('body', V, uv, [f for f in body if sum(i in deleted for i in f[1]) < 3], W, skin)
@@ -272,7 +273,7 @@ def options(argv=None):
     ap.add_argument('name', nargs='?'); ap.add_argument('--setup', action='store_true'); ap.add_argument('--list', action='store_true'); ap.add_argument('--self-test', action='store_true')
     ap.add_argument('--sex', choices=['male', 'female'], default='male'); ap.add_argument('--age', type=float, default=28)
     for k in ('weight', 'muscle', 'height'): ap.add_argument('--' + k, type=float, default=.5)
-    for k, d in (('skin', 'young_caucasian_male2'), ('hair', 'short02'), ('clothes', 'male_casualsuit04'), ('shoes', 'shoes02'), ('hat', 'none'), ('shirt', None), ('eyes', 'brownlight'), ('brows', 'eyebrow001')): ap.add_argument('--' + k, default=d)
+    for k, d in (('skin', 'young_caucasian_male2'), ('hair', 'short02'), ('clothes', 'male_casualsuit04'), ('shoes', 'shoes02'), ('hat', 'none'), ('shirt', None), ('eyes', 'brownlight'), ('brows', 'eyebrow009')): ap.add_argument('--' + k, default=d)
     ap.add_argument('--face', type=int, default=0); ap.add_argument('--morph', action='append'); ap.add_argument('--shorts', action='store_true'); ap.add_argument('--rolled', action='store_true')
     return ap.parse_args(argv)
 

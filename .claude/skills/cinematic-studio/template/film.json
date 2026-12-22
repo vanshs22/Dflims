@@ -45,7 +45,7 @@
    {"say": "but it wakes up in chaos, firing signals all at once.",
     "see": "the whole cable flashes wildly from knee to toes, and his face twists",
     "cam": [{"look": "man.shinR", "size": 0.8, "from": [-34, 6]}, {"look": "man.face", "size": 0.5, "from": [-14, 3], "on": "firing", "over": 0.9}],
-    "do": [{"who": "nerve", "act": "flow", "speed": 3, "on": "wakes"}, {"who": "nerve", "act": "storm", "on": "wakes"}, {"who": "man", "act": "face", "to": "crash", "on": "chaos"}]},
+    "do": [{"who": "nerve", "act": "flow", "speed": 3, "on": "wakes"}, {"who": "nerve", "act": "storm", "on": "wakes"}, {"who": "man", "act": "face", "to": "alert", "on": "chaos"}]},
    {"say": "Your brain feels that storm as pins and needles.",
     "see": "needles stab the grey foot all over",
     "cam": {"look": "man.footR", "size": 0.42, "from": [-32, 22], "over": 1.1},
