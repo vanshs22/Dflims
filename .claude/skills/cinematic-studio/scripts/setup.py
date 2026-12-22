@@ -41,6 +41,36 @@ def motion_patch(main_js):
   }
   c.drawImage(B, 0, 0);   // unknown type: hard cut""")
 
+def sound_patch(mix_py):
+    """real recorded sounds (assets/sfx), music at an even level under the voice, and moments where the music drops out"""
+    patch(mix_py, "    fn = FX.get(c['type'])\n    if not fn: return None", """    wav = Path(SFX_DIR) / f"{c['type']}.wav"
+    if wav.exists():                                                             # recorded sound: even loudness, 9 dB under the voice at gain 0.5
+        x = load_audio(wav).mean(1); x = x[:int(c['dur'] * SR)] if c.get('dur') else x; n = min(len(x), SR // 20); x[-n:] *= np.linspace(1, 0, n)
+        w = SR // 10; loud = np.sqrt(np.convolve(x ** 2, np.ones(w) / w, 'same').max()) + 1e-9
+        x = x / loud * db(VOICE_RMS_DB - 9) * c.get('gain', 0.5) * 2; return np.clip(x, -0.7, 0.7)
+    fn = FX.get(c['type'])
+    if not fn: return None""")
+    patch(mix_py, "def render_fx(c):", "SFX_DIR = 'assets/sfx'\ndef render_fx(c):")
+    patch(mix_py, "m[:len(a)] = a.mean(1); m /= np.abs(m).max() + 1e-9\n        m = np.stack([m, m], 1) * db(-24 if voice is not None else -20)",
+          """a = np.tile(a, (int(np.ceil(N / len(a))), 1))[:N]; m[:len(a)] = a.mean(1); m[-SR:] *= np.linspace(1, 0, SR)[-min(SR, N):]
+            m = m / (np.sqrt(np.mean(m ** 2)) + 1e-9) * db(VOICE_RMS_DB - DOC_UNDER_DB)
+        else: m = m / (np.abs(m).max() + 1e-9) * db(-24 if voice is not None else -20)
+        m = np.stack([m, m], 1)""")
+    patch(mix_py, "    if m is not None: mix += m\n", """    if m is not None:
+        for c in cj['cues']:                                                     # the music holds its breath before a big moment
+            if c['type'] == 'drop':
+                i0, i1, r = int(c['t'] * SR), int((c['t'] + c.get('dur', 1.2)) * SR), SR // 5; env = np.interp(np.arange(N), [i0 - r, i0, i1, i1 + r], [1, 0.04, 0.04, 1]); m *= env[:, None]
+        mix += m
+""")
+    patch(mix_py, "        x = render_fx(c)\n        if x is None: print", "        if c['type'] == 'drop': continue\n        x = render_fx(c)\n        if x is None: print")
+
+def film_patch(main_js):
+    """?blur=N: average N moments inside each frame's shutter = real motion blur; no black fade on the first frame"""
+    patch(main_js, "    OP.draw = draw;", """    const BLUR = +(new URLSearchParams(location.search).get('blur') || 1), acc = layer(), XX = acc.getContext('2d');
+    OP.draw = BLUR < 2 ? draw : (t) => { for (let i = 0; i < BLUR; i++) { draw(t + (i / BLUR - 0.5) * 0.5 / 30); XX.globalAlpha = 1 / (i + 1); XX.drawImage(cv, 0, 0); } MAIN.setTransform(1, 0, 0, 1, 0, 0); MAIN.globalAlpha = 1; MAIN.drawImage(acc, 0, 0); };""")
+    patch(main_js, "OP.frame = (t, q = 0.92) => { draw(t);", "OP.frame = (t, q = 0.92) => { OP.draw(t);")
+    patch(main_js, "Math.min(clamp(t / 0.25), clamp((T.dur - t) / 0.4))", "clamp((T.dur - t) / 0.3)")
+
 def apply_overlay(engine):
     core = engine / 'src/core'
     for f in (SKILL / 'overlay').glob('*.js'): shutil.copy(f, core / f.name)
@@ -49,7 +79,7 @@ def apply_overlay(engine):
     patch(hero, "api.ARMDOWN = 0.82;", "const fx = enhanceHero(group, meshes, B, hair);\n  const xr = api.setXray; api.setXray = (on) => { xr(on); fx.visible(!on); return api; };\n  api.ARMDOWN = 0.82;")
     patch(hero, "api.pose({});\n  return api;", "const posed = api.pose; api.pose = (o) => { posed(o); life(B, group, window.__t || 0); return api; };\n  api.pose({});\n  return api;")
     patch(core.parent / 'main.js', "function draw(t) {\n  t = clamp(t, 0, T.dur - 1e-4);", "function draw(t) {\n  t = clamp(t, 0, T.dur - 1e-4); window.__t = t;")
-    motion_patch(core.parent / 'main.js')
+    motion_patch(core.parent / 'main.js'); film_patch(core.parent / 'main.js'); sound_patch(engine / 'tools/mix.py')
     studio(core / 'sets.js')
     moods = core / 'moods.js'   # wide-open lids read as a blank stare
     patch(moods, "alert: { lid: -0.16", "alert: { lid: -0.07")

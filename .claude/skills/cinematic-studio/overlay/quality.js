@@ -151,10 +151,10 @@ export function enhanceHero(group, meshes, bone, hairColor) {
       m.color.multiplyScalar(0.55); m.roughness = 0.9;                 // the cap becomes the shadow under the strands
     } else if (/body|lips|ears/.test(n) && !m.userData.q) {
       m.userData.q = 1; m.roughness = n.includes('lips') ? 0.38 : 0.5;
-      detail(m, { freq: 700, bump: 0.00011, rough: 0.18, scatter: [0.022, 0.004, 0.002] });
+      detail(m, { freq: 1500, bump: 0.00003, rough: 0.18, scatter: [0.022, 0.004, 0.002] });
     } else if (n.includes('suit') && !m.userData.q) {
       m.userData.q = 1; m.roughness = 0.85;
-      detail(m, { freq: 450, bump: 0.0005, rough: 0.2, scatter: [0, 0, 0] });
+      detail(m, { freq: 900, bump: 0.00006, rough: 0.15, scatter: [0, 0, 0] });
     } else if (n.includes('high-poly')) { m.roughness = 0.04; m.color.set('#eef2f5'); }   // wet eye, clean white, sharp catchlight
     else if (n.includes('teeth')) { m.metalness = 0; m.roughness = 0.3; m.color.setRGB(1.5, 1.42, 1.28); }
   }
