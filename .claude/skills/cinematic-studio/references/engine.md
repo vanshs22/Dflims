@@ -14,6 +14,7 @@ Built-in: `heroMan`, `scanHead`. For custom or more realistic people read `refer
 
 ## Non-body topics
 - Space: `src/core/space.js` (ray-traced `blackHole`, jointed `astronaut` with stretch/redshift/fade, `ship`, `arrow`, `debris`).
+  Animate with `man.act(t, {...})` and `spring`, `noise1`, `rate`, `shake` from `kit.js`; set `window.__fig` per shot.
   Full worked example: `SKILL/examples/blackhole/` (research, script, storyboard, shots). Copy its `shots.js` as the start point.
 - Anything else (machines, data, history) has no set yet. Build a module like `space.js` from three.js primitives, preview it
   from 3 angles, then use it in shots. Scenes with no body parts render far faster (about 1-2 s per frame).

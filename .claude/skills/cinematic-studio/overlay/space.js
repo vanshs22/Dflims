@@ -1,5 +1,6 @@
 // Cosmic set: ray-traced black hole backdrop, jointed astronaut (stretch / redshift / fade), observer ship, force arrows, debris.
 import * as THREE from 'three';
+import { noise1 } from './kit.js';
 
 const FRAG = `precision highp float; varying vec2 vUv;
 uniform vec3 uPos, uFwd, uRight, uUp; uniform float uFov, uTime, uDisk, uClose;
@@ -68,18 +69,20 @@ export function blackHole(E, w = 720, h = 1280) {
 
 /** shared deformation and colour shift, so the whole suit stretches as one body */
 function cosmic(mat, U) {
-  mat.transparent = true;
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
-    s.vertexShader = 'uniform float uStretch, uMid;\n' + s.vertexShader.replace('#include <project_vertex>', `
+    s.vertexShader = 'uniform float uStretch, uMid; uniform vec2 uAxis; varying vec3 vW;\n' + s.vertexShader.replace('#include <project_vertex>', `
       vec4 wp = modelMatrix * vec4(transformed, 1.0);
-      float dy = wp.y - uMid;
-      wp.y += dy * uStretch * (0.9 + abs(dy));
-      wp.xz *= 1.0 / (1.0 + uStretch * (0.55 + dy*dy*0.3));
-      vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;`);
-    s.fragmentShader = 'uniform float uRed, uFade;\n' + s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      float dy = wp.y - uMid;                                              // the side nearer the hole (below) stretches far more
+      wp.y += uStretch * dy * (dy < 0.0 ? 1.9 + 1.2*abs(dy) : 0.45);
+      wp.xz = uAxis + (wp.xz - uAxis) / (1.0 + uStretch * (0.55 + dy*dy*0.3));
+      vW = wp.xyz; vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;`);
+    s.fragmentShader = 'uniform float uRed, uFade, uCut; varying vec3 vW;\n' + s.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+      float edge = vW.y - uCut + 0.11 * sin(vW.x * 43.0) * sin(vW.z * 37.0 + vW.y * 11.0) + 0.06 * sin(vW.x * 97.0 + vW.y * 71.0);
+      if (edge < 0.0) discard;                                             // torn away, from the feet up
       float lum = min(dot(gl_FragColor.rgb, vec3(0.3,0.6,0.1)), 1.2);   // unclamped HDR squared overflows and bloom turns it into black blocks
       gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(lum*lum*0.75 + 0.02, lum*0.05, lum*0.015), uRed);
+      gl_FragColor.rgb += vec3(2.2, 0.8, 0.2) * (1.0 - smoothstep(0.0, 0.09, edge));
       gl_FragColor.a *= 1.0 - uFade;`);
   };
   mat.customProgramCacheKey = () => 'cosmic';
@@ -90,7 +93,8 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 const canvasTexture = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
 
 export function astronaut() {
-  const U = { uStretch: { value: 0 }, uMid: { value: 0 }, uRed: { value: 0 }, uFade: { value: 0 } };
+  const U = { uStretch: { value: 0 }, uMid: { value: 0 }, uAxis: { value: new THREE.Vector2() }, uRed: { value: 0 }, uFade: { value: 0 }, uCut: { value: -99 } };
+  const mats = [];
   // seeded creases in the suit fabric
   let seed = 3; const R = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
   const creases = canvasTexture(512, 512, (g, w, h) => {
@@ -105,7 +109,7 @@ export function astronaut() {
     g.fillStyle = '#bcd4ff'; g.beginPath(); g.ellipse(w * 0.3, h * 0.2, 90, 40, 0, 0, 7); g.fill();
   });
   visorEnv.mapping = THREE.EquirectangularReflectionMapping; visorEnv.colorSpace = THREE.SRGBColorSpace;
-  const std = (o) => cosmic(new THREE.MeshPhysicalMaterial(o), U);
+  const std = (o) => { const m = cosmic(new THREE.MeshPhysicalMaterial(o), U); mats.push(m); return m; };
   const suit = std({ color: '#d5d3ce', roughness: 0.66, sheen: 0.5, sheenColor: new THREE.Color('#ffffff'), bumpMap: creases, bumpScale: 2.2 });
   const grey = std({ color: '#8b9098', roughness: 0.45, metalness: 0.6 });
   const dark = std({ color: '#23262d', roughness: 0.6 });
@@ -157,7 +161,7 @@ export function astronaut() {
     const wr = G(el, [0, -0.27, 0]); M(wr, ring(0.064, 0.02), grey, [0, 0, 0], [Math.PI / 2, 0, 0]); M(wr, box(0.11, 0.12, 0.07, 0.025), dark, [0, -0.07, 0]);
     for (let i = 0; i < 4; i++) M(wr, cap(0.014, 0.055), dark, [-0.039 + i * 0.026, -0.155, 0.012], [-0.35, 0, 0]);
     M(wr, cap(0.018, 0.05), dark, [-s * 0.065, -0.085, 0.02], [0, 0, -s * 0.6]);
-    return { sh, el };
+    return { sh, el, wr };
   };
   const leg = (s) => {
     const hip = G(body, [s * 0.12, -0.03, 0]); M(hip, ball(0.118), suit); M(hip, limb(0.4, 0.122, 0.098), suit);
@@ -167,20 +171,56 @@ export function astronaut() {
   };
   const A = { l: arm(-1), r: arm(1) }, L = { l: leg(-1), r: leg(1) };
 
+  const V = new THREE.Vector3(), clampA = (v, m) => Math.max(-m, Math.min(m, v));
   return {
     group: root, U,
-    /** weightless drift: limbs float, never symmetric. flail 0..1 = panic reach */
-    pose(t, { flail = 0, straight = 0 } = {}) {
-      const w = (a, p) => Math.sin(t * a + p) * (1 - straight);
-      for (const [s, q, g] of [[-1, A.l, L.l], [1, A.r, L.r]]) {
-        q.sh.rotation.set(-0.35 * (1 - straight) - flail * (0.8 + w(5, s) * 0.3) + w(0.9, s) * 0.12, 0, s * (0.55 + w(0.7, s * 2) * 0.12 + flail * 0.9) * (1 - straight * 0.8));
-        q.el.rotation.set(-(0.6 + w(1.1, s) * 0.2 + flail * 0.3) * (1 - straight * 0.9), 0, 0);
-        g.hip.rotation.set(-(s < 0 ? 0.45 : 0.15) * (1 - straight) + w(0.8, s) * 0.12 + flail * w(4.5, s * 2) * 0.3, 0, s * 0.1 * (1 - straight));
-        g.kn.rotation.set(((s < 0 ? 0.8 : 0.45) + w(1, s) * 0.15) * (1 - straight * 0.9), 0, 0);
+    /** act(t, {...}): place `group` first. All 0..1 unless noted.
+     *  phase: clock of the idle motion (slow it with rate()) · fear: fast jitter · flail: arms thrown up
+     *  reach: right arm to camera · pat: hands to chest · straight: limbs together · tear: limbs come off
+     *  look: world point the head turns to · turn: how far towards it */
+    act(t, { phase = t, fear = 0, flail = 0, reach = 0, pat = 0, straight = 0, tear = 0, look = null, turn = 1 } = {}) {
+      const free = 1 - straight;
+      // each joint samples the clock a little later than its parent: overlap, not a rigid puppet
+      const w = (seed, lag = 0, f = 1) => (noise1((phase - lag) * 1.7 * f, seed) * 0.55 + noise1((phase - lag) * 4.1 * f, seed + 9) * 0.2 * (1 + fear)) * free;
+      const q = (seed, lag = 0) => noise1((t - lag) * 9, seed) * 0.22 * fear * free;
+      for (const [s, a, g] of [[-1, A.l, L.l], [1, A.r, L.r]]) {
+        const n = s < 0 ? 0 : 20, r = s > 0 ? reach : 0;
+        const sx = (-0.3 - flail * 1.0) * free + w(n + 1) * 0.9 + q(n + 2), sz = s * (0.55 + flail * 1.15 + w(n + 3) * 0.6) * (1 - straight * 0.85);
+        const ex = -(0.55 + flail * 0.35) * free + w(n + 4, 0.09) * 0.9 + q(n + 5, 0.07);
+        a.sh.rotation.set(sx * (1 - r) * (1 - pat) - 1.45 * r - 0.55 * pat, 0, sz * (1 - r) * (1 - pat) + s * 0.12 * r - s * 0.05 * pat);
+        a.el.rotation.set(Math.min(0.1, ex) * (1 - r * 0.85) * (1 - pat) - 1.9 * pat, 0, s * -0.5 * pat);
+        a.wr.rotation.set(w(n + 6, 0.18, 1.6) * 0.9 + q(n + 7, 0.14) * 2 + pat * 0.35 * Math.sin(t * 14 + s), w(n + 8, 0.2) * 0.8, 0);
+        g.hip.rotation.set(-(s < 0 ? 0.4 : 0.1) * free + w(n + 10) * 0.8 + q(n + 11) * 1.5, 0, s * (0.1 + flail * 0.15) * free);
+        g.kn.rotation.set(Math.max(0, (s < 0 ? 0.75 : 0.4) * free + w(n + 12, 0.1) * 0.9 + q(n + 13, 0.08)), 0, 0);
+        // break-up: legs first, then arms, each tumbling away on its own path
+        const legs = clamp01(tear * 1.8 - (s < 0 ? 0 : 0.2)), arms = clamp01(tear * 2 - (s < 0 ? 0.7 : 0.9));
+        g.hip.position.set(s * (0.12 + legs * 0.35), -0.03 - legs * legs * 0.9, legs * 0.2 * s); g.hip.rotation.x += legs * 3 * s; g.hip.rotation.z += legs * 1.6 * s;
+        a.sh.position.set(s * (0.3 + arms * 0.5), 0.46 - arms * arms * 0.6, arms * 0.3); a.sh.rotation.z += arms * 2.6 * s;
       }
+      body.scale.set(1 + 0.012 * Math.sin(t * 1.6), 1 + 0.008 * Math.sin(t * 1.6), 1 + 0.02 * Math.sin(t * 1.6));   // breathing
+      let yaw = w(40, 0.05) * 0.5, pitch = w(41, 0.05) * 0.3;
+      if (look) {
+        root.updateWorldMatrix(true, true);
+        const d = body.worldToLocal(V.set(...look)).sub(head.position);
+        yaw += (clampA(Math.atan2(d.x, d.z), 0.9) - yaw) * turn; pitch += (clampA(-Math.atan2(d.y, Math.hypot(d.x, d.z)), 0.6) - pitch) * turn;
+      }
+      head.rotation.set(pitch + q(42), yaw + q(43), w(44, 0.1) * 0.25);
     },
-    /** call after placing group: centre of stretching = astronaut's middle */
-    set({ stretch = 0, red = 0, fade = 0 } = {}) { U.uStretch.value = stretch; U.uRed.value = red; U.uFade.value = fade; U.uMid.value = root.position.y + 0.15; },
+    /** call after placing group */
+    set({ stretch = 0, red = 0, fade = 0, cut = -99 } = {}) {
+      U.uStretch.value = stretch; U.uRed.value = red; U.uFade.value = fade; U.uCut.value = cut;
+      U.uMid.value = root.position.y + 0.15; U.uAxis.value.set(root.position.x, root.position.z);
+      for (const m of mats) if (m.transparent !== fade > 0) { m.transparent = fade > 0; m.needsUpdate = true; }   // opaque unless fading, or parts sort wrongly
+    },
+    /** joint positions on screen (0..1) and joint angles, for scripts/motion_check.py */
+    probe(cam) {
+      cam.updateMatrixWorld(); root.updateWorldMatrix(true, true);
+      const joints = [head, A.l.wr, A.r.wr, L.l.kn, L.r.kn, body];
+      return {
+        pts: joints.map((j) => { j.getWorldPosition(V).project(cam); return [+((V.x + 1) / 2).toFixed(4), +((1 - V.y) / 2).toFixed(4)]; }),
+        ang: [A.l.sh, A.r.sh, A.l.el, A.r.el, L.l.hip, L.r.hip, L.l.kn, L.r.kn].flatMap((j) => [+j.rotation.x.toFixed(4), +j.rotation.z.toFixed(4)]),
+      };
+    },
   };
 }
 
@@ -215,11 +255,13 @@ export function debris(n = 2200) {
   const colours = ['#f1eee6', '#f1eee6', '#d9d6cf', '#e8641e', '#8b9098', '#ffc45e'].map((c) => new THREE.Color(c)), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
   for (let i = 0; i < n; i++) m.setColorAt(i, colours[Math.floor(h(i, 7) * colours.length)]);
   m.frustumCulled = false;
-  return { mesh: m, update(t, k) {
+  return { mesh: m, update(t, k, { x = 0, z = 0, top = 0.9 } = {}) {
     m.visible = k > 0;
     for (let i = 0; i < n; i++) {
-      const u = (h(i, 1) + t * (0.12 + h(i, 2) * 0.25)) % 1, a = h(i, 3) * 6.283 + u * 7, r = (0.05 + h(i, 4) * 0.45) * (1 - u * 0.85) * k;
-      o.position.set(Math.cos(a) * r, 0.9 - u * 3.6 * k, Math.sin(a) * r); o.quaternion.setFromUnitVectors(up, dir.set(-Math.sin(a) * r * 2.4, 1, Math.cos(a) * r * 2.4).normalize()); o.scale.setScalar((0.35 + h(i, 6) * 1.2) * (1 - u * 0.65)); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
+      const u = (h(i, 1) + t * (0.5 + h(i, 2) * 0.8)) % 1, a = h(i, 3) * 6.283 + u * u * 11, r = (0.06 + h(i, 4) * 0.4) * (1 - u * 0.85) * Math.min(1, k * 2);
+      o.position.set(x + Math.cos(a) * r, top + (h(i, 5) - 0.3) * 0.35 - u * u * 4.0, z + Math.sin(a) * r);
+      o.quaternion.setFromUnitVectors(up, dir.set(-Math.sin(a) * r * 2.4, 0.4 + u, Math.cos(a) * r * 2.4).normalize());
+      o.scale.setScalar((0.35 + h(i, 6) * 1.2) * (1 - u * 0.7) * (i < n * k * 1.5 ? 1 : 0)); o.updateMatrix(); m.setMatrixAt(i, o.matrix);
     }
     m.instanceMatrix.needsUpdate = true;
   } };

@@ -30,6 +30,17 @@ def unzip(src, dest):
             if not (root / i.filename).resolve().is_relative_to(root): raise SystemExit(f'unsafe path in zip: {i.filename}')
         z.extractall(root)
 
+def motion_patch(main_js):
+    """outgoing shot keeps moving during a transition, plus a black-free 'smash' impact cut"""
+    patch(main_js, "tr.run ? pd + lt : pd - 1e-3, tr.run ? t : at - 1e-3", "tr.run !== false ? pd + lt : pd - 1e-3, tr.run !== false ? t : at - 1e-3")
+    patch(main_js, "  c.drawImage(B, 0, 0);   // unknown type: hard cut", """  if (type === 'smash') {   // hard cut, a two-frame flash, the new picture lands from slightly too close
+    const s = 1 + 0.1 * Math.pow(1 - p, 3);
+    c.drawImage(B, W * (1 - s) / 2, H * (1 - s) / 2, W * s, H * s);
+    if (p < 0.25) { c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.6 * (1 - p / 0.25); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; }
+    return;
+  }
+  c.drawImage(B, 0, 0);   // unknown type: hard cut""")
+
 def apply_overlay(engine):
     core = engine / 'src/core'
     for f in (SKILL / 'overlay').glob('*.js'): shutil.copy(f, core / f.name)
@@ -38,6 +49,7 @@ def apply_overlay(engine):
     patch(hero, "api.ARMDOWN = 0.82;", "const fx = enhanceHero(group, meshes, B, hair);\n  const xr = api.setXray; api.setXray = (on) => { xr(on); fx.visible(!on); return api; };\n  api.ARMDOWN = 0.82;")
     patch(hero, "api.pose({});\n  return api;", "const posed = api.pose; api.pose = (o) => { posed(o); life(B, group, window.__t || 0); return api; };\n  api.pose({});\n  return api;")
     patch(core.parent / 'main.js', "function draw(t) {\n  t = clamp(t, 0, T.dur - 1e-4);", "function draw(t) {\n  t = clamp(t, 0, T.dur - 1e-4); window.__t = t;")
+    motion_patch(core.parent / 'main.js')
     studio(core / 'sets.js')
     moods = core / 'moods.js'   # wide-open lids read as a blank stare
     patch(moods, "alert: { lid: -0.16", "alert: { lid: -0.07")

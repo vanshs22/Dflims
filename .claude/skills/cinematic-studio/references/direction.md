@@ -22,11 +22,11 @@
 | whip | link fast events |
 | macro | tiny detail |
 | hold | let a payoff land |
-- One eased move per shot; no random zooms, no handheld shake.
+- One move per shot, already moving on the cut (`curve: eo`). No random zooms. `shake()` only on a hit.
 - Never the same size + angle twice in a row. Alternate outside, inside, macro.
 - The next shot keeps screen direction and subject position, or uses a transition that explains the jump.
 - New picture every 1-3.5 s in shorts, 3-8 s in documentaries.
-- Transitions (`flip`, `zoomblur`, `whip`, `dissolve`) on turn words only; otherwise hard cut or push-through.
+- Hard cut by default. `smash` for an impact; `zoomblur` or `dissolve` on a turn word, at most two per video. Never `flip`.
 - Keep the subject out of the caption band (about 72-84 % of height).
 
 ## Acting
@@ -55,4 +55,18 @@ Colour is consistent inside a video: one colour means one thing (red danger, blu
 - The picture must show the word being said at that moment (stretch while saying "stretch").
 - Darken the caption band behind bright backdrops.
 - Clamp colour maths in shaders: an HDR overflow plus bloom gives black blocks, often in only some shots.
+
+## Animation (checked by `scripts/motion_check.py`)
+| Principle | How |
+|---|---|
+| React | every shot, the figure does something because of what it sees: look, recoil, reach, check itself |
+| Overshoot and settle | drive actions with `spring(t - cueWord)`, never a linear ramp |
+| Overlap | child joints sample the clock later than parents (`act()` does this) |
+| Timing on words | the action starts on the stressed word, not on the cut |
+| Never dead | something moves in every 0.6 s; idle motion at 1-4 Hz, not slow sines |
+| Weight | a force has a direction: the side nearer it stretches, lags and breaks first |
+| Slowing down | integrate the clock with `rate()`; multiplying time by a falling factor runs it backwards |
+| Impact | smash cut + shake + flash + sound on the same frame |
+
+Every frame must depend on `t` only (no stored state), or seeking renders it wrong.
 

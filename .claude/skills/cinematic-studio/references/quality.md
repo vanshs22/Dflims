@@ -4,6 +4,7 @@
 |---|---|---|
 | 1 story | `scripts/storyboard_check.py <project>` | STORYBOARD OK (run again after the voice exists, for pace) |
 | 2 frames | `scripts/frame_check.py <project>/review/s` (one frame per shot) | FRAMES OK |
+| 2b motion | `scripts/motion_check.py <project>` (fast, no rendering) | MOTION OK |
 | 3 eyes | open the contact sheet, score it (below) | every shot 4 or 5 |
 | 4 file | `scripts/qa.py renders/x.mp4` | QA OK |
 | 5 motion | `scripts/frame_check.py renders/x.mp4`, then a 2 fps strip | FRAMES OK, and the strip shows no jump or pop |
