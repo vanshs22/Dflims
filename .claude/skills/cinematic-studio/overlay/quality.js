@@ -127,22 +127,36 @@ function softenEdges(mesh, width = 0.014) {
   Object.assign(mesh.material, { vertexColors: true, alphaHash: true, alphaTest: 0, needsUpdate: true });
 }
 
+/** pull the front of the hair cap down the forehead: the source model's hairline sits very high */
+function lowerHairline(mesh, drop = 0.016) {
+  const p = mesh.geometry.attributes.position;
+  mesh.geometry.computeBoundingBox();
+  const b = mesh.geometry.boundingBox, size = b.getSize(new THREE.Vector3()), S = THREE.MathUtils.smoothstep;
+  for (let i = 0; i < p.count; i++) {
+    const k = S((p.getZ(i) - b.min.z) / size.z, 0.68, 0.97) * S((p.getY(i) - b.min.y) / size.y, 0.45, 0.8);
+    p.setXYZ(i, p.getX(i), p.getY(i) - drop * k, p.getZ(i) + drop * 0.3 * k);
+  }
+  p.needsUpdate = true;
+}
+
 export function enhanceHero(group, meshes, bone, hairColor) {
   group.updateMatrixWorld(true);
   let hair = null;
   for (const o of meshes) {
     const m = o.material, n = m.name.toLowerCase();
     if (n.includes('short')) {
+      lowerHairline(o);
       hair = strands(o, hairColor);
       softenEdges(o);
       m.color.multiplyScalar(0.55); m.roughness = 0.9;                 // the cap becomes the shadow under the strands
     } else if (/body|lips|ears/.test(n) && !m.userData.q) {
       m.userData.q = 1; m.roughness = n.includes('lips') ? 0.38 : 0.5;
-      detail(m, { freq: 700, bump: 0.00022, rough: 0.25, scatter: [0.022, 0.004, 0.002] });
+      detail(m, { freq: 700, bump: 0.00011, rough: 0.18, scatter: [0.022, 0.004, 0.002] });
     } else if (n.includes('suit') && !m.userData.q) {
       m.userData.q = 1; m.roughness = 0.85;
       detail(m, { freq: 450, bump: 0.0005, rough: 0.2, scatter: [0, 0, 0] });
-    } else if (n.includes('high-poly')) m.roughness = 0.04;            // wet eye: sharp catchlight
+    } else if (n.includes('high-poly')) { m.roughness = 0.04; m.color.set('#eef2f5'); }   // wet eye, clean white, sharp catchlight
+    else if (n.includes('teeth')) { m.metalness = 0; m.roughness = 0.3; m.color.setRGB(1.5, 1.42, 1.28); }
   }
   const head = bone('head');
   if (hair && head) {                                                  // rigid on the head bone, so it follows every pose
