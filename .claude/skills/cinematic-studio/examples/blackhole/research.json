@@ -1,0 +1,47 @@
+{
+ "claims": [
+  {
+   "claim": "Near side is pulled harder than far side, stretching the body",
+   "sources": [
+    "https://science.nasa.gov/universe/what-happens-when-something-gets-too-close-to-a-black-hole/",
+    "https://en.wikipedia.org/wiki/Spaghettification"
+   ],
+   "status": "established"
+  },
+  {
+   "claim": "Stellar-mass holes tear an object apart outside the horizon",
+   "sources": [
+    "https://science.nasa.gov/universe/what-happens-when-something-gets-too-close-to-a-black-hole/",
+    "https://en.wikipedia.org/wiki/Spaghettification"
+   ],
+   "status": "established"
+  },
+  {
+   "claim": "Supermassive horizon can be crossed intact",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Spaghettification",
+    "https://en.wikipedia.org/wiki/Event_horizon"
+   ],
+   "status": "established"
+  },
+  {
+   "claim": "Distant observer sees the faller slow, redden and fade, never crossing",
+   "sources": [
+    "https://imagine.gsfc.nasa.gov/educators/blackholes/imagine/imagine_book.pdf",
+    "https://en.wikipedia.org/wiki/Event_horizon"
+   ],
+   "status": "established"
+  },
+  {
+   "claim": "Faller notices nothing odd in own time; no return",
+   "sources": [
+    "https://imagine.gsfc.nasa.gov/educators/blackholes/imagine/imagine_book.pdf",
+    "https://en.wikipedia.org/wiki/Event_horizon"
+   ],
+   "status": "established"
+  }
+ ],
+ "cut": [
+  "what happens at the singularity: unknown"
+ ]
+}

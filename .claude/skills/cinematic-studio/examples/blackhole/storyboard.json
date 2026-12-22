@@ -1,0 +1,136 @@
+{
+ "shots": [
+  {
+   "id": "S01",
+   "line": 0,
+   "dur": 3.0,
+   "see": "astronaut tumbles toward a huge glowing black hole",
+   "action": "drifts, arms out",
+   "camera": "dolly-in",
+   "target": "astronaut and hole",
+   "size": "wide",
+   "change": "hole grows",
+   "sound": "rumble"
+  },
+  {
+   "id": "S02",
+   "line": 1,
+   "dur": 3.2,
+   "see": "red arrow grows at the feet, small blue one at the head",
+   "action": "feet tug downward",
+   "camera": "track",
+   "target": "feet",
+   "size": "close",
+   "change": "arrows appear",
+   "sound": "whoosh"
+  },
+  {
+   "id": "S03",
+   "line": 2,
+   "dur": 2.6,
+   "see": "body stretches long, he flails",
+   "action": "limbs reach up",
+   "camera": "dolly-out",
+   "target": "stretching body",
+   "size": "medium",
+   "change": "body elongates",
+   "sound": "slide"
+  },
+  {
+   "id": "S04",
+   "line": 2,
+   "dur": 1.4,
+   "see": "body drawn into a thin noodle toward the disk",
+   "action": "stretch peaks",
+   "camera": "macro",
+   "target": "thin body",
+   "size": "wide",
+   "change": "noodle shape",
+   "sound": "slide"
+  },
+  {
+   "id": "S05",
+   "line": 3,
+   "dur": 2.4,
+   "see": "gold visor fills frame, disk reflected, shaking",
+   "action": "head shakes",
+   "camera": "dolly-in",
+   "target": "visor",
+   "size": "close",
+   "change": "first face-to-face",
+   "sound": "tick"
+  },
+  {
+   "id": "S06",
+   "line": 4,
+   "dur": 4.2,
+   "see": "small black hole, he breaks into a stream of pieces outside its edge",
+   "action": "tears apart",
+   "camera": "orbit",
+   "target": "debris stream",
+   "size": "medium",
+   "change": "body breaks up",
+   "sound": "crunch"
+  },
+  {
+   "id": "S07",
+   "line": 5,
+   "dur": 3.2,
+   "see": "giant black hole, tiny astronaut slips in whole",
+   "action": "sinks calmly",
+   "camera": "dolly-in",
+   "target": "tiny astronaut",
+   "size": "wide",
+   "change": "scale jumps",
+   "sound": "rumble"
+  },
+  {
+   "id": "S08",
+   "line": 6,
+   "dur": 2.6,
+   "see": "friend's ship in front, astronaut far below slowing",
+   "action": "ship watches",
+   "camera": "crane",
+   "target": "ship",
+   "size": "medium",
+   "change": "second character",
+   "sound": "whoosh"
+  },
+  {
+   "id": "S09",
+   "line": 6,
+   "dur": 2.4,
+   "see": "astronaut turns red and fades",
+   "action": "colour drains to red",
+   "camera": "dolly-in",
+   "target": "red astronaut",
+   "size": "close",
+   "change": "colour change",
+   "sound": "shimmer"
+  },
+  {
+   "id": "S10",
+   "line": 7,
+   "dur": 2.0,
+   "see": "frozen red figure hangs above the edge",
+   "action": "does not move",
+   "camera": "hold",
+   "target": "edge of hole",
+   "size": "wide",
+   "change": "time stops",
+   "sound": "tick"
+  },
+  {
+   "id": "S11",
+   "line": 8,
+   "dur": 4.0,
+   "see": "from inside, the sky shrinks to a circle overhead",
+   "action": "he looks up, reaches",
+   "camera": "dolly-out",
+   "target": "shrinking sky",
+   "size": "close",
+   "change": "darkness closes",
+   "sound": "rumble"
+  }
+ ]
+}

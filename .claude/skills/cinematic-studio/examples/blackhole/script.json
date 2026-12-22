@@ -1,0 +1,62 @@
+{
+ "title": "What Happens If You Fall Into A Black Hole",
+ "voice": "am_michael",
+ "speed": 1.05,
+ "lead": 0.3,
+ "outro": 0.9,
+ "gap": 0.24,
+ "music": "bed",
+ "sources": [
+  "https://science.nasa.gov/universe/what-happens-when-something-gets-too-close-to-a-black-hole/",
+  "https://en.wikipedia.org/wiki/Spaghettification",
+  "https://imagine.gsfc.nasa.gov/educators/blackholes/imagine/imagine_book.pdf",
+  "https://en.wikipedia.org/wiki/Event_horizon"
+ ],
+ "lines": [
+  {
+   "text": "If you fall feet first into a black hole,",
+   "caps": "If you fall | feet first | into a | black hole,",
+   "gap": 0.28
+  },
+  {
+   "text": "gravity pulls your feet much harder than your head.",
+   "caps": "gravity pulls | your feet | much harder | than your head.",
+   "gap": 0.28
+  },
+  {
+   "text": "So your body starts to stretch, like spaghetti.",
+   "caps": "So your body | starts | to stretch, | like spaghetti.",
+   "gap": 0.28
+  },
+  {
+   "text": "Scientists really call it spaghettification.",
+   "caps": "Scientists | really call it | spaghettification.",
+   "gap": 0.28
+  },
+  {
+   "text": "Near a small black hole, it tears you apart before you even reach the edge.",
+   "caps": "Near a small | black hole, | it tears | you apart | before you | even reach | the edge.",
+   "gap": 0.28
+  },
+  {
+   "text": "But a giant one can let you slip inside in one piece.",
+   "caps": "But a giant one | can let you | slip inside | in one piece.",
+   "gap": 0.28
+  },
+  {
+   "text": "From far away, your friend sees you slow down, turn red, and fade.",
+   "caps": "From far away, | your friend | sees you | slow down, | turn red, | and fade.",
+   "gap": 0.28
+  },
+  {
+   "text": "You never seem to arrive.",
+   "caps": "You never | seem | to arrive.",
+   "gap": 0.28
+  },
+  {
+   "text": "But for you, time feels normal, and there is no way back out.",
+   "caps": "But for you, | time feels | normal, | and there is | no way | back out.",
+   "gap": 0.28
+  }
+ ]
+}
