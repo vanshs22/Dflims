@@ -48,7 +48,7 @@ export function buildShots(E) {
   const small = word('small', 1);
   shot('S02', cut(1), 'turns to the small hole and recoils', null, (k) => ({ dist: 27 - 6 * out(k), elev: 0.32, up: -0.05, side: -0.2 }), (lt, k, t) => {
     const r = spring(t - small, 2.4, 0.4);
-    man.group.position.set(0.3 + 0.45 * r, -0.1 + 0.12 * r, -0.4 * r); man.group.rotation.set(-0.25 * r, -0.75 + 0.45 * r, -0.3 * r);
+    man.group.position.set(0.05 + 0.25 * r, -0.1 + 0.12 * r, -0.4 * r); man.group.rotation.set(-0.25 * r, -0.75 + 0.45 * r, -0.3 * r);
     man.act(t, { flail: 0.7 * r, fear: 0.3 + 0.7 * r, look: [-3, -0.5, -4], turn: spring(lt - 0.1, 2.5, 0.6) });
     move(cam, 'dolly', k, { from: [0.9, 0.9, 5.2], to: [-0.4, 0.45, 5.8], target: [0.15, 0.25, 0], curve: out });
   });
@@ -95,7 +95,7 @@ export function buildShots(E) {
 
   // 6 · "but": whole again, the camera rushes back to show how big this one is
   shot('S06', cut(3), 'pull back: a giant black hole', { type: 'zoomblur', dur: 0.35 }, (k) => ({ dist: lerp(16, 6.6, out(k)), elev: 0.22, up: -0.08, azim: 0.3 * k }), (lt, k, t) => {
-    man.group.scale.setScalar(0.55); man.group.position.set(0.5 - 0.5 * k, 0.45 - 0.55 * k, 0); man.group.rotation.set(0.3, -0.4 + 1.6 * k, 0.5 - 0.7 * k);
+    man.group.scale.setScalar(0.55); man.group.position.set(0.3 - 0.3 * k, 0.45 - 0.55 * k, 0); man.group.rotation.set(0.3, -0.4 + 1.6 * k, 0.5 - 0.7 * k);
     man.act(t, { flail: 0.5, look: HOLE });
     move(cam, 'dolly', k, { from: [0, 0.1, 2.6], to: [0, 0, 10.5], target: [0, 0.05, 0], curve: (x) => 1 - Math.pow(1 - x, 4) });
     return { look: { exposure: 0.75, bloom: 0.3 } };
@@ -117,7 +117,7 @@ export function buildShots(E) {
   shot('S08', t8, 'ship watches him, he reaches for it', null, { dist: 17, elev: 0.24, up: -0.14, side: 0.1 }, (lt, k, t) => {
     const p = slow(t);
     friend.visible = true; friend.position.set(-1.5 + 1.1 * spring(lt, 1.4, 0.65), 1.0, 0.6); friend.rotation.set(0.15, 0.9 - 0.55 * out(k), -0.15); friend.scale.setScalar(0.58);
-    man.group.scale.setScalar(0.62); man.group.position.set(0.5 + 0.1 * out(k), -0.05 - 0.45 * out(k), 0); man.group.rotation.set(0, -0.35, -0.3 - 0.2 * out(k));
+    man.group.scale.setScalar(0.62); man.group.position.set(0.18 + 0.08 * out(k), -0.05 - 0.45 * out(k), 0); man.group.rotation.set(0, -0.35, -0.3 - 0.2 * out(k));
     man.act(t8 + p, { phase: t8 + p, flail: 0.45, reach: clamp(spring(lt - 0.2, 1.8, 0.6)), look: [-0.6, 1.2, 1] });
     move(cam, 'crane', k, { from: [-0.5, 1.3, 7.8], to: [0.1, 0.45, 6.2], target: [0, 0.25, 0], curve: out });
   });

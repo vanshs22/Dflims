@@ -13,8 +13,12 @@ def check(samples):
     bad, shots = [], {}
     for s in samples: shots.setdefault(s['id'], []).append(s)
     for sid, S in shots.items():
-        if len(S) < 3 or S[0]['still']: continue
+        if len(S) < 3: continue
         p = np.array([s['pts'] for s in S])
+        head, body = p[:, 0], p[:, -1]                                  # first and last joint
+        out = ((head < [0.1, 0.04]) | (head > [0.9, 0.70])).any(axis=1) | (abs(body[:, 0] - 0.5) > 0.35)
+        if out.mean() > 0.2: bad.append(f'{sid}: figure cut off or under the captions for {out.mean():.0%} of the shot')
+        if S[0]['still']: continue
         speed = np.linalg.norm(np.diff(p, axis=0), axis=2) * FPS        # samples x joints
         for i in range(0, max(1, len(speed) - WIN + 1)):
             if speed[i:i + WIN].mean(axis=0).max() < MIN_SPEED: bad.append(f'{sid}: figure holds still around {i / FPS:.1f}s into the shot'); break
@@ -32,10 +36,11 @@ def sample(project):
 
 def self_test():
     def run(f, g): return check([{'id': 'S', 'still': False, 'pts': [[f(i), 0.5]], 'ang': [g(i)]} for i in range(20)])
-    assert run(lambda i: i * 0.02, lambda i: 0.2 * np.sin(i)) == []
+    assert any('cut off' in e for e in run(lambda i: 0.96 + i * 0.02, lambda i: 0.2 * np.sin(i)))
+    assert run(lambda i: 0.3 + i * 0.02, lambda i: 0.2 * np.sin(i)) == []
     assert any('holds still' in e for e in run(lambda i: 0.5, lambda i: 0.2 * np.sin(i)))
-    assert any('camera only' in e for e in run(lambda i: i * 0.02, lambda i: 0.0))
-    assert any('snaps' in e for e in run(lambda i: i * 0.02, lambda i: 3.0 * (i % 2)))
+    assert any('camera only' in e for e in run(lambda i: 0.3 + i * 0.02, lambda i: 0.0))
+    assert any('snaps' in e for e in run(lambda i: 0.3 + i * 0.02, lambda i: 3.0 * (i % 2)))
     print('self-test OK')
 
 if __name__ == '__main__':
