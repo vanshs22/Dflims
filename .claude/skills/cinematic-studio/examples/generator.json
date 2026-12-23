@@ -42,26 +42,27 @@
       0,
       1.03,
       0
-     ]
+     ],
+     "fill": 1
     }
    },
    "beats": [
     {
-     "say": "Nothing is touching this copper wire.",
-     "key": "Nothing",
-     "see": "red and blue magnets whirl past copper coils inside a cut-open machine; a clear gap between them",
+     "say": "This lamp is on, and nothing touches its wire.",
+     "key": "nothing",
+     "see": "a cut-open machine with magnets whirling past copper coils, and on top of it a lamp that is lit",
      "cam": {
       "look": [
-       0.02,
-       0.62,
-       0.1
+       0,
+       1.02,
+       0
       ],
-      "size": 0.95,
+      "size": 2.15,
       "from": [
-       14,
-       12
+       22,
+       10
       ],
-      "push": 0.1
+      "push": 0.08
      },
      "sfx": [
       {
@@ -78,38 +79,23 @@
      ]
     },
     {
-     "say": "So why did that lamp just come on?",
-     "key": "lamp",
-     "see": "wider: the lamp on top of the machine flares up and lights the dark hall",
+     "say": "So what is making the electricity?",
+     "key": "electricity",
+     "see": "very close: red and blue magnets whirl past the copper, with a clear gap",
      "cam": {
       "look": [
-       0,
-       1.02,
-       0
+       0.02,
+       0.62,
+       0.1
       ],
-      "size": 2.15,
+      "size": 0.95,
       "from": [
-       22,
-       10
+       14,
+       12
       ],
+      "push": 0.1,
       "on": 0,
-      "cut": true,
-      "push": 0.05
-     },
-     "do": [
-      {
-       "who": "lamp",
-       "act": "fill",
-       "amount": 1,
-       "on": "lamp",
-       "over": 0.18,
-       "sfx": "mechanical-switch-heavy"
-      }
-     ],
-     "hit": {
-      "on": "lamp",
-      "amount": 0.5,
-      "play": false
+      "cut": true
      }
     }
    ]
@@ -203,21 +189,25 @@
      "see": "close: the magnets glow, then the coils around them",
      "cam": [
       {
-       "look": "gen.shaft",
-       "size": 1.35,
+       "look": "gen.rotor",
+       "size": 1.2,
        "from": [
-        -52,
-        14
+        -22,
+        16
        ],
        "on": 0,
        "cut": true
       },
       {
-       "look": "gen.coil4",
-       "size": 0.42,
+       "look": [
+        0,
+        0.72,
+        0
+       ],
+       "size": 0.95,
        "from": [
-        24,
-        26
+        30,
+        30
        ],
        "on": "copper",
        "cut": true
@@ -290,16 +280,16 @@
    },
    "beats": [
     {
-     "say": "Hold a magnet still, and nothing happens.",
+     "say": "A still magnet does nothing.",
      "key": "still",
      "see": "one magnet hangs over a coil; the needle of the meter does not move",
      "cam": {
       "look": [
        0,
-       0.66,
+       0.68,
        0
       ],
-      "size": 2.05,
+      "size": 1.55,
       "from": [
        16,
        10
@@ -370,7 +360,7 @@
      "gap": 0.35
     },
     {
-     "say": "and it shoves the electricity already sitting inside the wire.",
+     "say": "and it shoves the electricity along the wire.",
      "key": "shoves",
      "see": "very close: beads of light race round the copper as the magnet slides up and down",
      "cam": {
@@ -519,15 +509,11 @@
      "key": "wheel",
      "see": "the magnets on their shaft start to turn, faster and faster",
      "cam": {
-      "look": [
-       -0.12,
-       0.6,
-       0
-      ],
-      "size": 1.75,
+      "look": "gen.rotor",
+      "size": 1.25,
       "from": [
-       -46,
-       12
+       -8,
+       14
       ],
       "on": 0,
       "cut": true,
@@ -556,16 +542,20 @@
      }
     },
     {
-     "say": "Red, blue. Red, blue. Every pass is another shove, and the lamp stays lit.",
+     "say": "Every pass is another shove, so the lamp stays lit.",
      "key": "lit",
-     "see": "close: red and blue magnets sweep under a coil, each pass sends light through it; then the lamp burns steadily",
+     "see": "magnets sweep under the coils, each pass sends light along them, then the lamp burns steadily",
      "cam": [
       {
-       "look": "gen.coil4",
-       "size": 0.5,
+       "look": [
+        -0.05,
+        0.68,
+        0
+       ],
+       "size": 1.3,
        "from": [
-        12,
-        24
+        14,
+        22
        ],
        "on": 0,
        "cut": true
@@ -605,7 +595,7 @@
       },
       {
        "play": "swish-soft",
-       "on": "blue",
+       "on": "shove",
        "gain": 0.5
       }
      ],
@@ -615,55 +605,6 @@
       "amount": 0.5,
       "play": false
      }
-    }
-   ]
-  },
-  {
-   "world": {
-    "is": "land",
-    "kind": "grass",
-    "trees": 14
-   },
-   "cast": {
-    "mill": {
-     "is": "ready",
-     "model": "wind-turbine",
-     "at": [
-      0,
-      0,
-      -12
-     ],
-     "size": 3.5,
-     "run": 0.3
-    }
-   },
-   "beats": [
-    {
-     "say": "Anything can turn it. Wind.",
-     "key": "wind",
-     "see": "a white wind turbine turns over green hills",
-     "cam": {
-      "look": [
-       0,
-       10.6,
-       -12
-      ],
-      "size": 19,
-      "from": [
-       24,
-       -5
-      ],
-      "on": 0,
-      "cut": true,
-      "push": 0.05
-     },
-     "sfx": [
-      {
-       "play": "whoosh-slow-soft",
-       "on": "wind",
-       "gain": 0.7
-      }
-     ]
     }
    ]
   },
@@ -720,7 +661,7 @@
    },
    "beats": [
     {
-     "say": "Falling water.",
+     "say": "Falling water can spin it.",
      "key": "water",
      "see": "water crashes onto the wheel of the same generator; it spins, the lamp on top burns",
      "cam": {
@@ -868,7 +809,7 @@
    },
    "beats": [
     {
-     "say": "Or steam, from burning coal, or splitting atoms.",
+     "say": "So can steam.",
      "key": "steam",
      "see": "a pipe blasts steam at the wheel; the magnets race, the lamp burns",
      "cam": {

@@ -19,6 +19,7 @@ Seven jobs make one film. `film.py crew <name>` reads the project's files, says 
 **Job:** make a stranger need the next line.
 **Read:** references/story.md from step 4, and only the facts in `story.md`.
 **Do:** write three hooks that differ in kind, not in wording, and choose one. Write the lines. After each, write what the viewer now wonders; if that is nothing, the line goes. Say it aloud: short words, one idea, a verb you can film. End on the answer, then lead back to the first picture.
+**Where viewers leave:** a row of examples (name only one or two, and show them happening to this same thing); words the picture must hit one by one ("red, blue, red, blue"); a line about something standing still.
 **Hand on:** `story.md` parts 4 to 6, `remember` and `question` in `film.json`.
 **Send back to the producer:** a fact you need that has no source.
 
@@ -26,6 +27,7 @@ Seven jobs make one film. `film.py crew <name>` reads the project's files, says 
 **Job:** make the film work with the sound off.
 **Read:** references/visuals.md, `story.md`.
 **Do:** for each line decide what happens (somebody or something does something), where, how near the camera is and from which side, what the light and colour say, and what the viewer should feel. Go between the outside people know and the inside they do not. Change place, size or angle at every new idea. Pick one colour for the thing that matters and keep it all film long. List every object, person and place needed.
+**The first picture** shows the whole thing the first line talks about, with its effect already happening. The close-up comes second. A close view must still show what the thing is.
 **Hand on:** `story.md` part 7.
 **Send back to the writer:** a line nobody can film, or two lines with the same picture.
 
