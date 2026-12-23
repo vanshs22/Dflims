@@ -24,12 +24,18 @@ export function fibre(kind, { radius, color } = {}) {
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aGlow; varying vec3 vGl; varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGl = aGlow; vWp = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGl; varying vec3 vWp; uniform vec3 uOpenC; uniform float uOpenR; uniform vec4 uTear; uniform vec3 uAxis; float tearD(){ vec3 q = vWp - uTear.xyz; float al = dot(q, uAxis), ac = length(q - al * uAxis), an = atan(al, ac); return length(vec2(al * 0.62, ac)) * (1.0 + 0.1 * sin(an * 5.0) + 0.05 * sin(an * 11.0 + 1.0)) / max(uTear.w, 1e-6); }').replace('#include <clipping_planes_fragment>', 'if (distance(vWp, uOpenC) > uOpenR) discard; float tD = uTear.w > 0.0002 ? tearD() : 9.0; if (tD < 1.0) discard;').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.01, 0.02), smoothstep(1.7, 1.05, tD)); if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.32, 0.03, 0.04);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGl * (gl_FrontFacing ? smoothstep(1.0, 2.2, tD) : 0.0);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vGl; varying vec3 vWp; uniform vec3 uOpenC; uniform float uOpenR; uniform vec4 uTear; uniform vec3 uAxis; float tearD(){ vec3 q = vWp - uTear.xyz; float al = dot(q, uAxis), ac = length(q - al * uAxis), an = atan(al, ac); return length(vec2(al * 0.62, ac)) * (1.0 + 0.1 * sin(an * 5.0) + 0.05 * sin(an * 11.0 + 1.0)) / max(uTear.w, 1e-6); }').replace('#include <clipping_planes_fragment>', 'if (distance(vWp, uOpenC) > uOpenR) discard; float tD = uTear.w > 0.0002 ? tearD() : 9.0; if (tD < 1.0) discard;').replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.02, 0.03), smoothstep(1.6, 1.0, tD)); if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.12, 0.008, 0.015);').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vGl * (gl_FrontFacing ? smoothstep(1.0, 2.2, tD) : 0.0);');
   };
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = true;
-  // air cannot be seen, so arrowheads carry it: drawn over the tube, still behind nothing
-  const NA = 16, heads = D.arrows && new THREE.InstancedMesh(new THREE.ConeGeometry(1, 2.1, 20), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.92, depthTest: false, depthWrite: false, toneMapped: false }), NA);
-  if (heads) { heads.frustumCulled = false; heads.renderOrder = 20; heads.castShadow = false; mesh.add(heads); }
+  // air cannot be seen, so soft white streaks carry it: a round bright head and a fading tail show which way it goes
+  const NA = 72, comet = new THREE.LatheGeometry([[0, -1], [0.35, -0.2], [0.8, 0.45], [1, 0.75], [0.75, 0.93], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 10), heads = D.arrows && new THREE.InstancedMesh(comet, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { uC: { value: new THREE.Color('#ffffff') } },
+    vertexShader: 'varying float vY; varying float vF; void main(){ vY = position.y * 0.5 + 0.5; vec4 p = modelViewMatrix * instanceMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(modelViewMatrix) * mat3(instanceMatrix) * normal); vF = abs(n.z); gl_Position = projectionMatrix * p; }',
+    fragmentShader: 'uniform vec3 uC; varying float vY; varying float vF; void main(){ gl_FragColor = vec4(uC, 0.9 * pow(vY, 1.7) * smoothstep(0.0, 0.7, vF)); }' }), NA);
+  if (heads) { heads.frustumCulled = false; heads.renderOrder = 20; heads.castShadow = false; heads.userData.noAO = true; mesh.add(heads); }
+  if (kind === 'air') Object.assign(mat, { transparent: true, opacity: 0.2, depthWrite: false }), (mesh.castShadow = false);
+  // ragged flaps that burst outward around a tear
+  const NF = 7, FS = 6, fp = new Float32Array(NF * (FS + 1) * 2 * 3), fc = new Float32Array(fp.length), fi = []; for (let i = 0; i < NF; i++) for (let j = 0; j < FS; j++) { const a = (i * (FS + 1) + j) * 2; fi.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); for (let k = 0; k < 6; k++) { const q = j / FS; fc.set([0.6 + 0.12 * q, 0.06 + 0.2 * q, 0.08 + 0.18 * q], (a + k % 4) * 3); } }
+  const fg = new THREE.BufferGeometry(); fg.setIndex(fi); fg.setAttribute('position', new THREE.BufferAttribute(fp, 3).setUsage(THREE.DynamicDrawUsage)); fg.setAttribute('color', new THREE.BufferAttribute(fc, 3)); const flaps = D.rings && new THREE.Mesh(fg, new THREE.MeshPhysicalMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.25, clearcoat: 1, emissive: '#5a0508', emissiveIntensity: 0.6 })); if (flaps) { flaps.frustumCulled = false; flaps.castShadow = true; mesh.add(flaps); }
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3();
   const base = new THREE.Color(), hot = new THREE.Color('#FF2E2E'), dead = new THREE.Color('#6d7178'), cart = new THREE.Color('#FBF0DE'), sp = new THREE.Color(), c = new THREE.Color();
   const T = new THREE.Vector3(), Nn = new THREE.Vector3(), Bn = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Vector3();
@@ -43,11 +49,12 @@ export function fibre(kind, { radius, color } = {}) {
       if (s.at) { const ls = curve.getLengths(), f = s.at * (ls.length - 1), i0 = Math.floor(f); s = { ...s, at: (ls[i0] + ((ls[i0 + 1] ?? ls[i0]) - ls[i0]) * (f - i0)) / L }; }   // even steps along the tube
       base.set(s.color || D.color); sp.set(D.spark); Nn.set(0, 0, 1); U.uTear.value.w = 0;
       if (heads) {
-        heads.visible = s.flow > 0.02; const gap = 0.024, n = Math.min(NA, Math.floor(L / gap)), sign = s.back ? -1 : 1, off = (((s.phase * 0.02) % gap) + gap) % gap;
+        heads.visible = s.flow > 0.02; const sign = s.back ? -1 : 1, off = s.phase * 0.05;
         for (let i = 0; i < NA; i++) {
-          const x = i * gap + off, k = i < n ? Math.min(1, (x - (D.rings ? 0.055 : 0)) / 0.012, (L - x) / 0.012) * s.flow * (s.show ?? 1) : 0; if (k <= 0) { heads.setMatrixAt(i, M.makeScale(0, 0, 0)); continue; }
-          curve.getPointAt(Math.min(1, x / L), p); curve.getTangentAt(Math.min(1, x / L), T); Q.setFromUnitVectors(up, T.multiplyScalar(sign)); heads.setMatrixAt(i, M.compose(p, Q, one.setScalar(0.0046 * Math.max(0.01, k)))); }
-        heads.instanceMatrix.needsUpdate = true; heads.material.color.set(s.color && kind === 'air' ? s.color : '#ffffff');
+          const x = (((i / NA * L + 0.03 * hash(i, 4) + off * (0.75 + 0.5 * hash(i, 5))) % L) + L) % L, on = hash(i, 6) < Math.min(1, 0.25 + 0.75 * s.flow), k = on ? Math.min(1, x / 0.012, (L - x) / 0.012) * Math.min(1, s.flow * 1.4) * (s.show ?? 1) : 0; if (k <= 0) { heads.setMatrixAt(i, M.makeScale(0, 0, 0)); continue; }
+          curve.getPointAt(Math.min(1, x / L), p); curve.getTangentAt(Math.min(1, x / L), T); Bn.set(0, 0, 1).cross(T).normalize(); q.crossVectors(T, Bn); const an = hash(i, 1) * 6.283, r = R * 0.72 * Math.sqrt(hash(i, 2)); p.addScaledVector(Bn, r * Math.cos(an)).addScaledVector(q, r * Math.sin(an));
+          Q.setFromUnitVectors(up, T.multiplyScalar(sign)); const w = R * (0.055 + 0.05 * hash(i, 3)) * k; heads.setMatrixAt(i, M.compose(p, Q, one.set(w, w * (6 + 5 * Math.min(1, Math.abs(s.rate ?? 2) / 4)), w))); }
+        heads.instanceMatrix.needsUpdate = true; heads.material.uniforms.uC.value.set(s.color && kind === 'air' ? s.color : '#ffffff');
       }
       let torn = false;
       for (let i = 0; i <= RINGS; i++) {
@@ -60,7 +67,7 @@ export function fibre(kind, { radius, color } = {}) {
         p.x += wob * (hash(k, Math.floor(t * 20)) - 0.5); p.y += wob * (hash(k + 9, Math.floor(t * 20)) - 0.5);
         c.copy(base).lerp(dead, 0.8 * Math.max(cut, D.arrows ? 0 : s.dead || 0)).lerp(cart, 0.8 * ring).lerp(hot, Math.min(1, near * 1.2 + 0.75 * big));
         if (s.tear > 0 && !torn && u >= s.at) { torn = true; q.copy(s.side).addScaledVector(T, -s.side.dot(T)).normalize(); U.uTear.value.set(p.x + q.x * a, p.y + q.y * a, p.z + q.z * a, s.tear); U.uAxis.value.copy(T); }
-        const gk = (D.rings ? 0.35 : kind === 'air' ? 0.9 : 2.4) * pulse + 3.0 * storm;
+        const gk = (D.rings ? 0.06 : kind === 'air' ? 0.9 : 2.4) * pulse + 3.0 * storm;
         for (let j = 0; j <= SEG; j++) {
           const an = (j / SEG) * Math.PI * 2, cs = Math.cos(an), sn = Math.sin(an), o = (i * (SEG + 1) + j) * 3, nx = Nn.x * cs + Bn.x * sn, ny = Nn.y * cs + Bn.y * sn, nz = Nn.z * cs + Bn.z * sn;
           pos[o] = p.x + a * (Nn.x * cs * fl + Bn.x * sn * (2 - fl)); pos[o + 1] = p.y + a * (Nn.y * cs * fl + Bn.y * sn * (2 - fl)); pos[o + 2] = p.z + a * (Nn.z * cs * fl + Bn.z * sn * (2 - fl));
@@ -68,6 +75,10 @@ export function fibre(kind, { radius, color } = {}) {
           glo[o] = sp.r * gk + hot.r * (jam * 1.6 + near * 0.9 + big * 0.35); glo[o + 1] = sp.g * gk + hot.g * (jam * 1.6 + near * 0.9); glo[o + 2] = sp.b * gk * 0.6 + hot.b * (jam * 1.6 + near * 0.9);
         }
       }
+      if (flaps) { flaps.visible = s.tear > 0.0003 && torn; if (flaps.visible) { const w = U.uTear.value, ax = U.uAxis.value, n = q.set(s.side.x, s.side.y, s.side.z).addScaledVector(ax, -s.side.dot(ax)).normalize(), b = Bn.crossVectors(ax, n), v = new THREE.Vector3(), e = new THREE.Vector3(), h = new THREE.Vector3();
+        for (let i = 0; i < NF; i++) { const th = (i + 0.75 * hash(i, 8)) / NF * 6.283, r = w.w * 0.98, l = w.w * (0.45 + 1.5 * hash(i, 9)), flut = s.flow > 0 || s.jet ? 0.14 * Math.sin(t * 48 + i * 2.3) * (s.jet ?? 0) : 0; e.copy(ax).multiplyScalar(Math.cos(th) / 0.62).addScaledVector(b, Math.sin(th)); h.copy(ax).multiplyScalar(-Math.sin(th) / 0.62).addScaledVector(b, Math.cos(th));
+          for (let j = 0; j <= FS; j++) { const f = j / FS, bend = f * (0.8 + 0.9 * hash(i, 5) + flut), half = r * Math.sin(Math.PI / NF) * (0.9 + 0.7 * hash(i, 6)) * Math.pow(1 - f, 0.38) * (1 + 0.22 * Math.sin(j * 2.6 + i * 1.7)) + 1e-6; v.set(w.x, w.y, w.z).addScaledVector(e, r + l * 0.55 * (1 - Math.cos(bend))).addScaledVector(n, l * Math.sin(bend) - (r * Math.sin(th)) ** 2 / (2.4 * R)); for (const [k, g2] of [[0, -1], [1, 1]]) { const o = ((i * (FS + 1) + j) * 2 + k) * 3; fp[o] = v.x + h.x * g2 * half; fp[o + 1] = v.y + h.y * g2 * half; fp[o + 2] = v.z + h.z * g2 * half; } } }
+        fg.attributes.position.needsUpdate = true; fg.computeVertexNormals(); } }
       for (const n of ['position', 'normal', 'color', 'aGlow']) g.attributes[n].needsUpdate = true;
     },
   };

@@ -16,16 +16,16 @@ Direct first, code second. Never go from topic to shots without the storyboard.
 ## Ask once, only what is missing
 Topic or script, audience, length (default 35 s). Given a bare topic, take the defaults and say so.
 
-## Pipeline: do not move on until the gate passes
-| # | Stage | Read | Command | Gate |
+## Pipeline
+Only broken things stop the work: a wrong name, a missing file, an empty or covered picture, a picture that flashes, lost words, bad loudness. Everything about story, cuts and pace is a note to think about. **No tool sets the number of shots or their length; the story does.**
+| # | Stage | Read | Command | Move on when |
 |---|---|---|---|---|
-| 1 | Facts | references/science.md | | every claim has 2 sources, or is left out |
-| 2 | Story | references/story.md, references/film-file.md | `film.py new <name>`, then edit `film.json` | `film.py check <name>` prints STORY OK |
-| 2b | Scroll test | references/viewers.md | `film.py scroll <name>`, twice | SCROLL TEST OK from three fresh readers |
-| 3 | Cast and things | | `make_character.py`, `fetch_assets.py` | each person seen close up: eyes, nose, hair |
-| 4 | Pictures | references/film-file.md | `film.py look <name>` | FRAMING OK, then **judge every picture yourself** |
-| 5 | Mute test | | `film.py mute <name>` | a fresh reader who sees only `review/mute.jpg` tells the story back correctly; clarity 7/10 or more |
-| 6 | Preview | | `film.py preview <name>` | WATCH OK (pace, frozen or rushed moments, covered subjects, sound), you look at `review/watch.jpg`, then **the user watches it and says yes** |
+| 1 | Topic and facts | references/story.md, references/science.md | | the topic scores 8 of 10 or you say why not; every claim has a source |
+| 2 | Story | references/story.md, references/film-file.md | `film.py new <name>`, edit `film.json`, `film.py check <name>` | FILE OK, and you have answered each note or have a reason to ignore it |
+| 3 | Reasons people leave | references/viewers.md | `film.py scroll <name>` | you know the weakest moment and have fixed it or defended it |
+| 4 | Pictures | references/film-file.md | `film.py look <name>` | FRAMING OK, and you **looked at every picture yourself** at full size |
+| 5 | Mute test | references/viewers.md | `film.py mute <name>` | a fresh reader who sees only `review/mute.jpg` tells the story back |
+| 6 | Preview | | `film.py preview <name>` | NOTHING BROKEN, you looked at `review/watch.jpg`, then **the user watched it with sound and said yes** |
 | 7 | Final | references/quality.md | `film.py final <name> --blur 4` | `scripts/qa.py` and `scripts/frame_check.py` pass on the MP4 |
 
 Scripts are in `SKILL/scripts/`. A paid GPU is only for stage 7, after a price and a yes.
@@ -33,10 +33,12 @@ Before the first person: `make_character.py --setup`, then `fetch_assets.py bone
 For a shot the film file cannot do, use the older hand-written route: references/direction.md, references/engine.md, `storyboard_check.py`.
 
 If the mute test fails, change the picture, not the reader. Fix only the beat that failed, then look again.
+`scripts/flash_check.py <mp4> --cuts 1.6,2.9` finds a shot that opens on the old picture; `preview` runs it for you.
 
 ## Non-negotiables
 - Every narration line changes what the viewer sees. No narrator over a standing character.
 - Objects that a character holds are attached to the hand, never floating.
+- Cut when the story has something new to show, hold when something must sink in. Never cut to a timer.
 - One idea per shot; meaning shown by colour, motion or scale, not by labels.
 - Scientific claims are sourced; simplified visuals are not presented as literal.
 - Original script, art and sound. Never a channel's name, logo, scripts or footage.

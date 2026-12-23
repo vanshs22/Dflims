@@ -1,6 +1,7 @@
 // A person for the film runner: any make_character.py model. Named poses (limbs reach real points), named places on the body
 // for cameras, nerves and effects, body parts that change colour, and a round window that opens the skin onto real bones.
 import * as THREE from 'three';
+import { sculptHair } from './hair.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heroMan } from './hero.js';
 import { face } from './moods.js';
@@ -41,6 +42,11 @@ export const POSES = {
   reach: pose({ hand: { R: [0, 0, 1], L: [-0.05, -1, 0.15] }, lean: 0.2, wrist: { R: [-0.16, 1.2, 0.6], L: [0.27, 0.8, 0.02] }, elbow: { R: [-0.5, 0.9, 0.1], L: [0.45, 1, -0.4] } }),
   kneel: pose({ hand: two([0.1, -0.4, 1]), hips: 0.5, ankle: { L: [0.12, 0.075, 0.3], R: [-0.12, 0.09, -0.36] }, knee: { L: [0.14, 0.9, 0.8], R: [-0.13, 0.0, 0.4] }, toe: { L: [0.12, -0.25, 1], R: [0, -1, 0.35] }, wrist: two([-0.2, 0.6, 0.3]) }),
   lie: pose({ hips: 0.93, tilt: -Math.PI / 2 }),
+  drive: pose({ ...SIT, back: -0.03, lean: 0.02, wrist: two([-0.19, 0.875, 0.385]), elbow: two([-0.42, 0.72, 0.05]), hand: two([0.12, 0.5, 0.85]), curl: 0.85 }),   // both hands on a wheel
+  drive_inhale: pose({ ...SIT, back: -0.05, lean: -0.1, nod: -0.24, wrist: two([-0.19, 0.875, 0.385]), elbow: two([-0.42, 0.72, 0.05]), hand: two([0.12, 0.5, 0.85]), curl: 0.85 }),
+  drive_sneeze: pose({ ...SIT, back: -0.03, lean: 0.34, nod: 0.12, wrist: two([-0.19, 0.875, 0.385]), elbow: two([-0.5, 0.8, 0.05]), hand: two([0.12, 0.5, 0.85]), curl: 0.9 }),
+  shrug: pose({ nod: 0.05, side: 0.01, wrist: two([-0.27, 1.2, 0.3]), elbow: two([-0.34, 0.9, -0.12]), hand: two([-0.8, 0.45, 0.4]), curl: 0.18 }),
+  hold_up: pose({ hand: { R: [0.1, 0.8, 0.6], L: [-0.05, -1, 0.15] }, wrist: { R: [-0.17, 1.24, 0.36], L: [0.27, 0.8, 0.06] }, elbow: { R: [-0.36, 0.98, 0.1], L: [0.45, 1, -0.4] }, curl: 0.8 }),
   walk: (d) => { const f = (o) => { const p = ((d / 1.36 + o) % 1 + 1) % 1; return p < 0.6 ? [0.34 - 0.68 * (p / 0.6), 0] : [-0.34 + 0.68 * ((p - 0.6) / 0.4), Math.sin(((p - 0.6) / 0.4) * Math.PI)]; };
     const [zr, yr] = f(0), [zl, yl] = f(0.5);
     return pose({ hips: 0.9 + 0.018 * Math.cos((d / 1.36) * Math.PI * 4), lean: 0.05, twist: zr * 0.18,
@@ -67,11 +73,11 @@ function regionAttributes(mesh) {
   for (let i = 0; i < J.count; i++) for (let k = 0; k < 4; k++) { const r = reg[J.getComponent(i, k)], w = W.getComponent(i, k); (r < 4 ? a : b)[i * 4 + (r % 4)] += w; }
   g.setAttribute('aRegA', new THREE.BufferAttribute(a, 4)); g.setAttribute('aRegB', new THREE.BufferAttribute(b, 4));
 }
-const VDEF = 'attribute vec4 aRegA; attribute vec4 aRegB; varying vec4 vRegA; varying vec4 vRegB; varying vec3 vWPos; uniform vec4 uSwell[4]; uniform float uSwellK[4];';
+const VDEF = 'attribute vec4 aRegA; attribute vec4 aRegB; varying vec4 vRegA; varying vec4 vRegB; varying vec3 vWPos; varying float vFlush; uniform vec4 uSwell[6]; uniform float uSwellK[6]; uniform float uSwellN[6];';
 // skin and clothes pushed out around up to four places (a swollen neck, puffed cheeks)
-const VSWELL = (nrm) => `{ vec3 wq = (modelMatrix * vec4(transformed, 1.0)).xyz, on = normalize(objectNormal), push = vec3(0.0); for (int i = 0; i < 4; i++) if (abs(uSwellK[i]) > 1e-5) { vec3 dq = wq - uSwell[i].xyz; float e = exp(-dot(dq, dq) / (uSwell[i].w * uSwell[i].w)); transformed += on * uSwellK[i] * e; push += dq * (2.0 * uSwellK[i] * e / (uSwell[i].w * uSwell[i].w)); } ${nrm} }\n`;
+const VSWELL = (nrm) => `{ vec3 wq = (modelMatrix * vec4(transformed, 1.0)).xyz, on = normalize(objectNormal), push = vec3(0.0); vFlush = 0.0; for (int i = 0; i < 6; i++) if (abs(uSwellK[i]) > 1e-5) { vec3 dq = wq - uSwell[i].xyz; float e = exp(-dot(dq, dq) / (uSwell[i].w * uSwell[i].w)) * (1.0 - uSwellN[i] * smoothstep(0.036, 0.062, dq.y)) * mix(1.0, smoothstep(-0.03, 0.004, dq.y), uSwellN[i]); transformed += on * uSwellK[i] * e; vFlush += max(uSwellK[i], 0.0) * e * uSwellN[i]; push += dq * (2.0 * uSwellK[i] * e / (uSwell[i].w * uSwell[i].w)); } ${nrm} }\n`;
 const VSET = 'vRegA = aRegA; vRegB = aRegB; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;';
-const FDEF = `uniform vec4 uTint[8]; uniform vec3 uGlow[8]; uniform vec3 uOpenC; uniform float uOpenR; uniform vec4 uMaskA; uniform vec4 uMaskB; varying vec4 vRegA; varying vec4 vRegB; varying vec3 vWPos;
+const FDEF = `uniform vec4 uTint[8]; uniform vec3 uGlow[8]; uniform vec4 uGlove[2]; uniform vec3 uGloveC; uniform vec3 uOpenC; uniform float uOpenR; uniform vec4 uMaskA; uniform vec4 uMaskB; varying vec4 vRegA; varying vec4 vRegB; varying vec3 vWPos; varying float vFlush;
   float openR(){ return uOpenR * clamp(dot(vRegA, uMaskA) + dot(vRegB, uMaskB), 0.0, 1.0); }
   vec4 regTint(){ vec4 t = vec4(0.0); for (int i = 0; i < 4; i++) { t += vec4(uTint[i].rgb, 1.0) * uTint[i].a * vRegA[i]; t += vec4(uTint[i + 4].rgb, 1.0) * uTint[i + 4].a * vRegB[i]; } return vec4(t.rgb / max(t.a, 1e-4), clamp(t.a, 0.0, 1.0)); }
   vec3 regGlow(){ vec3 g = vec3(0.0); for (int i = 0; i < 4; i++) g += uGlow[i] * vRegA[i] + uGlow[i + 4] * vRegB[i]; return g; }`;
@@ -84,21 +90,21 @@ function tintable(m, U, tone) {
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey ? m.customProgramCacheKey() : '';
   m.onBeforeCompile = (s, r) => {
     if (prev) prev.call(m, s, r); Object.assign(s.uniforms, U);
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VDEF).replace('#include <project_vertex>', VSWELL('vNormal = normalize(vNormal + mat3(viewMatrix) * push * 0.6);') + '#include <project_vertex>\n' + VSET);
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VDEF).replace('#include <project_vertex>', VSWELL('vNormal = normalize(vNormal + mat3(viewMatrix) * push * 0.6);') + '#include <project_vertex>\n' + VSET); if (/suit/i.test(m.name)) s.vertexShader = s.vertexShader.replace('(1.0 - uSwellN[i] * smoothstep(0.036, 0.062, dq.y))', '(1.0 - uSwellN[i])');   // a swollen neck does not lift the collar
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FDEF)
-      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n float mk = clamp(dot(vRegA, uMaskA) + dot(vRegB, uMaskB), 0.0, 1.0), dOpen = distance(vWPos, uOpenC) - uOpenR * step(0.001, mk); if (dOpen < 0.0 && mk > 0.12 + 0.76 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard; dOpen = max(dOpen, 0.0) + (1.0 - step(0.98, mk));')
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${tone ? ` { float sl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(diffuseColor.rgb, sl * vec3(${[tone.r, tone.g, tone.b].map((v) => v.toFixed(3))}), 0.6 * (1.0 - vRegA.x)); }` : ''}` + ' { vec4 rt = regTint(); float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(diffuseColor.rgb, rt.rgb * (0.45 + 0.9 * l), rt.a); }')
+      .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n float mk = clamp(dot(vRegA, uMaskA) + dot(vRegB, uMaskB), 0.0, 1.0), dOpen = distance(vWPos, uOpenC) - uOpenR * step(0.001, mk); if (dOpen < 0.0 && mk > 0.5) discard; dOpen = max(dOpen, 0.0) + (1.0 - step(0.98, mk));')
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${tone ? ` { float sl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(diffuseColor.rgb, sl * vec3(${[tone.r, tone.g, tone.b].map((v) => v.toFixed(3))}), 0.6 * (1.0 - vRegA.x)); }` : ''}` + ` { vec4 rt = regTint(); float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(diffuseColor.rgb, rt.rgb * (0.45 + 0.9 * l), rt.a); ${/suit/i.test(m.name) ? '' : 'diffuseColor.rgb = mix(diffuseColor.rgb, l * vec3(1.9, 0.62, 0.55), 0.55 * smoothstep(0.006, 0.04, vFlush));'} for (int i = 0; i < 2; i++) if (distance(vWPos, uGlove[i].xyz) < uGlove[i].w && vRegA.z + vRegA.w > 0.5) diffuseColor.rgb = uGloveC * (0.8 + 0.3 * l); }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += regGlow() + vec3(0.35, 0.85, 1.0) * smoothstep(0.012, 0.0, dOpen) * step(0.001, uOpenR);');
   };
   m.customProgramCacheKey = () => key + '|tint' + (tone ? tone.getHexString() : ''); m.needsUpdate = true;
 }
 function glassBody(U) {
   return new THREE.ShaderMaterial({ uniforms: { ...U, uCol: { value: new THREE.Color('#E9FBFF') } }, transparent: true, depthWrite: false,
-    vertexShader: `#include <common>\n#include <skinning_pars_vertex>\n${VDEF} varying vec3 vN; varying vec3 vVw; void main(){\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n ${VSWELL('')} vec4 mv = modelViewMatrix * vec4(transformed, 1.0); vN = normalize(normalMatrix * objectNormal); vVw = normalize(-mv.xyz); ${VSET} gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `${FDEF} uniform vec3 uCol; varying vec3 vN; varying vec3 vVw; void main(){ if (distance(vWPos, uOpenC) > openR()) discard;
+    vertexShader: `#include <common>\n#include <skinning_pars_vertex>\n${VDEF} varying vec3 vN; varying vec3 vVw; varying float vDist; void main(){\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n ${VSWELL('')} vec4 mv = modelViewMatrix * vec4(transformed, 1.0); vN = normalize(normalMatrix * objectNormal); vVw = normalize(-mv.xyz); vDist = length(mv.xyz); ${VSET} gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `${FDEF} uniform vec3 uCol; varying vec3 vN; varying vec3 vVw; varying float vDist; void main(){ if (distance(vWPos, uOpenC) > openR()) discard;
       float f = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vVw))), 0.0, 1.0), 2.0); vec4 rt = regTint();
       vec3 c = mix(uCol * vec3(0.30, 0.52, 0.68), uCol * 1.15, smoothstep(0.05, 0.75, f)); c = mix(c, rt.rgb * (0.7 + 0.6 * f), rt.a) + regGlow();
-      gl_FragColor = vec4(c, clamp(0.13 + 0.62 * f + 0.45 * rt.a, 0.0, 0.92)); }` });
+      gl_FragColor = vec4(c, clamp(0.13 + 0.62 * f + 0.45 * rt.a, 0.0, 0.92) * smoothstep(0.1, 0.45, vDist)); }` });
 }
 
 // ── skeleton: BodyParts3D bones, each piece fitted between this person's own joints ──
@@ -130,47 +136,48 @@ function fitBetween(piece, a, b, A, B, scale) {
   piece.g.quaternion.copy(q); piece.g.scale.setScalar(s); piece.g.position.copy(A).sub(a.clone().multiplyScalar(s).applyQuaternion(q));
 }
 
-/** real strands on top of a hair model: rooted all over it and lying the way it is combed, so the edge breaks up like hair */
-function strands(o, skin, eyeY, count) {
-  o.visible = false;   // the flat cards only guide the strands and the soft layer; drawn solid they leave black dashes
-  const g = o.geometry, p = g.attributes.position, uv = g.attributes.uv, ix = g.index.array, v = (i) => o.localToWorld(o.getVertexPosition(i, V())), c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d', { willReadFrequently: true }); if (o.material.map) x.drawImage(o.material.map.image, 0, 0, 128, 128); const px = x.getImageData(0, 0, 128, 128).data;
-  let s = 77; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, cache = new Map(), at = (i) => { if (!cache.has(i)) cache.set(i, v(i)); return cache.get(i); }, T = []; let sum = 0; const mid = V();
-  for (let i = 0; i < ix.length; i += 3) { const [a, b, d] = [ix[i], ix[i + 1], ix[i + 2]], A = at(a), e1 = at(b).clone().sub(A), e2 = at(d).clone().sub(A), n = e1.clone().cross(e2), area = n.length(); if (area < 1e-9) continue; const u1 = uv.getX(b) - uv.getX(a), v1 = uv.getY(b) - uv.getY(a), u2 = uv.getX(d) - uv.getX(a), v2 = uv.getY(d) - uv.getY(a), q = u1 * v2 - u2 * v1; if (Math.abs(q) < 1e-9) continue;
-    T.push({ a, b, d, A, e1, e2, n: n.normalize(), dv: e2.clone().multiplyScalar(u1).addScaledVector(e1, -u2).multiplyScalar(1 / q).normalize(), w: (sum += area) }); mid.addScaledVector(A, area); }
-  mid.multiplyScalar(1 / sum); const top = mid.clone().add(V(0, 0.06, -0.02)); let sg = 0; for (const t of T) sg += t.dv.dot(t.A.clone().sub(top)) > 0 ? 1 : -1; sg = Math.sign(sg) || 1;
-  const P = [], N = [], C = [], I = [], base = new THREE.Color(); let r = 0, gg = 0, bb = 0, k = 0; for (let i = 0; i < px.length; i += 4) if (px[i + 3] > 128) { r += px[i]; gg += px[i + 1]; bb += px[i + 2]; k++; } base.setRGB(r / k / 255, gg / k / 255, bb / k / 255, THREE.SRGBColorSpace).multiply(o.material.color);
-  for (let i = 0; i < count; i++) {
-    const w = R() * sum; let lo = 0, hi = T.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; T[m].w < w ? (lo = m + 1) : (hi = m); } const t = T[lo]; let a = R(), b = R(); if (a + b > 1) { a = 1 - a; b = 1 - b; }
-    const tu = uv.getX(t.a) * (1 - a - b) + uv.getX(t.b) * a + uv.getX(t.d) * b, tv = uv.getY(t.a) * (1 - a - b) + uv.getY(t.b) * a + uv.getY(t.d) * b, pi = (Math.min(127, Math.floor((((1 - tv) % 1) + 1) % 1 * 128)) * 128 + Math.min(127, Math.floor(((tu % 1) + 1) % 1 * 128))) * 4; if (o.material.map && px[pi + 3] < 40) continue;
-    const root = t.A.clone().addScaledVector(t.e1, a).addScaledVector(t.e2, b), out = root.clone().sub(mid).normalize(), dir = t.dv.clone().multiplyScalar(sg).add(V(R() - 0.5, R() - 0.5, R() - 0.5).multiplyScalar(0.45)).addScaledVector(out, 0.16).normalize(), side = V().crossVectors(dir, out).normalize(), L = 0.016 + 0.02 * R(), W = 0.0005 + 0.0005 * R(), sh = 0.55 + 0.9 * R() ** 1.6, j0 = P.length / 3;
-    for (let j = 0; j <= 3; j++) { const f = j / 3, q = root.clone().addScaledVector(dir, L * f).addScaledVector(out, 0.0012 - L * 0.22 * f * f), hw = W * (1 - 0.9 * f); for (const e of [-1, 1]) { const z = q.clone().addScaledVector(side, e * hw), nn = out.clone().addScaledVector(side, e * 0.5).normalize(); P.push(z.x, z.y, z.z); N.push(nn.x, nn.y, nn.z); C.push(base.r * sh, base.g * sh, base.b * sh); } if (j < 3) I.push(j0 + 2 * j, j0 + 2 * j + 1, j0 + 2 * j + 2, j0 + 2 * j + 2, j0 + 2 * j + 1, j0 + 2 * j + 3); }
-  }
-  // scalp in the hair's own colour under the parting and thin places
-  const sp = skin.geometry.attributes.position, si = skin.geometry.index.array, hv = Array.from({ length: p.count }, (_, i) => at(i)), near = new Map(), pt = (i) => skin.localToWorld(skin.getVertexPosition(i, V())), isNear = (i) => { if (!near.has(i)) { const q = pt(i); near.set(i, q.y > eyeY + 0.052 && hv.some((h) => h.distanceToSquared(q) < 0.0011) ? q.add(q.clone().sub(mid).normalize().multiplyScalar(0.0012)) : null); } return near.get(i); };
-  for (let i = 0; i < si.length; i += 3) { if (sp.getY(si[i]) < -9) continue; const q = [isNear(si[i]), isNear(si[i + 1]), isNear(si[i + 2])]; if (q.every(Boolean)) { const j = P.length / 3; for (const z of q) { const nn = z.clone().sub(mid).normalize(); P.push(z.x, z.y, z.z); N.push(nn.x, nn.y, nn.z); C.push(base.r * 0.55, base.g * 0.55, base.b * 0.55); } I.push(j, j + 1, j + 2); } }
-  const G = new THREE.BufferGeometry(), nv = P.length / 3, ra = new Float32Array(nv * 4); for (let i = 0; i < nv; i++) ra[i * 4] = 1; G.setIndex(I); for (const [n, a, z] of [['position', P, 3], ['normal', N, 3], ['color', C, 3]]) G.setAttribute(n, new THREE.Float32BufferAttribute(a, z)); G.setAttribute('aRegA', new THREE.BufferAttribute(ra, 4)); G.setAttribute('aRegB', new THREE.BufferAttribute(new Float32Array(nv * 4), 4));
-  const m = new THREE.Mesh(G, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86, side: THREE.DoubleSide, envMapIntensity: 0.25 })); m.receiveShadow = true; m.frustumCulled = false; return m;
+/** a surgical mask: the skin from the bridge of the nose to the chin, lifted off the face and smoothed */
+function faceMask(skin, head, color) {
+  const sp = skin.geometry.attributes.position, pts = Array.from({ length: sp.count }, (_, i) => skin.localToWorld(skin.getVertexPosition(i, V()))).filter((p) => Math.abs(p.y - head.y) < 0.1 && p.z > head.z + 0.01 && Math.abs(p.x - head.x) < 0.09), NX = 28, NY = 20, Z = [], P = [], I = [];
+  for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { const u = i / NX * 2 - 1, w = 0.064 - 0.018 * (j / NY) ** 2, x = head.x + u * w, y = head.y + 0.03 - 0.1 * j / NY - 0.012 * (1 - u * u) * (j / NY); let z = -9; for (const p of pts) if ((p.x - x) ** 2 + (p.y - y) ** 2 < 0.0143 ** 2 && p.z > z) z = p.z; Z.push(z); P.push(x, y, 0); }
+  for (let it = 0; it < 8; it++) { const Q = Z.slice(); for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) { let s = 0, n = 0; for (const [a, b] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = i + a, y = j + b; if (x >= 0 && x <= NX && y >= 0 && y <= NY && Q[y * (NX + 1) + x] > -1) { s += Q[y * (NX + 1) + x]; n++; } } Z[j * (NX + 1) + i] = n ? s / n : head.z; } }
+  Z.forEach((z, i) => (P[i * 3 + 2] = z + 0.003)); for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i; I.push(a, a + NX + 1, a + 1, a + 1, a + NX + 1, a + NX + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.9, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m;
 }
 
-export function person(gltf, A, { hair = '#ffffff', organs = [] } = {}) {
+/** wash out the scan steps of an organ */
+function evenOut(g, times) {
+  const p = g.attributes.position, ix = g.index.array, nb = Array.from({ length: p.count }, () => new Set()); for (let i = 0; i < ix.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { nb[ix[i + a]].add(ix[i + b]); nb[ix[i + b]].add(ix[i + a]); }
+  for (let it = 0; it < times; it++) { const q = p.array.slice(); nb.forEach((l, i) => { if (!l.size) return; for (let k = 0; k < 3; k++) { let s = 0; for (const j of l) s += q[j * 3 + k]; p.array[i * 3 + k] = 0.35 * q[i * 3 + k] + 0.65 * s / l.size; } }); }
+  g.computeVertexNormals();
+}
+
+export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, cap = null, mask = null } = {}) {
   const H = heroMan(gltf, A, { hair }), group = new THREE.Group(); group.add(H.group);
   const B = H.B, wp = (b) => { b.updateWorldMatrix(true, false); return b.getWorldPosition(V()); };
   for (const k in H.bones) { const b = H.bones[k]; b.userData.pos0 = b.position.clone(); }
   // glTF loading drops the dots from bone names: recover the side from the last letter
-  const U = { uTint: { value: REGIONS.map(() => new THREE.Vector4(1, 1, 1, 0)) }, uGlow: { value: REGIONS.map(() => V()) }, uOpenC: { value: V() }, uOpenR: { value: 0 }, uMaskA: { value: new THREE.Vector4(1, 1, 1, 1) }, uMaskB: { value: new THREE.Vector4(1, 1, 1, 1) }, uSwell: { value: [0, 1, 2, 3].map(() => new THREE.Vector4(0, 0, 0, 1)) }, uSwellK: { value: [0, 0, 0, 0] } };
-  const glass = glassBody(U), ghosts = [];
+  const U = { uTint: { value: REGIONS.map(() => new THREE.Vector4(1, 1, 1, 0)) }, uGlow: { value: REGIONS.map(() => V()) }, uOpenC: { value: V() }, uOpenR: { value: 0 }, uMaskA: { value: new THREE.Vector4(1, 1, 1, 1) }, uMaskB: { value: new THREE.Vector4(1, 1, 1, 1) }, uGlove: { value: [new THREE.Vector4(0, -99, 0, 0), new THREE.Vector4(0, -99, 0, 0)] }, uGloveC: { value: new THREE.Color('#4FA3E3') }, uSwell: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(0, 0, 0, 1)) }, uSwellK: { value: [0, 0, 0, 0, 0, 0] }, uSwellN: { value: [0, 0, 0, 0, 0, 0] } };
+  const glass = glassBody(U), veil = glassBody(U), ghosts = [], faceBits = []; Object.assign(veil, { colorWrite: false, depthWrite: true });
   for (const o of H.meshes) {
     regionAttributes(o);
     if (!o.material.userData.tint) { o.material.userData.tint = 1; tintable(o.material, U, /body/i.test(o.material.name) && o.material.map ? skinTone(o.material.map) : null); }
-    const n = o.material.name.toLowerCase();
-    if (/teeth/.test(n)) Object.assign(o.material, { metalness: 0, roughness: 0.55, envMapIntensity: 0.3, emissive: new THREE.Color('#4a4641') });
+    const n = o.material.name.toLowerCase(); if (outfit && /suit/.test(n)) { o.material.map = null; o.material.color.set(outfit); o.material.roughness = 0.85; o.material.needsUpdate = true; } if (/eye|teeth|tongue|brow|lash|high-poly/.test(n)) faceBits.push(o);
+    if (/teeth/.test(n) && !o.geometry.attributes.color) {   // the mesh holds the gums too: the one big piece is gum, the small pieces are teeth
+      const g = o.geometry = o.geometry.clone(), p = g.attributes.position, ix = g.index.array, up = Array.from({ length: p.count }, (_, i) => i), f = (x) => { while (up[x] !== x) x = up[x] = up[up[x]]; return x; }, seen = new Map(), size = {}, C = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(5)},${p.getY(i).toFixed(5)},${p.getZ(i).toFixed(5)}`; if (seen.has(k)) up[f(i)] = f(seen.get(k)); else seen.set(k, i); }
+      for (let i = 0; i < ix.length; i += 3) { up[f(ix[i])] = f(ix[i + 1]); up[f(ix[i + 1])] = f(ix[i + 2]); }
+      for (let i = 0; i < p.count; i++) size[f(i)] = (size[f(i)] || 0) + 1;
+      for (let i = 0; i < p.count; i++) C.set(size[f(i)] > 500 ? [0.42, 0.09, 0.1] : [0.86, 0.82, 0.74], i * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(C, 3)); }
+    if (/teeth/.test(n)) Object.assign(o.material, { map: null, normalMap: null, roughnessMap: null, metalnessMap: null, metalness: 0, roughness: 0.4, envMapIntensity: 0.5, color: new THREE.Color('#FFFFFF'), vertexColors: true, emissive: new THREE.Color('#000000'), needsUpdate: true });
     if (/high-poly/.test(n)) { o.material.depthWrite = true; if (/eye/.test(n) === false) o.castShadow = false; }
-    if (/hair|brow|lash/.test(n)) {                                           // solid core + soft see-through edges, so strands do not look cut out with scissors
-      const core = /hair/.test(n); Object.assign(o.material, { alphaHash: false, alphaTest: core ? 0.86 : 0.95, transparent: false, depthWrite: true, side: THREE.DoubleSide, roughness: 0.55, needsUpdate: true });
+    if (/brow|lash/.test(n)) {                                           // solid core + soft see-through edges, so strands do not look cut out with scissors
+      const core = false; Object.assign(o.material, { alphaHash: false, alphaTest: core ? 0.86 : 0.95, transparent: false, depthWrite: true, side: THREE.DoubleSide, roughness: 0.55, needsUpdate: true });
       const soft = o.material.clone(); soft.onBeforeCompile = () => {}; soft.customProgramCacheKey = () => ''; Object.assign(soft, { alphaTest: 0.02, transparent: true, depthWrite: false }); soft.userData = {}; tintable(soft, U);
       const e = new THREE.SkinnedMesh(o.geometry, soft); e.bind(o.skeleton, o.bindMatrix); e.frustumCulled = false; e.renderOrder = 3; e.receiveShadow = true; o.parent.add(e); if (!core) o.castShadow = false;
     }
-    if (/body|ears/.test(n)) { const s = new THREE.SkinnedMesh(o.geometry, glass); s.bind(o.skeleton, o.bindMatrix); s.frustumCulled = false; s.renderOrder = 5; s.visible = false; o.parent.add(s); ghosts.push(s); }
+    if (/body|ears/.test(n)) [veil, glass].forEach((m, i) => { const s = new THREE.SkinnedMesh(o.geometry, m); s.bind(o.skeleton, o.bindMatrix); s.frustumCulled = false; s.renderOrder = 9 + i; s.visible = false; s.userData.noAO = true; o.parent.add(s); ghosts.push(s); });
   }
   let hairMesh = null; B('head').traverse((o) => { if (o.isMesh && o.geometry.attributes.color) hairMesh = o; });
   if (hairMesh) { const m = hairMesh.material, pc = m.onBeforeCompile; m.onBeforeCompile = (s) => { pc && pc(s); Object.assign(s.uniforms, U);
@@ -180,7 +187,7 @@ export function person(gltf, A, { hair = '#ffffff', organs = [] } = {}) {
   // rest joints (bind pose), used to place landmarks and bones
   for (const k in H.bones) H.bones[k].rotation.copy(H.bones[k].rotation);
   const skel = H.meshes.find((o) => o.skeleton).skeleton; skel.pose(); group.updateMatrixWorld(true);
-  for (const o of [...H.meshes]) if (/hair/i.test(o.material.name)) { const hb = B('head'); hb.updateWorldMatrix(true, false); const m = strands(o, H.meshes.find((q) => /body/i.test(q.material.name)), wp(hb).y + 0.045, 24000), inv = hb.matrixWorld.clone().invert(); m.geometry.applyMatrix4(inv); tintable(m.material, U); hb.add(m); }
+  for (const o of [...H.meshes]) if (/hair/i.test(o.material.name)) { const hb = B('head'); hb.updateWorldMatrix(true, false); const m = sculptHair(o, H.meshes.find((q) => /body/i.test(q.material.name)), wp(hb).y + 0.045, { cap }), inv = hb.matrixWorld.clone().invert(); m.geometry.applyMatrix4(inv); tintable(m.material, U); hb.add(m); if (mask) { const k = faceMask(H.meshes.find((q) => /body/i.test(q.material.name)), wp(hb), mask); k.geometry.applyMatrix4(inv); hb.add(k); } }
   const J = (n) => wp(B(n)), S = (B('upperleg01R') ? J('upperleg01R').y : 0.93) / 0.93;
   const marks = {}, mark = (name, bone, p) => { const b = B(bone); b.updateWorldMatrix(true, false); marks[name] = { b, p: b.worldToLocal(p.clone()) }; };
   const mid = (a, b, k, d = V()) => a.clone().lerp(b, k).add(d);
@@ -202,11 +209,11 @@ export function person(gltf, A, { hair = '#ffffff', organs = [] } = {}) {
   { // nose, cheeks, throat and windpipe are measured on this person's own skin
     const o = H.meshes.find((m) => /body/i.test(m.material.name)), n = o.geometry.attributes.position.count, nk = J('neck01'), pts = Array.from({ length: n }, (_, i) => o.localToWorld(o.getVertexPosition(i, V()))).filter((p) => p.y > nk.y - 0.08 && Math.abs(p.x - hd.x) < 0.09);
     const front = (y, x = 0) => pts.filter((p) => Math.abs(p.y - y) < 0.012 && Math.abs(p.x - hd.x - x) < 0.012).reduce((m, p) => (p.z > m.z ? p : m), V(hd.x + x, y, -9)), tip = pts.filter((p) => Math.abs(p.x - hd.x) < 0.012 && p.y > hd.y - 0.02 && p.y < hd.y + 0.07).reduce((m, p) => (p.z > m.z ? p : m));
-    mark('nose', 'head', tip.clone().add(V(0, -0.004, -0.004))); mark('nosein', 'head', tip.clone().add(V(0, 0.012, -0.05))); mark('throatback', 'head', V(hd.x, tip.y - 0.012, tip.z - 0.1));
+    mark('nose', 'head', tip.clone().add(V(0, -0.004, -0.004))); for (const [s, x] of [['L', 1], ['R', -1]]) mark('nostril' + s, 'head', tip.clone().add(V(x * 0.0125, -0.003, -0.013))); for (const [s, x] of [['L', 1], ['R', -1]]) mark('wing' + s, 'head', tip.clone().add(V(x * 0.0165, 0.001, -0.007))); mark('nosein', 'head', tip.clone().add(V(0, 0.012, -0.05))); mark('throatback', 'head', V(hd.x, tip.y - 0.012, tip.z - 0.1));
     mark('mouthin', 'head', V(hd.x, tip.y - 0.045, tip.z - 0.045)); for (const [s, x] of [['L', 1], ['R', -1]]) mark('cheek' + s, 'head', front(tip.y - 0.035, x * 0.04).clone());
-    let ny = nk.y, nz = 9; for (let y = tip.y - 0.075; y > nk.y - 0.07; y -= 0.004) { const f = front(y); if (f.z > -1 && f.z < nz) { nz = f.z; ny = y; } } ny += 0.034; nz = front(ny).z;   // the neck is where the profile is furthest back, under the chin
+    let ny = nk.y, nz = 9; for (let y = tip.y - 0.075; y > nk.y - 0.07; y -= 0.004) { const f = front(y); if (f.z > -1 && f.z < nz) { nz = f.z; ny = y; } } ny += 0.046; nz = front(ny).z;   // the neck is where the profile is furthest back, under the chin
     mark('throat', 'neck02', V(hd.x, ny + 0.03, nz - 0.028)); mark('windpipe', 'neck01', V(hd.x, ny - 0.004, nz - 0.02)); mark('neckfront', 'neck01', V(hd.x, ny - 0.002, nz)); mark('windpipelow', 'spine01', V(hd.x, ny - 0.05, nz - 0.032)); mark('lungs', 'spine01', V(hd.x, nk.y - 0.11, nk.z - 0.012));
-    for (const [s, x] of [['L', 1], ['R', -1]]) mark('neckside' + s, 'neck01', V(hd.x + x * 0.05, ny + 0.004, nz - 0.045));
+    for (const [s, x] of [['L', 1], ['R', -1]]) mark('lung' + s, 'spine01', V(hd.x + x * 0.062, nk.y - 0.165, nk.z - 0.004)); for (const [s, x] of [['L', 1], ['R', -1]]) mark('neckside' + s, 'neck01', V(hd.x + x * 0.05, ny + 0.004, nz - 0.045));
   }
 
   // skeleton
@@ -233,8 +240,8 @@ export function person(gltf, A, { hair = '#ffffff', organs = [] } = {}) {
   const organ = {};
   for (const n of organs) { const keys = (ORGANS[n] || []).filter((k) => A.obj[k]); if (!keys.length) throw new Error(`no organ "${n}". Organs: ${Object.keys(ORGANS).join(' ')}`);
     const mat = organMat({ lungs: 'lung', kidneys: 'kidney', bones: 'bone', arteries: 'artery', veins: 'vein', trachea: 'bone', esophagus: 'stomach', nerves: 'nerve' }[n] || n, { opacity: 1 }), un = (v) => v.clone().sub(V(0.005, 0.074, 0)).multiplyScalar(1 / 1.06), hold = new THREE.Group();
-    for (const k of keys) { const p = bonePiece(A.obj[k], mat); fitBetween(p, un(V(0, 0.961, -0.005)), un(V(0, 1.541, 0.014)), hip, J('neck01')); hold.add(p.g); } hold.updateMatrixWorld(true);
-    const c = new THREE.Box3().setFromObject(hold).getCenter(V()), piv = new THREE.Group(); piv.position.copy(c); hold.position.sub(c); piv.add(hold); group.add(piv); piv.updateMatrixWorld(true); mark('organ:' + n, n === 'brain' ? 'head' : 'spine02', c); B(n === 'brain' ? 'head' : c.y > hip.y + 0.22 ? 'spine02' : 'spine04').attach(piv); piv.userData.s0 = piv.scale.clone(); if (n === 'lungs') { piv.scale.multiplyScalar(0.9); piv.position.z -= 0.012; } mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;').replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos; uniform vec3 uOpenC; uniform float uOpenR;').replace('#include <clipping_planes_fragment>', 'if (distance(vWPos, uOpenC) > uOpenR) discard;'); }; mat.customProgramCacheKey = () => 'organ'; mat.userData.c0 = mat.color.clone(); mat.userData.e0 = mat.emissive.clone(); mat.userData.i0 = mat.emissiveIntensity; organ[n] = { g: piv, mat, region: n === 'brain' ? 0 : 1 }; }
+    for (const k of keys) { const p = bonePiece(A.obj[k], mat); if (n === 'lungs') p.g.children.forEach((m) => evenOut(m.geometry, 40)); fitBetween(p, un(V(0, 0.961, -0.005)), un(V(0, 1.541, 0.014)), hip, J('neck01')); hold.add(p.g); } hold.updateMatrixWorld(true);
+    const c = new THREE.Box3().setFromObject(hold).getCenter(V()), piv = new THREE.Group(); piv.position.copy(c); hold.position.sub(c); piv.add(hold); group.add(piv); piv.updateMatrixWorld(true); mark('organ:' + n, n === 'brain' ? 'head' : 'spine02', c); B(n === 'brain' ? 'head' : c.y > hip.y + 0.22 ? 'spine02' : 'spine04').attach(piv); piv.userData.s0 = piv.scale.clone(); if (n === 'lungs') { piv.scale.multiplyScalar(0.9); piv.position.z -= 0.012; } mat.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;').replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos; uniform vec3 uOpenC; uniform float uOpenR;').replace('#include <clipping_planes_fragment>', 'if (distance(vWPos, uOpenC) > uOpenR) discard;'); }; mat.customProgramCacheKey = () => 'organ'; if (n === 'lungs') { mat.color.set('#D9707C'); mat.roughness = 0.6; mat.clearcoat = 0.25; if (mat.bumpMap) mat.bumpScale *= 0.25; if (mat.normalMap) mat.normalScale.multiplyScalar(0.25); } mat.userData.c0 = mat.color.clone(); mat.userData.e0 = mat.emissive.clone(); mat.userData.i0 = mat.emissiveIntensity; organ[n] = { g: piv, mat, region: n === 'brain' ? 0 : 1 }; }
   { const g = H.anatomy.group; g.position.add(hd.clone().sub(V(0, 1.639, 0.047))); group.add(g); g.updateMatrixWorld(true); B('head').attach(g); H.anatomy.boneMat.opacity = 0.35; }
 
   // ── posing ──
@@ -245,7 +252,9 @@ export function person(gltf, A, { hair = '#ffffff', organs = [] } = {}) {
     const n = hint.clone().sub(s); n.sub(d.clone().multiplyScalar(n.dot(d))).normalize(); const x = (a * a - b * b + c * c) / (2 * c), h = Math.sqrt(Math.max(0, a * a - x * x));
     const E = s.clone().addScaledVector(d, x).addScaledVector(n, h); turn(up, e.sub(s), E.clone().sub(s)); const e2 = wp(lo); turn(lo, wp(end).sub(e2), s.clone().addScaledVector(d, c).sub(e2));
   };
-  const casters = H.meshes.filter((o) => o.castShadow);
+  /** the left hand closes like the right one, mirrored */
+  const curlL = (k) => { for (let f = 2; f <= 5; f++) for (let j = 1; j <= 3; j++) { const b = B(`finger${f}-${j}L`); if (b) rotW(b, new THREE.Quaternion().setFromAxisAngle(wp(B('finger2-1L')).sub(wp(B('finger5-1L'))).normalize(), -[0.95, 1.05, 0.7][j - 1] * k)); } };
+  const casters = H.meshes.filter((o) => o.castShadow); group.traverse((o) => { if (o.isMesh && o.castShadow && o.geometry.attributes.aRegA && !casters.includes(o)) casters.push(o); });   // hair too
   const api = {
     group, H, marks, S, regions: REGIONS, U, organ,
     has: (n) => n in marks,
@@ -268,17 +277,38 @@ export function person(gltf, A, { hair = '#ffffff', organs = [] } = {}) {
         reach(B('upperarm01' + s), B('lowerarm01' + s), B('wrist' + s), W(P.wrist[s]), W(P.elbow[s]));
         const w0 = B('wrist' + s); turn(w0, wp(B('finger3-1' + s)).sub(wp(w0)), dir(P.hand[s]));
       }
-      const kT = touch ? Math.max(0, ...touch.map((q) => q.k)) : 0; const press = touch?.some((q) => q.press); H.curlR(P.curl + ((press ? 0.02 : 0.5) - P.curl) * kT, P.curl + (1.2 - P.curl) * kT);
-      for (const q of touch || []) if (q.k > 0.001) for (let it = 0; it < 3; it++) {   // finger and thumb close on a place
-        group.updateMatrixWorld(true); const s = q.hand, w = wp(B('wrist' + s)), tip = wp(B('finger2-3' + s)), g = q.press ? tip.clone().lerp(wp(B('finger2-2' + s)), -0.75) : mid(tip, wp(B('finger1-3' + s)), 0.5), T = w.clone().add(q.at().sub(g)); reach(B('upperarm01' + s), B('lowerarm01' + s), B('wrist' + s), w.lerp(T, q.k), W([s === 'R' ? -0.55 : 0.55, 1.05, 0.15]));
-        const w0 = B('wrist' + s), want = wp(B('finger3-1' + s)).sub(wp(w0)).normalize().lerp(q.at().sub(wp(w0)).normalize(), 0.6 * q.k); turn(w0, wp(B('finger3-1' + s)).sub(wp(w0)), want); }
+      const F0 = {}; for (const e of ['L', 'R']) for (let f = 1; f <= 5; f++) for (let j = 1; j <= 3; j++) { const b = B(`finger${f}-${j}${e}`); if (b) F0[`${f}${j}${e}`] = b.quaternion.clone(); }
+      H.curlR(P.curl, P.curl); curlL(P.curl); api.contact = [];
+      for (const q of touch || []) if (q.k > 0.001) {
+        // solve the arm as if the hand were already there, then blend joint by joint: the hand travels on an arc and lands exactly
+        group.updateMatrixWorld(true); const s = q.hand, sx = s === 'R' ? -1 : 1, fb = []; for (let f = 1; f <= 5; f++) for (let j = 1; j <= 3; j++) fb.push(B(`finger${f}-${j}${s}`)); const chain = [B('upperarm01' + s), B('lowerarm01' + s), B('wrist' + s), ...fb].filter(Boolean), from = chain.map((b) => b.quaternion.clone());
+        const tipOf = (f, e) => { const a = wp(B(`finger${f}-2${s}`)), b = wp(B(`finger${f}-3${s}`)); return b.addScaledVector(b.clone().sub(a), e); }, qf = (q.frame || group).getWorldQuaternion(new THREE.Quaternion()), D = (a) => V(...a).applyQuaternion(qf), T = q.at(), hint = W([sx * 0.55, 1.02, 0.15]);
+        if (s === 'R') { fb.forEach((b, i) => b && b.quaternion.copy(F0[`${1 + Math.floor(i / 3)}${1 + i % 3}R`])); group.updateMatrixWorld(true); if (q.how === 'press') H.curlR(1, 0.9, [[0.12, 0.1, 0.06], [1.05, 1.2, 0.7], [1.15, 1.25, 0.7], [1.2, 1.3, 0.7]]); else if (q.how === 'pinch') H.curlR(1, 0.35, [[0.55, 0.6, 0.35], [1.05, 1.15, 0.7], [1.15, 1.25, 0.75], [1.2, 1.3, 0.8]]); else H.curlR(0.45, 0.8); }
+        for (let it = 0; it < 6; it++) {
+          group.updateMatrixWorld(true); const w0 = wp(B('wrist' + s));
+          if (q.how === 'pinch' && s === 'R') {   // thumb on one side, first finger on the other, the hand in front and a little below
+            if (it === 0) H.handFrameR(D([0.42, 0.34, -0.84]).normalize(), D([-0.1, 0.93, 0.34]).normalize()); else { const a = tipOf(2, 0.55).sub(tipOf(1, 0.55)).normalize(); rotW(B('wristR'), new THREE.Quaternion().setFromUnitVectors(a, D([1, 0.12, 0]).normalize())); }
+          } else { const g = q.how === 'press' ? tipOf(2, 0.7) : mid(tipOf(2, 0), tipOf(1, 0), 0.5), d = q.how === 'press' && q.from ? q.from.clone() : T.clone().sub(wp(B('upperarm01' + s))).normalize(); turn(B('wrist' + s), g.sub(w0), d); }
+          group.updateMatrixWorld(true); const g = q.how === 'press' ? tipOf(2, 1.02) : q.how === 'pinch' ? mid(tipOf(2, 0.6), tipOf(1, 0.6), 0.5) : mid(tipOf(2, 0), tipOf(1, 0), 0.5), wq = B('wrist' + s).getWorldQuaternion(new THREE.Quaternion());
+          reach(chain[0], chain[1], chain[2], w0.clone().add(T.clone().sub(g)), hint); const b = B('wrist' + s); b.quaternion.copy(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wq)); b.updateMatrixWorld(true);   // the reach must not turn the hand away again
+        }
+        const g = q.how === 'press' ? tipOf(2, 1.02) : mid(tipOf(2, 0.6), tipOf(1, 0.6), 0.5); let gap = g.distanceTo(T);
+        if (q.how === 'pinch' && s === 'R' && q.sides) {   // each finger goes on to its own side until it touches
+          const [L, R] = q.sides(); for (const [f, to] of [[2, L], [1, R]]) for (let it = 0; it < 14; it++) for (const j of [3, 2, 1]) { const b = B(`finger${f}-${j}${s}`), p = wp(b), a = tipOf(f, 0.6).sub(p).normalize(), c = to.clone().sub(p).normalize(); rotW(b, new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(a, c), j === 3 ? 0.25 : 0.6)); }
+          gap = Math.max(tipOf(2, 0.6).distanceTo(L), tipOf(1, 0.6).distanceTo(R));
+        }
+        api.contact.push({ how: q.how, gap, width: tipOf(2, 0.6).distanceTo(tipOf(1, 0.6)), k: q.k });
+        chain.forEach((b, i) => { const to = b.quaternion.clone(); b.quaternion.copy(from[i]).slerp(to, Math.min(1, q.k)); });
+      }
       group.updateMatrixWorld(true); setCaps(); group.updateMatrixWorld(true);
     },
+    /** coloured gloves: r metres around each hand (0 = none) */
+    gloves(color, r) { U.uGloveC.value.set(color); ['handL', 'handR'].forEach((n, i) => { const p = api.at(n); U.uGlove.value[i].set(p.x, p.y, p.z, r); }); },
     tint(region, color, k, glow = 0) { const i = REGIONS.indexOf(region); U.uTint.value[i].set(color.r, color.g, color.b, k); U.uGlow.value[i].set(color.r * glow, color.g * glow, color.b * glow); },
     /** round window through skin and clothes: everything within r metres of c turns to glass and shows the bones. mask = how far each body part may open (0..1) */
-    swell(i, c, r, k) { U.uSwell.value[i].set(c.x, c.y, c.z, r); U.uSwellK.value[i] = k; },
+    swell(i, c, r, k, neck = 0) { U.uSwellN.value[i] = neck; U.uSwell.value[i].set(c.x, c.y, c.z, r); U.uSwellK.value[i] = k; },
     open(c, r, mask, bones = 1) { mask = mask || [1, 1, 1, 1, 1, 1, 1, 1]; U.uMaskA.value.fromArray(mask); U.uMaskB.value.fromArray(mask, 4); U.uOpenC.value.copy(c); U.uOpenR.value = r; const on = r > 0.004; casters.forEach((o) => (o.castShadow = !on));   // glass must not shade what is inside it
-      ghosts.forEach((g) => (g.visible = on)); pieces.forEach((g) => (g.visible = on && bones > 0.5 && mask[g.userData.region] > 0.5)); H.anatomy.group.visible = on && bones > 0.5 && mask[0] > 0.5 && wp(B('head')).distanceTo(c) < r; },
+      ghosts.forEach((g) => (g.visible = on)); const face = !(on && mask[0] > 0.5 && (r > 1 || wp(B('head')).distanceTo(c) < r)); faceBits.forEach((o) => (o.visible = face)); pieces.forEach((g) => (g.visible = on && bones > 0.5 && mask[g.userData.region] > 0.5)); H.anatomy.group.visible = on && bones > 0.5 && mask[0] > 0.5 && wp(B('head')).distanceTo(c) < r; },
     /** n points on the skin of a body part (world), with outward normals: for pins, sparks, sweat */
     skin(region, n, seed = 1) {
       const o = H.meshes.find((m) => /body/i.test(m.material.name)), i = REGIONS.indexOf(region), at = o.geometry.attributes[i < 4 ? 'aRegA' : 'aRegB'];

@@ -9,6 +9,7 @@ import { SHADOW } from './engine.js';
 import { person, POSES, mixPose, REGIONS, ORGANS } from './person.js';
 import { fibre, FIBRES } from './fibre.js';
 import { spray, SPRAYS } from './spray.js';
+import { car, clinic, body as insideBody, skinBlock } from './worlds.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const io = (k) => { k = clamp(k); return k * k * k * (k * (k * 6 - 15) + 10); };
@@ -71,18 +72,31 @@ const WORLDS = {
     for (let i = 0; i < 2000; i++) { const v = V(R() - 0.5, R() - 0.5, R() - 0.5).normalize().multiplyScalar(60); p.set([v.x, v.y, v.z], i * 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); sc.add(new THREE.Points(g, new THREE.PointsMaterial({ size: 0.12, color: '#dfe8ff' }))); return { scene: sc, key: stageLights(sc, { keyI: 4 }) };
   },
 };
+Object.assign(WORLDS, { car: (w) => car(A.env.studio, w), clinic: (w) => clinic(A.env.studio, w), body: (w) => insideBody(A.env.studio, w) });
 export const WORLD_NAMES = Object.keys(WORLDS);
 
 // ── tracks: a value that eases to each new key in turn ──
 const lerpN = (a, b, k) => (Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * k) : a + (b - a) * k);
 class Track {
   constructor(v) { this.v0 = v; this.k = []; }
-  key(t, dur, v) { this.k.push({ t, dur: Math.max(dur, 1e-3), v }); this.k.sort((a, b) => a.t - b.t); }
-  at(t, mix = lerpN, get = (x) => x) { let c = get(this.v0); for (const k of this.k) { if (t <= k.t) break; c = mix(c, get(k.v), io((t - k.t) / k.dur)); } return c; }
+  key(t, dur, v) { this.k.push({ t, dur, v }); this.k.sort((a, b) => a.t - b.t); }
+  at(t, mix = lerpN, get = (x) => x, ease = io) { let c = get(this.v0); for (const k of this.k) { if (t < k.t) break; c = mix(c, get(k.v), k.dur > 0 ? ease((t - k.t) / k.dur) : 1); } return c; }
   /** the names in play at time t: from → to and how far */
-  names(t) { let a = this.v0, b = this.v0, k = 1; for (const q of this.k) { if (t <= q.t) break; a = b; b = q.v; k = io((t - q.t) / q.dur); } return { a, b, k }; }
+  names(t) { let a = this.v0, b = this.v0, k = 1; for (const q of this.k) { if (t < q.t) break; a = b; b = q.v; k = q.dur > 0 ? io((t - q.t) / q.dur) : 1; } return { a, b, k }; }
 }
+/** a little wind-up, then past the mark and back: how a body really moves */
+const act = (k) => { k = clamp(k); return io(k) - 0.045 * Math.sin(Math.PI * clamp(k / 0.3)) * (k < 0.3 ? 1 : 0) + 0.055 * Math.sin(Math.PI * clamp((k - 0.68) / 0.32)); };
+/** things made of several parts. Each returns { group, mats, update(amount, t) } */
+const MODELS = {
+  /** a block of skin, fat and muscle; "fill" pushes air in under the skin */
+  skinblock: () => { const b = skinBlock(); return { group: b.group, mats: [], update: b.update }; },
+  scalpel: () => { const g = new THREE.Group(), steel = new THREE.MeshPhysicalMaterial({ color: '#C9D2DA', metalness: 0.85, roughness: 0.28 }), s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.0065, 0.012, 0.006, 0.036); s.lineTo(-0.003, 0.036); s.lineTo(0, 0); const bl = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.0008, bevelSize: 0.0003, bevelThickness: 0.0003 }), steel), h = new THREE.Mesh(new THREE.CapsuleGeometry(0.0042, 0.1, 6, 16), steel); h.scale.z = 0.5; h.position.set(0.0015, 0.09, 0); g.add(bl, h); g.children.forEach((m) => (m.castShadow = true)); return { group: g, mats: [steel] }; },
+  /** breath on glass: a soft white patch with fine drops, facing the camera side. "size" = metres across */
+  fog: () => { const c = document.createElement('canvas'); c.width = c.height = 512; const x = c.getContext('2d'), r = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }; for (let i = 0; i < 260; i++) { const a = r(i, 1) * 6.283, d = 170 * Math.sqrt(r(i, 2)), q = 30 + 60 * r(i, 3), px = 256 + d * Math.cos(a), py = 256 + d * Math.sin(a), g = x.createRadialGradient(px, py, 0, px, py, q); g.addColorStop(0, 'rgba(245,251,255,0.16)'); g.addColorStop(1, 'rgba(245,251,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 512, 512); } for (let i = 0; i < 260; i++) { const a = r(i, 4) * 6.283, d = 225 * Math.sqrt(r(i, 5)); x.fillStyle = `rgba(255,255,255,${0.5 + 0.4 * r(i, 6)})`; x.beginPath(); x.arc(256 + d * Math.cos(a), 256 + d * Math.sin(a), 1.2 + 3.2 * r(i, 7) ** 3, 0, 7); x.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), g = new THREE.Group(), q = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), m); q.renderOrder = 12; q.userData.noAO = true; g.add(q); return { group: g, mats: [], fade: m }; },
+};
 const SHAPES = {
+  rice: () => { const g = new THREE.SphereGeometry(0.5, 32, 24); g.scale(0.3, 1, 0.3); return g; },   // a grain of rice: give its length as "size"
+  scan: () => new THREE.TorusGeometry(0.5, 0.012, 16, 96),   // a glowing scanner ring
   ball: () => new THREE.SphereGeometry(0.5, 48, 32), box: () => new THREE.BoxGeometry(1, 1, 1, 4, 4, 4), cylinder: () => new THREE.CylinderGeometry(0.5, 0.5, 1, 48), ring: () => new THREE.TorusGeometry(0.45, 0.06, 24, 64), cone: () => new THREE.ConeGeometry(0.5, 1, 48),
   // a sharpened pencil, tip at the origin, to show how small something is
   pencil: () => { const g = new THREE.LatheGeometry([[0, 0], [0.012, 0.03], [0.045, 0.16], [0.045, 1.2], [0, 1.2]].map(([x, y]) => new THREE.Vector2(x, y)), 6).toNonIndexed(); g.computeVertexNormals(); const p = g.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i += 3) { const y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / 3, q = new THREE.Color(y < 0.03 ? '#22252B' : y < 0.13 ? '#E9C48F' : '#F4B41A'); for (let j = 0; j < 3; j++) c.set([q.r, q.g, q.b], (i + j) * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; },
@@ -90,20 +104,25 @@ const SHAPES = {
 };
 
 // ── verbs: what `do` can say, per kind of thing. Each gets (actor, event, time, seconds) and sets keys ──
+{ const say = console.error; console.error = (...a) => { say(...a); if (String(a[0]).includes('Shader Error')) throw new Error('SHADER BROKEN: ' + a.join(' ').slice(0, 600)); }; }   // a thing whose shader fails is left out without a word: stop instead
 const partsOf = (p) => (p === 'body' || !p ? REGIONS : p === 'legs' ? ['legL', 'legR', 'footL', 'footR'] : p === 'bust' ? ['head', 'torso'] : p === 'legR' ? ['legR'] : p === 'legL' ? ['legL'] : REGIONS.includes(p) ? [p] : null);
+/** how a hand holds a place: "pinch" (a nose), "press" (one finger), "hold" */
+const hold = (e) => ({ to: e.to, how: e.how || (/\.nose$/.test(e.to) ? 'pinch' : 'hold') });
 export const VERBS = {
   person: {
     pose: [0.9, (a, e, t, d) => a.tr.pose.key(t, d, e.to)], face: [0.4, (a, e, t, d) => a.tr.face.key(t, d, e.to)], move: [2, (a, e, t, d) => a.tr.pos.key(t, d, e.to)], turn: [0.8, (a, e, t, d) => a.tr.turn.key(t, d, e.to)],
     look: [0.5, (a, e, t, d) => a.tr.look.key(t, d, e.to || null)],
     // a hand goes to a place and stays on it while everything moves; letgo hands it back to the pose
-    touch: [0.45, (a, e, t, d) => { a.press = e.how === 'press'; a.tr['touch' + (e.hand || 'R')].key(t, d, e.to); }], letgo: [0.4, (a, e, t, d) => a.tr['touch' + (e.hand || 'R')].key(t, d, null)],
+    touch: [0.45, (a, e, t, d) => { a.tr['touch' + (e.hand || 'R')].key(t, d, hold(e)); }], letgo: [0.4, (a, e, t, d) => a.tr['touch' + (e.hand || 'R')].key(t, d, null)],
     // skin pushed out around a place: part "neckfront", "cheekL"... amount and size in metres. amount 0 takes it back
-    swell: [0.8, (a, e, t, d) => { const p = e.part || 'neckfront'; if (!a.sw[p]) { if (Object.keys(a.sw).length > 3) throw new Error('one person can swell in four places at most'); a.sw[p] = { k: new Track(0), size: e.size ?? 0.05 }; } a.sw[p].k.key(t, d, e.amount ?? 0.014); }],
+    swell: [0.8, (a, e, t, d) => { const p = e.part || 'neckfront'; if (!a.sw[p]) { if (!(p in a.sw) && Object.keys(a.sw).length > 3) throw new Error('one person can swell in four places at most'); a.sw[p] = { k: new Track(0), size: e.size ?? 0.05 }; } a.sw[p].k.key(t, d, e.amount ?? 0.014); }],
+    // air popping under the skin: little lumps that jump about around a place while it lasts
+    crackle: [1, (a, e, t, d) => a.pops.push({ t, e: t + d, part: e.part || 'neckfront', k: e.amount ?? 1 })],
     colour: [0.6, (a, e, t, d) => partsOf(e.part).forEach((p) => { const c = colour(e.to); a.tr['tint.' + p].key(t, d, [c.r, c.g, c.b, e.amount ?? 0.85, e.glow ?? 0]); })],
     clear: [0.6, (a, e, t, d) => partsOf(e.part).forEach((p) => a.tr['tint.' + p].key(t, d, [1, 1, 1, 0, 0]))],
     // open "legR" / "legs" / "armL" / "torso" / "head": only that part turns to glass. "body": all of it. Any other place ("chest", "kneesideR"): a round window
     open: [0.9, (a, e, t, d) => { const only = /^(leg|arm|torso|head|bust)/.test(e.part || '') ? partsOf(e.part) : null, at = { legs: 'kneeR', legR: 'kneeR', legL: 'kneeL', armR: 'elbowR', armL: 'elbowL', torso: 'spine', bust: 'windpipelow' }[e.part] || e.part || 'body';
-      a.tr.bones.key(t, 0.001, e.bones === false ? 0 : 1); a.tr.mask.key(t, a.tr.open.at(t) < 0.01 ? 0.001 : d, REGIONS.map((r) => (!only || only.includes(r) ? 1 : 0))); a.tr.openAt.key(t, 0.001, at); a.tr.open.key(t, d, e.size ?? (only || at === 'body' ? 2.4 : 0.3)); }], close: [0.7, (a, e, t, d) => a.tr.open.key(t, d, 0)],
+      a.tr.bones.key(t, 0, e.bones === false ? 0 : 1); a.tr.mask.key(t, a.tr.open.at(t) < 0.01 ? 0 : d, REGIONS.map((r) => (!only || only.includes(r) ? 1 : 0))); a.tr.openAt.key(t, 0, at); a.tr.open.key(t, d, e.size ?? (only || at === 'body' ? 2.4 : 0.3)); }], close: [0.7, (a, e, t, d) => a.tr.open.key(t, d, 0)],
     pins: [0.5, (a, e, t, d) => { a.pinPart = e.part || 'footR'; a.tr.pins.key(t, d, e.amount ?? 1); }], calm: [0.8, (a, e, t, d) => a.tr.pins.key(t, d, 0)],
   },
   fibre: {
@@ -115,7 +134,7 @@ export const VERBS = {
     colour: [0.6, (a, e, t, d) => { const c = colour(e.to); a.tr.tint.key(t, d, [c.r, c.g, c.b, e.amount ?? 0.85]); }],
   },
   spray: {
-    burst: [0.25, (a, e, t, d) => { a.tr.rate.key(t, 0.02, e.amount ?? 1); a.tr.rate.key(t + d, 0.06, 0); }], stream: [0.2, (a, e, t, d) => a.tr.rate.key(t, d, e.amount ?? 0.6)], stop: [0.2, (a, e, t, d) => a.tr.rate.key(t, d, 0)],
+    burst: [0.25, (a, e, t, d) => { a.tr.rate.key(t, 0.02, e.amount ?? 1); a.tr.rate.key(t + d, 0.06, 0); }], clear: [0, (a, e, t) => { a.since.push(t); a.tr.rate.key(t, 0, 0); }], stream: [0.2, (a, e, t, d) => a.tr.rate.key(t, d, e.amount ?? 0.6)], stop: [0.2, (a, e, t, d) => a.tr.rate.key(t, d, 0)],
     colour: [0.4, (a, e, t, d) => { const c = colour(e.to); a.tr.tint.key(t, d, [c.r, c.g, c.b, 1]); }],
   },
   organ: {
@@ -125,65 +144,81 @@ export const VERBS = {
   thing: {
     move: [1, (a, e, t, d) => a.tr.pos.key(t, d, e.to)], turn: [0.8, (a, e, t, d) => a.tr.turn.key(t, d, e.to)], tilt: [0.8, (a, e, t, d) => a.tr.tilt.key(t, d, e.to)], show: [0.45, (a, e, t, d) => a.tr.show.key(t, d, 1)], hide: [0.35, (a, e, t, d) => a.tr.show.key(t, d, 0)],
     grow: [0.6, (a, e, t, d) => a.tr.size.key(t, d, e.to ?? 1.5)], colour: [0.6, (a, e, t, d) => { const c = colour(e.to); a.tr.tint.key(t, d, [c.r, c.g, c.b, e.amount ?? 0.85, e.glow ?? 0]); }],
-    spin: [0.5, (a, e, t, d) => a.tr.spin.key(t, d, e.speed ?? 0.5)], shake: [0.2, (a, e, t, d) => { a.tr.shake.key(t, 0.1, e.amount ?? 1); a.tr.shake.key(t + (e.for ?? 0.6), 0.2, 0); }],
+    fill: [1, (a, e, t, d) => a.tr.fill.key(t, d, e.amount ?? 1)], spin: [0.5, (a, e, t, d) => a.tr.spin.key(t, d, e.speed ?? 0.5)], shake: [0.2, (a, e, t, d) => { a.tr.shake.key(t, 0.1, e.amount ?? 1); a.tr.shake.key(t + (e.for ?? 0.6), 0.2, 0); }],
   },
 };
 const kindOf = (c) => (c.is === 'person' ? 'person' : FIBRES[c.is] ? 'fibre' : SPRAYS[c.is] ? 'spray' : c.is === 'organ' ? 'organ' : 'thing');
 /** sound each verb makes unless the event says "sfx": false (or names its own) */
-const VERB_SFX = { 'person.open': 'whoosh-slow-soft', 'person.close': 'reverse-whoosh-short-soft', 'person.pose': ['foley-fabric-slide', 0.35], 'person.touch': ['foley-fabric-touch', 0.5], 'person.swell': 'transform-inflate', 'person.pins': ['digital-static', 0.22], 'fibre.squeeze': 'impact-deep-soft', 'fibre.storm': ['digital-interference', 0.22], 'fibre.bulge': ['transform-stretch', 0.55], 'fibre.tear': ['impact-heavy-firm', 0.9], 'fibre.heal': ['shimmer-medium-soft', 0.4], 'fibre.release': ['move-spring', 0.4], 'spray.burst': ['whoosh-fast-hard', 0.7], 'thing.show': ['pop-small-in', 0.4], 'thing.move': ['swish-soft', 0.4], 'organ.show': ['pop-medium-in', 0.35] };
+const VERB_SFX = { 'person.pose': ['foley-fabric-slide', 0.35], 'person.touch': ['foley-fabric-touch', 0.5], 'person.swell': 'transform-inflate', 'person.pins': ['digital-static', 0.22], 'fibre.squeeze': 'impact-deep-soft', 'fibre.storm': ['digital-interference', 0.22], 'fibre.bulge': ['transform-stretch', 0.55], 'fibre.tear': ['impact-heavy-firm', 0.9], 'fibre.heal': ['shimmer-medium-soft', 0.4], 'fibre.release': ['move-spring', 0.4], 'thing.show': ['pop-small-in', 0.4], 'organ.show': ['pop-medium-in', 0.35] };
+
+/** a number large on the picture: { text: "20x" } or a counter { count: [1, 5], label: "WEEK", over: 1.5 } */
+function drawBig(q, t) {
+  const u = t - q.t, n = q.count ? Math.min(q.count[1], q.count[0] + Math.floor(u / (q.over ?? 1.5) * (q.count[1] - q.count[0] + 1))) : null, step = q.count ? (u % ((q.over ?? 1.5) / (q.count[1] - q.count[0] + 1))) : u, live = !q.count || u < (q.over ?? 1.5) ? step : 1, pop = live < 0.1 ? 0.75 + 0.35 * (live / 0.1) : 1 + 0.1 * Math.max(0, 1 - (live - 0.1) / 0.1), text = q.count ? `${q.label ? q.label + ' ' : ''}${n}` : q.text, out = clamp((q.e - t) / 0.12);
+  ctx.save(); ctx.globalAlpha = out; ctx.translate(540, q.y ?? 420); ctx.scale(pop, pop); ctx.font = `900 ${q.size ?? (q.count ? 130 : 250)}px Inter`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = q.count ? 22 : 34; ctx.strokeStyle = '#14161C'; ctx.strokeText(text, 0, 0); ctx.fillStyle = q.color || '#FFD52E'; ctx.fillText(text, 0, 0); ctx.restore();
+}
 
 export function buildFilm(E, F) {
-  const shots = [], cues = [], report = []; let line = 0;
+  const shots = [], cues = [], report = [], allCuts = []; let line = 0;
   const cam = new THREE.PerspectiveCamera(30, 1080 / 1920, 0.02, 200);
   scenesOf(F).forEach((S, si) => {
     const W = WORLDS[S.world?.is || 'studio'](S.world || {}), sc = W.scene, cast = {}, first = line, at0 = si === 0 ? 0 : L(line) - 0.06;
-    W.key.shadow.mapSize.set(SHADOW, SHADOW); W.key.shadow.radius = 9; W.key.shadow.bias = -0.0003; W.key.shadow.normalBias = 0.01;
+    W.key.shadow.mapSize.set(SHADOW, SHADOW); W.key.shadow.radius = 9; W.key.shadow.bias = -0.0003; W.key.shadow.normalBias = 0.01; W.key.shadow.intensity = S.shade ?? 0.62;
 
     for (const [n, c] of Object.entries(S.cast || {})) {
       const kind = kindOf(c), a = (cast[n] = { n, c, kind, tr: {} }), tr = (k, v) => (a.tr[k] = new Track(v)), p3 = (p) => (p && p.length === 2 ? [p[0], 0, p[1]] : p || [0, 0, 0]);
       if (kind === 'person') {
-        a.P = person(A.models[`${si}:${n}`], A, { hair: c.hairColor, organs: Object.values(S.cast).filter((o) => o.is === 'organ' && o.of === n).map((o) => o.part) }); a.obj = a.P.group; sc.add(a.obj); a.sw = {}; tr('touchR', c.touch || null); tr('touchL', null); tr('bones', 1);
-        tr('pose', c.pose || 'stand'); tr('face', c.face || 'neutral'); tr('look', c.look || null); tr('open', 0); tr('openAt', 'body'); tr('mask', REGIONS.map(() => 1)); tr('pins', 0); REGIONS.forEach((r) => tr('tint.' + r, [1, 1, 1, 0, 0]));
+        a.P = person(A.models[`${si}:${n}`], A, { hair: c.hairColor, outfit: c.outfit, cap: c.cap, mask: c.mask, organs: Object.values(S.cast).filter((o) => o.is === 'organ' && o.of === n).map((o) => o.part) }); a.obj = a.P.group; sc.add(a.obj); a.sw = {}; a.pops = []; tr('touchR', c.touch ? hold(typeof c.touch === 'string' ? { to: c.touch } : c.touch) : null); tr('touchL', null); tr('bones', 1);
+        tr('pose', c.pose || 'stand'); tr('face', c.face || 'neutral'); tr('look', c.look || null); const ow = c.open ? (typeof c.open === 'string' ? { part: c.open } : c.open) : null; tr('open', 0); tr('openAt', 'body'); tr('mask', REGIONS.map(() => 1)); tr('pins', 0); REGIONS.forEach((r) => tr('tint.' + r, [1, 1, 1, 0, 0])); if (ow) VERBS.person.open[1](a, { bones: false, ...ow }, -99, 0); for (const [p, q] of Object.entries(c.swell || {})) VERBS.person.swell[1](a, { part: p, amount: q[0], size: q[1] }, -99, 0); for (const [p, q] of Object.entries(c.paint || {})) VERBS.person.colour[1](a, { part: p, to: q, amount: 1 }, -99, 0);
         const NP = 80, needle = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.0011, 0.00012, 0.05, 10).translate(0, 0.025, 0), new THREE.MeshStandardMaterial({ color: '#e8edf2', metalness: 0.95, roughness: 0.18 }), NP), heads = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0032, 16, 12).translate(0, 0.05, 0), new THREE.MeshPhysicalMaterial({ color: '#F0392B', roughness: 0.25, clearcoat: 1 }), NP);
         needle.frustumCulled = heads.frustumCulled = false; needle.castShadow = true; a.pins = [needle, heads]; sc.add(needle, heads); a.NP = NP;
-      } else if (kind === 'fibre') { a.F = fibre(c.is, { radius: c.radius, color: c.color }); sc.add(a.F.mesh); a.win = cast[c.of].P.U; a.F.window(c.outside ? null : a.win); a.sq = c.squeezeAt || c.path[0]; tr('flow', c.flow ?? 1); tr('rate', 1.4); tr('squeeze', 0); tr('wild', 0); tr('show', c.hidden ? 0 : 1); tr('size', 1); tr('bulge', 0); tr('tear', 0); tr('tint', [1, 1, 1, 0]); a.side = c.side || [-0.6, 0.1, 0.8]; a.extra = (c.branches || []).map(() => { const f = fibre(c.is, { radius: (c.radius || FIBRES[c.is].radius) * 0.55, color: c.color }); f.window(c.outside ? null : a.win); sc.add(f.mesh); return f; }); }
-      else if (kind === 'spray') { a.S = spray(c.is, { color: c.color && '#' + colour(c.color).getHexString(), speed: c.speed, spread: c.spread, size: c.size, life: c.life, gravity: c.gravity, n: c.count }); sc.add(a.S.mesh); tr('rate', c.on ? 0.6 : 0); const q = new THREE.Color(a.S.D.color); tr('tint', [q.r, q.g, q.b, 1]); }
+      } else if (kind === 'fibre') { a.F = fibre(c.is, { radius: c.radius, color: c.color }); sc.add(a.F.mesh); a.win = cast[c.of].P.U; a.F.window(c.outside ? null : a.win); a.sq = c.squeezeAt || c.path[0]; tr('flow', c.flow ?? 1); tr('rate', 1.4); tr('squeeze', 0); tr('wild', 0); tr('show', c.hidden ? 0 : 1); tr('size', 1); tr('bulge', 0); tr('tear', c.torn || 0); tr('tint', [1, 1, 1, 0]); a.side = c.side || [-0.6, 0.1, 0.8]; a.lungs = c.is === 'windpipe' && c.path[0] === 'lungs' ? ['L', 'R'].map((q) => { const f = fibre(c.is, { radius: (c.radius || FIBRES.windpipe.radius) * 0.68, color: c.color }); f.window(a.win); sc.add(f.mesh); return { f, q }; }) : []; a.extra = (c.branches || []).map(() => { const f = fibre(c.is, { radius: (c.radius || FIBRES[c.is].radius) * 0.55, color: c.color }); f.window(c.outside ? null : a.win); sc.add(f.mesh); return f; }); }
+      else if (kind === 'spray') { a.S = spray(c.is, { color: c.color && '#' + colour(c.color).getHexString(), speed: c.speed, spread: c.spread, size: c.size, life: c.life, gravity: c.gravity, n: c.count }); sc.add(a.S.mesh); a.since = []; tr('rate', c.on ? 0.6 : 0); const q = new THREE.Color(a.S.D.color); tr('tint', [q.r, q.g, q.b, 1]); }
       else if (kind === 'organ') { a.O = cast[c.of].P.organ[c.part]; tr('show', c.hidden ? 0 : 1); tr('size', 1); tr('beat', 0); tr('tint', [1, 1, 1, 0, 0]); a.rate = 1.2; }
       else {
         a.obj = new THREE.Group(); a.spinner = new THREE.Group(); a.obj.add(a.spinner); sc.add(a.obj); a.mats = [];
         if (c.is === 'prop') { const m = A.models[`${si}:${n}`].scene; m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m), z = b.getSize(V()); if (c.height) m.scale.multiplyScalar(c.height / z.y); m.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(m), q = b2.getCenter(V()); m.position.sub(V(q.x, b2.min.y, q.z)); a.spinner.add(m); m.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material = o.material.clone(); a.mats.push(o.material); } }); a.mid = b2.getSize(V()).y / 2; }
+        else if (MODELS[c.is]) { a.M = MODELS[c.is](); a.spinner.add(a.M.group); a.mats = a.M.mats; const q = c.size || 1; a.M.group.scale.setScalar(q); a.mid = 0; }
         else if (SHAPES[c.is]) { const m = new THREE.Mesh(SHAPES[c.is](), new THREE.MeshPhysicalMaterial({ color: colour(c.color || 'white'), roughness: 0.35, clearcoat: 0.6, vertexColors: c.is === 'pencil' })); m.castShadow = m.receiveShadow = true; m.scale.set(...(Array.isArray(c.size) ? c.size : [c.size || 0.3, c.size || 0.3, c.size || 0.3])); a.spinner.add(m); a.mats.push(m.material); a.mid = 0; }
-        else throw new Error(`"${n}" is "${c.is}": use person, prop, organ, ${Object.keys(FIBRES)}, ${Object.keys(SPRAYS)}, ${Object.keys(SHAPES)}`);
+        else throw new Error(`"${n}" is "${c.is}": use person, prop, organ, ${Object.keys(FIBRES)}, ${Object.keys(SPRAYS)}, ${Object.keys(SHAPES)}, ${Object.keys(MODELS)}`);
         for (const m of a.mats) m.userData = { c: m.color.clone(), e: m.emissive.clone() };
-        tr('show', c.hidden ? 0 : 1); tr('size', 1); tr('tilt', c.tilt || 0); tr('tint', [1, 1, 1, 0, 0]); tr('spin', 0); tr('shake', 0);
+        tr('show', c.hidden ? 0 : 1); tr('size', 1); tr('tilt', c.tilt || 0); tr('tint', [1, 1, 1, 0, 0]); tr('spin', 0); tr('shake', 0); tr('fill', c.fill || 0);
       }
       if (kind === 'person' || kind === 'thing') { tr('pos', p3(c.at)); tr('turn', c.turn || 0); }
     }
+
+    // a sound comes from where the thing is on screen (worked out only when the cue list is written)
+    const heard = (c, at) => { if (at) Object.defineProperty(c, 'pan', { enumerable: true, get: () => { pose(c.t); place(c.t); const x = at().project(cam).x; return +(clamp(Number.isFinite(x) ? x : 0, -1, 1) * 0.55).toFixed(2); } }); return c; };
 
     // where a name points: "man.footR", "chair", "nerve.kneesideR" or [x, y, z]
     const find = (q) => { if (Array.isArray(q)) return () => V(...q); const [n, p] = String(q).split('.'), a = cast[n]; if (!a) throw new Error(`nobody called "${n}" in scene ${si + 1}: ${Object.keys(cast)}`);
       if (a.kind === 'person') { const k = p || 'body'; if (!a.P.has(k)) a.P.at(k); return () => a.P.at(k); } if (a.kind === 'fibre') return () => cast[a.c.of].P.at(p || a.c.path[a.c.path.length >> 1]);
       if (a.kind === 'organ') return () => cast[a.c.of].P.at('organ:' + a.c.part); if (a.kind === 'spray') return find(a.c.at);
       return () => V(0, a.mid || 0, 0).applyMatrix4(a.obj.matrixWorld); };
-    const camKeys = [], hits = [], tags = [];
+    const camKeys = [], hits = [], tags = [], bigs = [], cuts = [];
     S.beats.forEach((b, bi) => {
       const li = b.say ? line++ : null, start = li == null ? (T.lines[line - 1]?.end ?? 0) : L(li), id = `scene ${si + 1} beat ${bi + 1}`;
       const when = (e) => { let t = start; if (typeof e.on === 'number') t += e.on; else if (e.on) { if (li == null) throw new Error(`${id}: "on" needs "say"`); t = Wd(e.on, li) - 0.05; } return Math.max(0, t + (e.delay || 0)); };
       const cams = b.cam ? [].concat(b.cam) : [];
-      cams.forEach((c, i) => { const o = camKeys[camKeys.length - 1] || {}, look = c.look ?? o.look, from = c.from ?? o.from ?? 'front-left', ft = Array.isArray(from) ? from : FROM[from]; if (!ft) throw new Error(`${id}: camera from "${from}"? Use ${Object.keys(FROM)} or [degrees round, degrees up]`);
-        const size = c.size ?? o.size ?? 'medium', h = typeof size === 'number' ? size : SIZES[size]; if (!h) throw new Error(`${id}: camera size "${size}"? Use ${Object.keys(SIZES)}`);
-        const t = when(c) - (c.cut ? 0 : c.on ? 0.35 : 0.25);   // a cut lands with the actions of its own moment, never before them
-         camKeys.push({ look, from, size, fn: find(look), az: ft[0], el: ft[1], h, t: bi === 0 && i === 0 ? -99 : Math.max(0, t), dur: c.cut ? 0.001 : c.over ?? 1.3, cut: !!c.cut, id }); if (c.cut || (i + bi > 0 && Math.abs(Math.log(h / (o.h || h))) > 0.9)) { const ct = Math.max(0, t); if (!cues.some((q) => Math.abs(q.t - ct) < 0.12)) cues.push({ t: ct, type: 'whoosh-medium-soft', gain: 0.3 }); } });
-      for (const e of b.do || []) {
+      const doIt = (e, t, now) => {
         const [n, p] = String(e.who).split('.'), a = cast[n]; if (!a) throw new Error(`${id}: nobody called "${n}". Cast: ${Object.keys(cast)}`);
         const v = VERBS[a.kind][e.act]; if (!v) throw new Error(`${id}: ${n} can't "${e.act}". ${a.kind} can: ${Object.keys(VERBS[a.kind])}`);
-        const t = when(e), ev = { ...e, part: e.part || p }; if (e.act === 'move') ev.to = ev.to.length === 2 ? [ev.to[0], 0, ev.to[1]] : ev.to; if (e.act === 'pose' && !POSES[e.to]) throw new Error(`${id}: pose "${e.to}"? Use ${Object.keys(POSES)}`);
+        const ev = { ...e, part: e.part || p }; if (e.act === 'move') ev.to = ev.to.length === 2 ? [ev.to[0], 0, ev.to[1]] : ev.to; if (e.act === 'pose' && !POSES[e.to]) throw new Error(`${id}: pose "${e.to}"? Use ${Object.keys(POSES)}`);
         if (e.act === 'colour' && a.kind === 'person' && !partsOf(ev.part)) throw new Error(`${id}: part "${ev.part}" can't take a colour. Use ${REGIONS}, legs, body`);
-        v[1](a, ev, t, e.over ?? v[0]); const au = [].concat(VERB_SFX[a.kind + '.' + e.act] || []), s = e.sfx === false || e.over === 0 ? null : typeof e.sfx === 'string' ? e.sfx : au[0]; if (s && (typeof e.sfx === 'string' || !cues.some((c) => Math.abs(c.t - t) < 0.12))) cues.push({ t, type: s, gain: e.gain ?? (typeof e.sfx === 'string' ? 0.5 : au[1] ?? 0.5) });
-      }
-      for (const s of b.sfx || []) cues.push({ t: when(s), type: s.play, gain: s.gain ?? 0.5, ...(s.dur ? { dur: s.dur } : {}) });
-      if (b.hit) { const q = typeof b.hit === 'string' ? { on: b.hit } : b.hit, t = when(q); hits.push({ t, k: q.amount ?? 1 }); if (q.play !== false) cues.push({ t, type: q.play || 'cinematic-slam-big', gain: q.gain ?? 0.8 }); }   // the camera jolts and a heavy sound lands
+        const cut = now ? null : cuts.find((q) => Math.abs(q - t) < 0.09); if (cut != null && ['open', 'close', 'letgo', 'clear', 'hide'].includes(e.act)) { t = cut; now = true; }   // a change that belongs to a cut is finished when the new picture appears
+        v[1](a, ev, t, now ? 0 : e.over ?? v[0]); const au = [].concat(VERB_SFX[a.kind + '.' + e.act] || []), s = e.sfx === false || ((now || e.over === 0) && typeof e.sfx !== 'string') ? null : typeof e.sfx === 'string' ? e.sfx : au[0];
+        if (s && (typeof e.sfx === 'string' || !cues.some((c) => Math.abs(c.t - t) < 0.12))) cues.push(heard({ t, type: s, gain: e.gain ?? (typeof e.sfx === 'string' ? 0.5 : au[1] ?? 0.5) }, () => (a.obj ? a.obj.getWorldPosition(V()) : find(e.who.includes('.') || a.kind !== 'person' ? e.who : n)())));
+      };
+      cams.forEach((c, i) => { const o = camKeys[camKeys.length - 1] || {}, look = c.look ?? o.look, from = c.from ?? o.from ?? 'front-left', ft = Array.isArray(from) ? from : FROM[from]; if (!ft) throw new Error(`${id}: camera from "${from}"? Use ${Object.keys(FROM)} or [degrees round, degrees up]`);
+        const size = c.size ?? o.size ?? 'medium', h = typeof size === 'number' ? size : SIZES[size]; if (!h) throw new Error(`${id}: camera size "${size}"? Use ${Object.keys(SIZES)}`);
+        const first = bi === 0 && i === 0, t = first ? -99 : Math.max(0, when(c) - (c.cut ? 0 : c.on ? 0.35 : 0.25)); if (c.cut && !first) { cuts.push(t); allCuts.push(t); }   // a cut lands with the actions of its own moment, never before them
+        camKeys.push({ look, from, size, fn: find(look), az: ft[0], el: ft[1], h, t, dur: c.cut ? 0 : c.over ?? 1.3, cut: !!c.cut, push: c.push ?? 0.02, shift: c.shift || [0, 0], id });
+        if (c.set && !c.cut && !first) throw new Error(`${id}: "set" belongs to a camera with "cut": true`); for (const e of c.set || []) doIt(e, t, true); });
+      for (const e of b.do || []) doIt(e, when(e));
+      for (const s of b.sfx || []) cues.push(heard({ t: when(s), type: s.play, gain: s.gain ?? 0.5, ...(s.dur ? { dur: s.dur } : {}), ...(s.pan != null ? { pan: s.pan } : {}) }, s.from && s.pan == null ? find(s.from) : null));
+      if (b.hit) { const q = typeof b.hit === 'string' ? { on: b.hit } : b.hit, t = when(q); hits.push({ t, k: q.amount ?? 1 }); if (q.play !== false) cues.push({ t, type: q.play || 'blast', gain: q.gain ?? 0.8 }); }   // the camera jolts and a heavy sound lands
       if (b.tag) { const q = typeof b.tag === 'string' ? { text: b.tag } : b.tag, t = when(q); tags.push({ t, e: t + (q.for ?? 2.6), text: q.text }); }   // a small note at the top: the source, a size, a date
+      for (const q of [].concat(b.big || [])) { const t = when(q); bigs.push({ ...q, t, e: t + (q.for ?? 1.6) }); if (q.count) for (let i = q.count[0]; i <= q.count[1] && q.tick !== false; i++) cues.push({ t: t + (i - q.count[0]) / Math.max(1, q.count[1] - q.count[0] + 1) * (q.over ?? 1.5), type: 'mechanical-switch-light', gain: 0.3 }); }   // a number or a counter written large
+      for (const q of [].concat(b.music || [])) cues.push({ t: when(q), type: 'music', level: q.level ?? 1, ...(q.play ? { play: q.play } : {}) });   // the score follows the story
       if (b.quiet) cues.push({ t: when(b.quiet === true ? {} : b.quiet), type: 'drop', dur: b.quiet.for ?? 1.2 });
     });
     if (!camKeys.length) throw new Error(`scene ${si + 1} has no camera: the first beat needs "cam"`);
@@ -193,50 +228,59 @@ export function buildFilm(E, F) {
     }
     const sample = (arr, t) => { const f = clamp(t, 0, T.dur + 1.9) * 30, i = Math.floor(f); return arr[i] + ((arr[i + 1] ?? arr[i]) - arr[i]) * (f - i); };
 
+    /** a place on the skin, moved out with any swelling there */
+    const onSkin = (name, t) => { const q = find(name)(), [n, p] = String(name).split('.'), o = cast[n]; if (o?.kind !== 'person') return q; for (const [w, s] of Object.entries(o.sw)) { const c = o.P.at(w), k = s.k.at(t), d = c.distanceTo(o.P.at(p || 'body')); if (Math.abs(k) < 1e-4) continue; const out = c.clone().sub(o.P.at(/^neck/.test(w) ? 'neck' : 'head')); out.y = 0; q.addScaledVector(out.normalize(), k * Math.exp(-(d * d) / (s.size * s.size))); } return q; };
     const pose = (t) => {
+      W.tick?.(t);
       for (const a of Object.values(cast)) if (a.kind === 'person' || a.kind === 'thing') {
         const p = a.tr.pos.at(t), tn = a.tr.turn.at(t) * Math.PI / 180; a.obj.position.set(...p); a.obj.rotation.set(0, tn, 0);
-        if (a.kind === 'thing') { const k = a.tr.show.at(t) * a.tr.size.at(t), sh = a.tr.shake.at(t); a.obj.visible = k > 0.005; a.obj.scale.setScalar(Math.max(k, 1e-3)); a.obj.rotation.z = a.tr.tilt.at(t) * Math.PI / 180 + 0.03 * sh * Math.sin(t * 55); a.obj.position.x += 0.004 * sh * Math.sin(t * 71); a.spinner.rotation.y = a.tr.spin.k.length ? t * a.tr.spin.at(t) * Math.PI * 2 : 0;
+        if (a.kind === 'thing') { const k = a.tr.show.at(t) * a.tr.size.at(t), sh = a.tr.shake.at(t); a.obj.visible = k > 0.005; a.obj.scale.setScalar(a.M?.fade ? Math.max(0.6 + 0.4 * k, 1e-3) : Math.max(k, 1e-3)); if (a.M?.fade) a.M.fade.opacity = 0.4 * clamp(k); if (a.M?.update) a.M.update(a.tr.fill.at(t), t); a.obj.rotation.z = a.tr.tilt.at(t) * Math.PI / 180 + 0.03 * sh * Math.sin(t * 55); a.obj.position.x += 0.004 * sh * Math.sin(t * 71); a.spinner.rotation.y = a.tr.spin.k.length ? t * a.tr.spin.at(t) * Math.PI * 2 : 0;
           const q = a.tr.tint.at(t); for (const m of a.mats) { m.color.copy(m.userData.c).lerp(new THREE.Color(q[0], q[1], q[2]), q[3]); m.emissive.copy(m.userData.e).add(new THREE.Color(q[0] * q[4], q[1] * q[4], q[2] * q[4])); } }
         a.obj.updateMatrixWorld(true);
       }
       for (const a of Object.values(cast)) if (a.kind === 'person') {
-        const d = sample(a.dist, t), get = (n) => (typeof POSES[n] === 'function' ? POSES[n](d) : POSES[n]), P = a.tr.pose.at(t, mixPose, get), f = a.tr.face.names(t);
+        const d = sample(a.dist, t), get = (n) => (typeof POSES[n] === 'function' ? POSES[n](d) : POSES[n]), P = a.tr.pose.at(t, mixPose, get, act), f = a.tr.face.names(t);
         a.obj.rotation.x = P.tilt; const lk = a.tr.look.names(t), lookTo = (q) => { if (!q) return [0, 0]; const h = a.P.at('head'), v = a.obj.worldToLocal(find(q)()).sub(a.obj.worldToLocal(h)); return [clamp(Math.atan2(v.x, v.z), -1.1, 1.1), clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.5, 0.75)]; };
-        a.P.pose(P, f.a === f.b ? f.b : { [f.a]: 1 - f.k + 1e-4, [f.b]: f.k + 1e-4 }, t, lerpN(lookTo(lk.a), lookTo(lk.b), lk.k), ['R', 'L'].map((hand) => { const q = a.tr['touch' + hand].names(t), to = q.b || q.a; return to && { hand, press: a.press, at: find(to), k: (q.a ? 1 - q.k : 0) + (q.b ? q.k : 0) }; }).filter(Boolean));
-        Object.entries(a.sw).forEach(([p, w], i) => a.P.swell(i, a.P.at(p), w.size, w.k.at(t)));
+        a.P.pose(P, f.a === f.b ? f.b : { [f.a]: 1 - f.k + 1e-4, [f.b]: f.k + 1e-4 }, t, lerpN(lookTo(lk.a), lookTo(lk.b), lk.k), ['R', 'L'].map((hand) => { const q = a.tr['touch' + hand].names(t), to = q.b || q.a; return to && { hand, how: to.how, sides: () => ['wingL', 'wingR'].map((w) => cast[to.to.split('.')[0]].P.at(w)), at: () => { const o = onSkin(to.to, t); if (to.how === 'press') { const h = a.P.at('shoulder' + hand).setY(o.y); o.addScaledVector(o.clone().sub(h).normalize(), 0.0045 * Math.sin(t * 9) - 0.002); } return o; }, k: (q.a ? 1 - q.k : 0) + (q.b ? q.k : 0) }; }).filter(Boolean));
+        Object.entries(a.sw).forEach(([p, w], i) => a.P.swell(i, a.P.at(p), w.size, w.k.at(t, lerpN, (x) => x, act), /^neck|^windpipe/.test(p) ? 1 : 0)); a.P.swell(4, V(), 1, 0); { const q = a.pops.find((x) => t >= x.t && t < x.e), n = Math.floor(t / 0.11), r = (k) => { const v = Math.sin(n * 91.7 + k * 47.3) * 43758.5453; return v - Math.floor(v) - 0.5; }, u = (t / 0.11) % 1; if (q) a.P.swell(5, a.P.at(q.part).add(V(0.055 * r(1), 0.012 + 0.03 * r(2), 0).applyQuaternion(a.obj.quaternion)), 0.0075, 0.0052 * q.k * Math.sin(Math.PI * u), 1); else a.P.swell(5, V(), 1, 0); }
         for (const r of REGIONS) { const q = a.tr['tint.' + r].at(t); a.P.tint(r, { r: q[0], g: q[1], b: q[2] }, q[3], q[4]); }
         a.P.open(a.P.at(a.tr.openAt.names(t).b), a.tr.open.at(t), a.tr.mask.at(t), a.tr.bones.at(t));
+        if (a.c.gloves) a.P.gloves(COLORS[a.c.gloves] || a.c.gloves, 0.135);
         const k = a.tr.pins.at(t); a.pins.forEach((m) => (m.visible = k > 0.01)); if (k > 0.01) { const M = new THREE.Matrix4(), q = new THREE.Quaternion(), pts = a.P.skin(a.pinPart, a.NP, 3); a.pins.forEach((m) => { m.count = Math.min(a.NP, pts.length); });
           pts.forEach((s, i) => { const h = Math.sin(i * 12.9898) * 43758.5453, r = h - Math.floor(h), ph = (t * (1.7 + r * 1.6) + r * 7) % 1, out = ph < 0.15 ? 0.03 * (1 - ph / 0.15) ** 2 : ph < 0.75 ? 0 : 0.03 * io((ph - 0.75) / 0.25), on = i / pts.length < k ? clamp((s.n.y + 0.25) * 6) : 0; q.setFromUnitVectors(V(0, 1, 0), s.n); M.compose(s.p.clone().addScaledVector(s.n, out - 0.008), q, V(on, on, on)); a.pins.forEach((m) => m.setMatrixAt(i, M)); }); a.pins.forEach((m) => (m.instanceMatrix.needsUpdate = true)); }
       }
+      // skin gives way under a finger: pinched nostrils close, a pressed place dents
+      for (const a of Object.values(cast)) if (a.kind === 'person') for (const hand of ['R', 'L']) { const q = a.tr['touch' + hand].names(t), to = q.b || q.a; if (!to) continue; const k = clamp(((q.a ? 1 - q.k : 0) + (q.b ? q.k : 0) - 0.8) / 0.2), [n, p] = to.to.split('.'), o = cast[n]; if (k <= 0 || o?.kind !== 'person') continue;
+        if (to.how === 'pinch') { o.P.swell(4, o.P.at('nostrilL'), 0.011, -0.0042 * k); o.P.swell(5, o.P.at('nostrilR'), 0.011, -0.0042 * k); } else if (to.how === 'press') o.P.swell(4, o.P.at(p || 'body'), 0.016, -0.007 * k * (0.75 + 0.25 * Math.sin(t * 7))); }
       for (const a of Object.values(cast)) if (a.kind === 'organ') { const k = a.tr.show.at(t), bt = a.tr.beat.at(t), w = Math.sin(t * a.rate * Math.PI * 2), q = a.tr.tint.at(t), m = a.O.mat; a.O.g.visible = k > 0.01 && a_open(cast[a.c.of], t) && cast[a.c.of].tr.mask.at(t)[a.O.region] > 0.5; a.O.g.scale.copy(a.O.g.userData.s0).multiplyScalar(k * a.tr.size.at(t) * (1 + 0.06 * bt * w)); m.color.copy(m.userData.c0).lerp(new THREE.Color(q[0], q[1], q[2]), q[3]); m.emissive.copy(m.userData.e0).multiplyScalar(m.userData.i0).add(new THREE.Color(q[0], q[1], q[2]).multiplyScalar(q[4])); m.emissiveIntensity = 1; a.O.g.updateMatrixWorld(true); }
-      for (const a of Object.values(cast)) if (a.kind === 'spray') { const o = find(a.c.at)(), of = cast[String(a.c.at).split('.')[0]], q = a.tr.tint.at(t), d = a.c.to ? find(a.c.to)().sub(o) : V(...(a.c.dir || [0, 0, 1])).applyQuaternion(of && of.obj ? of.obj.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion()); if (a.c.off) o.add(V(...a.c.off)); a.S.update(o, d.normalize(), (x) => (x < 0 ? 0 : a.tr.rate.at(x)), t, new THREE.Color(q[0], q[1], q[2])); }
+      for (const a of Object.values(cast)) if (a.kind === 'spray') { const o = find(a.c.at)(), of = cast[String(a.c.at).split('.')[0]], q = a.tr.tint.at(t), d = a.c.to ? find(a.c.to)().sub(o) : V(...(a.c.dir || [0, 0, 1])).applyQuaternion(of && of.obj ? of.obj.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion()); if (a.c.off) o.add(V(...a.c.off)); a.S.update(o, d.normalize(), (x) => (x < 0 ? 0 : a.tr.rate.at(x)), t, new THREE.Color(q[0], q[1], q[2]), Math.max(-1e9, ...a.since.filter((x) => x <= t))); }
       for (const a of Object.values(cast)) if (a.kind === 'thing' && a.c.stick) { a.obj.position.add(find(a.c.stick)()); a.obj.updateMatrixWorld(true); }   // rides on a place on someone; its own "at" is the distance from there
       for (const a of Object.values(cast)) if (a.kind === 'fibre') {
         const P = cast[a.c.of].P, pts = a.c.path.map((n) => P.at(n)), si2 = a.c.path.indexOf(a.sq), curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), len = curve.getLengths(400), tot = len[400], uAt = (i) => i / (pts.length - 1);
-        const s = { back: a.tr.rate.at(t) < 0, phase: sample(a.ph, t), flow: a.tr.flow.at(t), dead: 1 - clamp(a.tr.flow.at(t)), wild: a.tr.wild.at(t), squeeze: a.tr.squeeze.at(t), at: uAt(Math.max(0, si2)), show: a.tr.show.at(t), size: a.tr.size.at(t), bulge: a.tr.bulge.at(t), tear: a.tr.tear.at(t), side: V(...a.side).normalize().applyQuaternion(cast[a.c.of].obj.getWorldQuaternion(new THREE.Quaternion())) }, tq = a.tr.tint.at(t); if (tq[3] > 0.01) s.color = '#' + new THREE.Color(a.F.D.color).lerp(new THREE.Color(tq[0], tq[1], tq[2]), tq[3]).getHexString(); a.F.update(pts, s, t);
+        const s = { rate: a.tr.rate.at(t), jet: clamp(a.tr.tear.at(t) * 400) * (a.c.jet ?? 1), back: a.tr.rate.at(t) < 0, phase: sample(a.ph, t), flow: a.tr.flow.at(t), dead: 1 - clamp(a.tr.flow.at(t)), wild: a.tr.wild.at(t), squeeze: a.tr.squeeze.at(t), at: uAt(Math.max(0, si2)), show: a.tr.show.at(t), size: a.tr.size.at(t), bulge: a.tr.bulge.at(t), tear: a.tr.tear.at(t), side: V(...a.side).normalize().applyQuaternion(cast[a.c.of].obj.getWorldQuaternion(new THREE.Quaternion())) }, tq = a.tr.tint.at(t); if (tq[3] > 0.01) s.color = '#' + new THREE.Color(a.F.D.color).lerp(new THREE.Color(tq[0], tq[1], tq[2]), tq[3]).getHexString(); a.F.update(pts, s, t); for (const l of a.lungs) l.f.update([P.at('lung' + l.q), P.at('lungs').lerp(P.at('lung' + l.q), 0.3), P.at('lungs').lerp(P.at('windpipelow'), 0.12), P.at('lungs').lerp(P.at('windpipelow'), 0.4)], { ...s, flow: 0, squeeze: 0, tear: 0, bulge: 0 }, t);
         a.extra.forEach((f, i) => { const b = a.c.branches[i], root = P.at(a.c.path[a.c.path.length - 1]), prev = P.at(a.c.path[a.c.path.length - 2]), end = P.at(b); f.update([prev.clone().lerp(root, 0.9), root, root.clone().lerp(end, 0.5).add(V(0, 0.004, 0)), end], { ...s, squeeze: 0, tear: 0, phase: s.phase + i * 0.17 }, t); }); void tot;
       }
     };
     const a_open = (p, t) => p.tr.open.at(t) > 0.02;
     // holds never freeze: a slow push in, 2 % a second. Long jumps pull back on the way, so both ends are in the picture and nothing big flies past the lens
-    const PUSH = 0.02;
-    const aim = (t) => { let c = null; for (const k of camKeys) { if (c && t <= k.t) break; const p = k.fn(), x = c ? io((t - k.t) / k.dur) : 1, kh = k.h * Math.exp(-PUSH * clamp(t - Math.max(k.t, at0), 0, 6)); if (!c) { c = { p, az: k.az, el: k.el, h: kh }; continue; }
-      const far = c.p.distanceTo(p), arch = k.cut ? 0 : Math.max(0, Math.log(Math.min(2.2, far * 1.5) / Math.max(c.h, kh))) * 4 * x * (1 - x); c = { p: c.p.clone().lerp(p, x), az: c.az + ((((k.az - c.az) % 360) + 540) % 360 - 180) * x, el: c.el + (k.el - c.el) * x, h: Math.exp(Math.log(c.h) + (Math.log(kh) - Math.log(c.h)) * x + arch) }; } return c; };
+    const aim = (t) => { let c = null; for (const k of camKeys) { if (c && t < k.t) break; const p = k.fn(), x = c && k.dur > 0 ? io((t - k.t) / k.dur) : 1, kh = k.h * Math.exp(-k.push * clamp(t - Math.max(k.t, at0), 0, 6)); if (!c) { c = { p, az: k.az, el: k.el, h: kh, sx: k.shift[0], sy: k.shift[1] }; continue; }
+      const far = c.p.distanceTo(p), arch = k.cut ? 0 : Math.max(0, Math.log(Math.min(2.2, far * 1.5) / Math.max(c.h, kh))) * 4 * x * (1 - x); c = { p: c.p.clone().lerp(p, x), az: c.az + ((((k.az - c.az) % 360) + 540) % 360 - 180) * x, el: c.el + (k.el - c.el) * x, h: Math.exp(Math.log(c.h) + (Math.log(kh) - Math.log(c.h)) * x + arch), sx: c.sx + (k.shift[0] - c.sx) * x, sy: c.sy + (k.shift[1] - c.sy) * x }; } return c; };
     const place = (t) => {
-      const c = aim(t), az = (c.az + 3.2 * Math.sin(t * 0.42)) * Math.PI / 180, el = (c.el + 1.0 * Math.sin(t * 0.31 + 1)) * Math.PI / 180, h = c.h * (1 + 0.02 * Math.sin(t * 0.5)), dist = h / (2 * Math.tan(cam.fov * Math.PI / 360)), look = c.p.clone().add(V(0, -0.07 * h, 0));
+      const c = aim(t), az = (c.az + 3.2 * Math.sin(t * 0.42)) * Math.PI / 180, el = (c.el + 1.0 * Math.sin(t * 0.31 + 1)) * Math.PI / 180, h = c.h * (1 + 0.02 * Math.sin(t * 0.5)), dist = h / (2 * Math.tan(cam.fov * Math.PI / 360)), look = c.p.clone().add(V(-c.sx * h * Math.cos(az), -(0.07 + c.sy) * h, c.sx * h * Math.sin(az)));
       cam.position.set(look.x + dist * Math.sin(az) * Math.cos(el), Math.max(0.03, look.y + dist * Math.sin(el)), look.z + dist * Math.cos(az) * Math.cos(el)); cam.near = Math.min(0.05, dist * 0.1); cam.updateProjectionMatrix(); cam.lookAt(look); for (const q of hits) { const u = t - q.t; if (u > 0 && u < 0.45) { const f = q.k * 0.018 * Math.exp(-u * 9); cam.rotateX(f * Math.sin(u * 70)); cam.rotateY(f * Math.sin(u * 57 + 1)); cam.rotateZ(f * 0.6 * Math.sin(u * 63 + 2)); } } cam.updateMatrixWorld(true);
-      const b = clamp(h * 0.8, 0.35, 3), K = W.key; K.target.position.copy(c.p); K.position.copy(c.p).add(V(-2.4, 2.9, 1.9).normalize().multiplyScalar(4)); Object.assign(K.shadow.camera, { left: -b, right: b, top: b, bottom: -b, near: 0.5, far: 9 }); K.shadow.camera.updateProjectionMatrix(); K.target.updateMatrixWorld(true);
+      const b = clamp(h * 0.8, 0.35, 3), K = W.key; K.target.position.copy(c.p); K.position.copy(c.p).add(V(-2.4, 2.9, 1.9).applyAxisAngle(V(0, 1, 0), W.follow ? az : 0).normalize().multiplyScalar(4)); Object.assign(K.shadow.camera, { left: -b, right: b, top: b, bottom: -b, near: 0.5, far: 9 }); K.shadow.camera.updateProjectionMatrix(); K.target.updateMatrixWorld(true);
       return { ...c, h, dist };
     };
-    shots.push({ id: `S${String(si + 1).padStart(2, '0')}`, at: at0, note: S.beats.map((b) => b.see).filter(Boolean).join(' / '), transition: si && S.enter ? { type: S.enter, dur: 0.4 } : undefined, draw(lt, d, t, blit) {
-      pose(t); const c = place(t); E.render(sc, cam, { bloom: 0.28, bloomThreshold: 0.9, focus: c.dist, ao: W.ao ?? 0.85, aperture: S.sharp ? 0 : clamp(0.0006 / c.h, 0.0003, 0.0022), maxblur: 0.007, vignette: 0.18, grain: 0.012, warm: 0.02, aoRadius: clamp(c.h * 0.12, 0.02, 0.2), t }); blit(); for (const q of tags) if (t > q.t && t < q.e) { const k = io(Math.min((t - q.t) / 0.25, (q.e - t) / 0.25)); ctx.save(); ctx.globalAlpha = k; ctx.font = '700 40px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(q.text).width + 56; ctx.fillStyle = 'rgba(12,26,38,0.55)'; ctx.beginPath(); ctx.roundRect(540 - w / 2, 236 - 36 - 12 * (1 - k), w, 72, 36); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(q.text, 540, 238 - 12 * (1 - k)); ctx.restore(); } } });
+    shots.push({ scene: sc, id: `S${String(si + 1).padStart(2, '0')}`, at: at0, note: S.beats.map((b) => b.see).filter(Boolean).join(' / '), transition: si && S.enter ? { type: S.enter, dur: 0.4 } : undefined, draw(lt, d, t, blit) {
+      pose(t); const c = place(t); E.render(sc, cam, { bloom: 0.28, bloomThreshold: 0.9, focus: c.dist, ao: W.ao ?? 0.85, aperture: S.sharp ? 0 : clamp(0.0006 / c.h, 0.0003, 0.0022), maxblur: 0.007, vignette: 0.18, grain: 0.012, warm: 0.02, aoRadius: clamp(c.h * 0.12, 0.02, 0.2), t }); blit(); for (const q of tags) if (t > q.t && t < q.e) { const k = io(Math.min((t - q.t) / 0.25, (q.e - t) / 0.25)); ctx.save(); ctx.globalAlpha = k; ctx.font = '700 40px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(q.text).width + 56; ctx.fillStyle = 'rgba(12,26,38,0.55)'; ctx.beginPath(); ctx.roundRect(540 - w / 2, 236 - 36 - 12 * (1 - k), w, 72, 36); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(q.text, 540, 238 - 12 * (1 - k)); ctx.restore(); } for (const q of bigs) if (t >= q.t && t < q.e) drawBig(q, t); } });
     // for film_check: is the thing the camera looks at really in view, big enough and not hidden behind a prop?
     report.push((t) => { if (t < at0 || (si < F.scenes.length - 1 && t >= L(line0(F, si + 1)) - 0.06)) return null; pose(t); const c = place(t), p = c.p.clone().project(cam), hidden = []; const ray = new THREE.Raycaster(cam.position, c.p.clone().sub(cam.position).normalize(), 0.01, c.dist * 0.96);
-      for (const a of Object.values(cast)) if (a.kind === 'thing' && a.obj.visible && !camKeys.some((k) => String(k.look).split('.')[0] === a.n && k.t <= t) && ray.intersectObject(a.obj, true).length) hidden.push(a.n); const k = [...camKeys].reverse().find((q) => q.t <= t) || camKeys[0]; const [who, part] = String(k.look).split('.'), body = cast[who], shut = /^(windpipe|windpipelow|throatback|nosein|mouthin|lungs|organ)/.test(part || '') && body?.P && body.P.U.uOpenR.value < 0.02; return { t, look: k.look, shut: !!shut, x: +p.x.toFixed(2), y: +p.y.toFixed(2), h: +c.h.toFixed(2), hidden, moving: t - k.t < k.dur, d: +c.dist.toFixed(3), cam: cam.position.toArray().map((v) => +v.toFixed(3)) }; });
+      for (const a of Object.values(cast)) if (a.kind === 'thing' && a.obj.visible && !camKeys.some((k) => String(k.look).split('.')[0] === a.n && k.t <= t) && ray.intersectObject(a.obj, true).length) hidden.push(a.n); const k = [...camKeys].reverse().find((q) => q.t <= t) || camKeys[0]; const [who, part] = String(k.look).split('.'), body = cast[who], shut = /^(windpipe|windpipelow|throatback|nosein|mouthin|lungs|organ)/.test(part || '') && body?.P && body.P.U.uOpenR.value < 0.02; return { t, look: k.look, shut: !!shut, x: +p.x.toFixed(2), y: +p.y.toFixed(2), h: +c.h.toFixed(2), hidden, moving: t - k.t < k.dur, touch: Object.values(cast).filter((a) => a.kind === 'person').flatMap((a) => (a.P.contact || []).filter((q) => q.k > 0.97).map((q) => ({ who: a.n, how: q.how, mm: +(q.gap * 1000).toFixed(1), wide: +(q.width * 1000).toFixed(1) }))), d: +c.dist.toFixed(3), cam: cam.position.toArray().map((v) => +v.toFixed(3)) }; });
   });
-  window.__film = { report: (t) => report.map((f) => f(t)).find(Boolean) || null, list: () => ({ verbs: Object.fromEntries(Object.entries(VERBS).map(([k, v]) => [k, Object.keys(v)])), poses: Object.keys(POSES), worlds: WORLD_NAMES, colors: Object.keys(COLORS), sizes: Object.keys(SIZES), from: Object.keys(FROM) }) };
+  allCuts.push(...shots.map((s) => s.at)); allCuts.sort((a, b) => a - b);
+  /** motion blur must not mix two pictures: a sub-frame stays on its own side of a cut */
+  window.__sameShot = (t, u) => { for (const c of allCuts) if (c > Math.min(t, u) && c <= Math.max(t, u)) return t; return u; };
+  window.__film = { casters: (i, t) => { shots[i].draw(0, 0, t, () => {}); const o = []; shots[i].scene.traverseVisible((m) => m.isMesh && m.castShadow && o.push([m.name, m.material.name || m.material.type, m.geometry.attributes.position.count])); return o; }, cuts: () => allCuts.filter((c, i) => c > 0 && c - (allCuts[i - 1] ?? -9) > 0.02), report: (t) => report.map((f) => f(t)).find(Boolean) || null, list: () => ({ verbs: Object.fromEntries(Object.entries(VERBS).map(([k, v]) => [k, Object.keys(v)])), poses: Object.keys(POSES), worlds: WORLD_NAMES, things: [...Object.keys(SHAPES), ...Object.keys(MODELS)], colors: Object.keys(COLORS), sizes: Object.keys(SIZES), from: Object.keys(FROM) }) };
   void Le; return { shots, cues };
 }
 const line0 = (F, si) => F.scenes.slice(0, si).reduce((n, s) => n + s.beats.filter((b) => b.say).length, 0);

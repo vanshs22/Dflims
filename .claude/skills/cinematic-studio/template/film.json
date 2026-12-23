@@ -1,34 +1,304 @@
 {
- "title": "Never hold in a sneeze",
- "remember": "Trap a sneeze and the air can tear a hole in your windpipe.",
- "object": "the windpipe: a ringed tube that swells, turns red and rips",
- "before": "a healthy pale tube with air flowing up it",
- "after": "a torn red tube and a swollen neck, then a healed tube and a free sneeze",
+ "title": "The neck that crackled",
+ "remember": "He held in one sneeze and the trapped air ripped a hole in his windpipe.",
+ "question": "why does a man's neck crackle like bubble wrap?",
  "sources": [
-  "Misirovs et al., BMJ Case Reports 2023;16(12):e255633: spontaneous tracheal perforation following a sneeze",
-  "STV News 14 Dec 2023: 2 mm tear, crackling neck, no surgery, healed on the scan five weeks later",
-  "Gizmodo 13 Dec 2023: swollen and stiff neck, conservative treatment",
+  "Misirovs et al., BMJ Case Reports 2023;16(12):e255633: spontaneous tracheal perforation following a sneeze (discovery.dundee.ac.uk record)",
+  "Live Science, Dec 2023: he was driving with hay fever, pinched his nose and closed his mouth; 2 by 2 mm tear; two days in hospital; healed five weeks later",
+  "Gizmodo 13 Dec 2023: swollen, stiff neck; no surgery",
   "Interesting Engineering 2023, quoting the authors: closing nose and mouth can raise the pressure up to 20 times"
  ],
  "voice": {
   "name": "am_michael",
-  "speed": 1.0,
-  "lead": 0.15,
-  "outro": 0.9
+  "speed": 1.08,
+  "lead": 0.06,
+  "gap": 0.15,
+  "outro": 0.55
  },
  "music": "assets/music/sneaky-adventure.mp3",
  "scenes": [
   {
    "world": {
-    "is": "studio",
-    "color": "#62C6F2"
+    "is": "clinic"
    },
    "cast": {
     "man": {
      "is": "person",
      "model": "sam",
-     "pose": "inhale",
-     "face": "tickle"
+     "pose": "stand",
+     "face": "shock",
+     "swell": {
+      "neckfront": [
+       0.026,
+       0.05
+      ],
+      "necksideL": [
+       0.03,
+       0.05
+      ],
+      "necksideR": [
+       0.034,
+       0.05
+      ]
+     },
+     "look": [
+      -0.6,
+      1.72,
+      1.1
+     ]
+    },
+    "doctor": {
+     "is": "person",
+     "model": "h1",
+     "gloves": "#4FA3E3",
+     "outfit": "#2F9A95",
+     "cap": "#2F9A95",
+     "mask": "#BFE4F2",
+     "at": [
+      -0.36,
+      0.5
+     ],
+     "turn": 150,
+     "pose": "stand",
+     "touch": {
+      "to": "man.neckfront",
+      "how": "press"
+     }
+    }
+   },
+   "beats": [
+    {
+     "say": "When doctors touched this man's neck, it crackled.",
+     "key": "crackled",
+     "see": "a man with a badly swollen neck stares down in fear as a blue-gloved finger presses it; close up, the skin jumps and crackles",
+     "cam": [
+      {
+       "look": "man.mouth",
+       "size": 0.44,
+       "from": [
+        16,
+        -3
+       ],
+       "push": 0.1,
+       "shift": [
+        0,
+        -0.05
+       ]
+      },
+      {
+       "look": "man.neckfront",
+       "size": 0.17,
+       "from": [
+        30,
+        -6
+       ],
+       "on": "neck",
+       "cut": true,
+       "push": 0.08,
+       "shift": [
+        0.09,
+        0
+       ]
+      }
+     ],
+     "do": [
+      {
+       "who": "man.neckfront",
+       "act": "crackle",
+       "on": "neck",
+       "over": 1.2
+      }
+     ],
+     "sfx": [
+      {
+       "play": "crackle",
+       "on": 0.02,
+       "gain": 0.85,
+       "dur": 1.0,
+       "from": "man.neckfront"
+      },
+      {
+       "play": "crackle",
+       "on": "crackled",
+       "gain": 0.7,
+       "dur": 0.6,
+       "from": "man.neckfront"
+      }
+     ],
+     "tag": {
+      "text": "Real case, 2023",
+      "on": "crackled",
+      "for": 1.7
+     }
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "car"
+   },
+   "cast": {
+    "man": {
+     "is": "person",
+     "model": "sam",
+     "pose": "drive",
+     "face": "neutral"
+    },
+    "pollen": {
+     "is": "pollen",
+     "at": "man.nose",
+     "off": [
+      0,
+      0.02,
+      0.34
+     ],
+     "dir": [
+      0,
+      0,
+      -1
+     ],
+     "on": true
+    }
+   },
+   "beats": [
+    {
+     "say": "He'd been driving when he felt a sneeze coming.",
+     "key": "sneeze",
+     "see": "the same man drives in sunshine, yellow pollen in the air; his nose twitches and he breathes in deep",
+     "cam": [
+      {
+       "look": "man.neck",
+       "size": 0.98,
+       "from": [
+        14,
+        5
+       ]
+      },
+      {
+       "look": "man.nose",
+       "size": 0.33,
+       "from": [
+        30,
+        0
+       ],
+       "on": "felt",
+       "cut": true
+      }
+     ],
+     "do": [
+      {
+       "who": "man",
+       "act": "face",
+       "to": "tickle",
+       "on": "felt",
+       "over": 0.35
+      },
+      {
+       "who": "man",
+       "act": "pose",
+       "to": "drive_inhale",
+       "on": "sneeze",
+       "over": 0.8
+      }
+     ],
+     "sfx": [
+      {
+       "play": "inhale",
+       "on": "sneeze",
+       "gain": 0.6
+      }
+     ]
+    },
+    {
+     "say": "So he pinched his nose and clamped his mouth shut.",
+     "key": "pinched",
+     "see": "finger and thumb squash his nose flat; his lips press shut and his cheeks bulge",
+     "cam": [
+      {
+       "look": "man.nose",
+       "size": 0.3,
+       "from": [
+        62,
+        3
+       ],
+       "on": 0,
+       "cut": true
+      },
+      {
+       "look": "man.mouth",
+       "size": 0.4,
+       "from": [
+        24,
+        1
+       ],
+       "on": "clamped",
+       "cut": true
+      }
+     ],
+     "do": [
+      {
+       "who": "man",
+       "act": "touch",
+       "to": "man.nose",
+       "on": 0.05,
+       "over": 0.34,
+       "sfx": "squash",
+       "gain": 0.7
+      },
+      {
+       "who": "man",
+       "act": "pose",
+       "to": "drive",
+       "on": 0,
+       "over": 0.5
+      },
+      {
+       "who": "man",
+       "act": "face",
+       "to": "strain",
+       "on": "nose",
+       "over": 0.2
+      },
+      {
+       "who": "man",
+       "act": "swell",
+       "part": "cheekL",
+       "amount": 0.012,
+       "size": 0.03,
+       "on": "mouth",
+       "over": 0.3,
+       "sfx": false
+      },
+      {
+       "who": "man",
+       "act": "swell",
+       "part": "cheekR",
+       "amount": 0.012,
+       "size": 0.03,
+       "on": "mouth",
+       "over": 0.3,
+       "sfx": "transform-inflate"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "body"
+   },
+   "sharp": true,
+   "cast": {
+    "man": {
+     "is": "person",
+     "model": "sam",
+     "pose": "stand",
+     "face": "strain",
+     "open": {
+      "part": "body",
+      "size": 3
+     },
+     "touch": "man.nose"
     },
     "lungs": {
      "is": "organ",
@@ -48,7 +318,7 @@
      "squeezeAt": "windpipe",
      "flow": 0,
      "side": [
-      0.6,
+      0.55,
       0.05,
       0.8
      ]
@@ -57,6 +327,7 @@
      "is": "air",
      "of": "man",
      "path": [
+      "throat",
       "throatback",
       "nosein",
       "nose"
@@ -64,637 +335,731 @@
      "branches": [
       "mouthin"
      ],
-     "hidden": true
+     "flow": 0,
+     "radius": 0.0075
     },
     "leak": {
-     "is": "puff",
+     "is": "jet",
      "at": "man.windpipe",
+     "off": [
+      0.009,
+      0,
+      0.012
+     ],
      "dir": [
-      0.6,
-      0.2,
+      0.55,
+      0.1,
+      0.8
+     ]
+    },
+    "rice": {
+     "is": "rice",
+     "size": 0.0062,
+     "stick": "man.windpipe",
+     "at": [
+      0.0115,
+      -0.001,
+      0.0125
+     ],
+     "tilt": 8,
+     "color": "#FFF6DF",
+     "hidden": true
+    },
+    "block": {
+     "is": "skinblock",
+     "at": [
+      3,
+      1.2,
+      0
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "But the sneeze still fired.",
+     "key": "fired",
+     "see": "inside his chest the lungs squeeze and a blast of white air shoots up the ringed windpipe",
+     "cam": {
+      "look": "man.windpipelow",
+      "size": 0.6,
+      "from": [
+       28,
+       2
+      ],
+      "push": 0.05
+     },
+     "do": [
+      {
+       "who": "lungs",
+       "act": "grow",
+       "to": 0.84,
+       "on": "sneeze",
+       "over": 0.22
+      },
+      {
+       "who": "pipe",
+       "act": "flow",
+       "speed": 7,
+       "on": 0.12,
+       "over": 0.15
+      },
+      {
+       "who": "air",
+       "act": "flow",
+       "speed": 7,
+       "on": "still",
+       "over": 0.15
+      }
+     ],
+     "sfx": [
+      {
+       "play": "whoosh-fast-hard",
+       "on": "sneeze",
+       "gain": 0.6
+      }
+     ]
+    },
+    {
+     "say": "With no way out, the pressure can climb to twenty times normal.",
+     "key": "twenty",
+     "gap": 0.42,
+     "see": "the air slams into the pinched nose and turns back; the windpipe strains and glows red under a huge 20x",
+     "cam": [
+      {
+       "look": "man.nosein",
+       "size": 0.27,
+       "from": [
+        66,
+        2
+       ],
+       "on": 0,
+       "cut": true
+      },
+      {
+       "look": "man.windpipe",
+       "size": 0.15,
+       "from": [
+        36,
+        2
+       ],
+       "on": "pressure",
+       "cut": true,
+       "push": 0.05
+      }
+     ],
+     "do": [
+      {
+       "who": "air",
+       "act": "colour",
+       "to": "danger",
+       "on": "no",
+       "over": 0.1
+      },
+      {
+       "who": "air",
+       "act": "flow",
+       "speed": -5,
+       "on": "no",
+       "over": 0.2
+      },
+      {
+       "who": "pipe",
+       "act": "flow",
+       "speed": -6,
+       "on": "way",
+       "over": 0.15
+      },
+      {
+       "who": "pipe",
+       "act": "bulge",
+       "amount": 0.45,
+       "on": "pressure",
+       "over": 1.9,
+       "sfx": false
+      }
+     ],
+     "hit": {
+      "on": "no",
+      "play": "thump",
+      "gain": 0.75,
+      "amount": 0.7
+     },
+     "big": {
+      "text": "20×",
+      "on": "twenty",
+      "for": 1.25
+     },
+     "sfx": [
+      {
+       "play": "creak",
+       "on": "pressure",
+       "gain": 0.4,
+       "dur": 2.0
+      },
+      {
+       "play": "riser-2s-strong",
+       "on": "pressure",
+       "gain": 0.4,
+       "dur": 2.2
+      }
+     ],
+     "quiet": {
+      "on": "normal",
+      "delay": 0.42,
+      "for": 0.62
+     }
+    },
+    {
+     "say": "And his windpipe ripped open.",
+     "key": "ripped",
+     "see": "the tube bursts: ragged flaps fly outward and white air jets from the hole",
+     "cam": {
+      "look": "man.windpipe",
+      "size": 0.058,
+      "from": [
+       36,
+       2
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.06
+     },
+     "do": [
+      {
+       "who": "pipe",
+       "act": "tear",
+       "size": 0.0019,
+       "on": "ripped",
+       "over": 0.09,
+       "sfx": false
+      },
+      {
+       "who": "leak",
+       "act": "burst",
+       "amount": 1,
+       "on": "ripped",
+       "over": 0.7
+      },
+      {
+       "who": "leak",
+       "act": "stream",
+       "amount": 0.6,
+       "on": "ripped",
+       "delay": 0.3
+      },
+      {
+       "who": "pipe",
+       "act": "bulge",
+       "amount": 0.12,
+       "on": "ripped",
+       "over": 0.3,
+       "sfx": false
+      },
+      {
+       "who": "air",
+       "act": "stop",
+       "on": 0,
+       "over": 0.05
+      },
+      {
+       "who": "pipe",
+       "act": "stop",
+       "on": "ripped",
+       "over": 0.05,
+       "sfx": false
+      }
+     ],
+     "hit": {
+      "on": "ripped",
+      "play": "blast",
+      "gain": 1,
+      "amount": 2.2
+     },
+     "music": {
+      "level": 0.55,
+      "on": "open"
+     }
+    },
+    {
+     "say": "The hole was only two millimeters wide, smaller than a grain of rice.",
+     "key": "rice",
+     "big": {
+      "text": "2 mm",
+      "on": "two",
+      "for": 1.5,
+      "size": 190
+     },
+     "see": "a grain of rice next to the torn hole: the hole is smaller",
+     "cam": [
+      {
+       "look": "man.windpipe",
+       "size": 0.031,
+       "from": [
+        36,
+        2
+       ],
+       "on": 0,
+       "cut": true,
+       "set": [
+        {
+         "who": "pipe",
+         "act": "tear",
+         "size": 0.0014
+        },
+        {
+         "who": "pipe",
+         "act": "stop"
+        },
+        {
+         "who": "leak",
+         "act": "clear"
+        }
+       ]
+      }
+     ],
+     "do": [
+      {
+       "who": "rice",
+       "act": "show",
+       "on": "smaller",
+       "sfx": "pop-small-in",
+       "over": 0.2
+      }
+     ]
+    },
+    {
+     "say": "But air slipped through it and spread under his skin, like bubble wrap.",
+     "key": "bubble",
+     "see": "skin cut open like a cake: air bubbles squeeze in under the skin and lift it up",
+     "cam": [
+      {
+       "look": "man.windpipe",
+       "size": 0.05,
+       "from": [
+        58,
+        0
+       ],
+       "on": 0,
+       "cut": true,
+       "set": [
+        {
+         "who": "rice",
+         "act": "hide"
+        }
+       ]
+      },
+      {
+       "look": "block",
+       "size": 0.17,
+       "from": [
+        26,
+        14
+       ],
+       "on": "spread",
+       "cut": true
+      }
+     ],
+     "do": [
+      {
+       "who": "leak",
+       "act": "stream",
+       "amount": 0.9,
+       "on": 0
+      },
+      {
+       "who": "block",
+       "act": "fill",
+       "amount": 1,
+       "on": "spread",
+       "over": 2.1,
+       "sfx": "bubbles",
+       "gain": 0.45
+      }
+     ],
+     "sfx": [
+      {
+       "play": "hiss",
+       "on": "air",
+       "gain": 0.35,
+       "dur": 1.1
+      },
+      {
+       "play": "crackle",
+       "on": "bubble",
+       "gain": 0.35,
+       "dur": 0.7
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "clinic"
+   },
+   "cast": {
+    "man": {
+     "is": "person",
+     "model": "sam",
+     "pose": "stand",
+     "face": "shock",
+     "swell": {
+      "neckfront": [
+       0.026,
+       0.05
+      ],
+      "necksideL": [
+       0.03,
+       0.05
+      ],
+      "necksideR": [
+       0.034,
+       0.05
+      ]
+     },
+     "look": [
+      -0.6,
+      1.72,
+      1.1
+     ]
+    },
+    "doctor": {
+     "is": "person",
+     "model": "h1",
+     "gloves": "#4FA3E3",
+     "outfit": "#2F9A95",
+     "cap": "#2F9A95",
+     "mask": "#BFE4F2",
+     "at": [
+      -0.36,
+      0.5
+     ],
+     "turn": 150,
+     "pose": "stand",
+     "touch": {
+      "to": "man.neckfront",
+      "how": "press"
+     }
+    }
+   },
+   "beats": [
+    {
+     "say": "That was the crackle.",
+     "key": "crackle",
+     "see": "back to the first picture: the finger presses the swollen neck and it crackles again",
+     "cam": {
+      "look": "man.neckfront",
+      "size": 0.2,
+      "from": [
+       30,
+       -6
+      ],
+      "push": 0.08,
+      "shift": [
+       0.09,
+       0
+      ]
+     },
+     "sfx": [
+      {
+       "play": "crackle",
+       "on": 0.02,
+       "gain": 0.85,
+       "dur": 1.1,
+       "from": "man.neckfront"
+      }
+     ],
+     "do": [
+      {
+       "who": "man",
+       "act": "swell",
+       "part": "neckfront",
+       "amount": 0.034,
+       "size": 0.055,
+       "on": 0,
+       "over": 0.8,
+       "sfx": false
+      },
+      {
+       "who": "man.neckfront",
+       "act": "crackle",
+       "on": 0,
+       "over": 1.3
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "clinic"
+   },
+   "cast": {
+    "surgeon": {
+     "is": "person",
+     "model": "h1",
+     "gloves": "#4FA3E3",
+     "outfit": "#2F9A95",
+     "cap": "#2F9A95",
+     "mask": "#BFE4F2",
+     "pose": "hold_up",
+     "face": "neutral"
+    },
+    "knife": {
+     "is": "scalpel",
+     "stick": "surgeon.handR",
+     "at": [
+      0.01,
+      0.03,
+      0.04
+     ],
+     "tilt": 200,
+     "size": 1.25
+    }
+   },
+   "beats": [
+    {
+     "say": "Doctors didn't even operate.",
+     "key": "operate",
+     "see": "a surgeon lifts a scalpel, then lowers it and shrugs",
+     "cam": {
+      "look": "surgeon.neck",
+      "size": 1.3,
+      "from": [
+       8,
+       2
+      ],
+      "shift": [
+       0,
+       0.05
+      ]
+     },
+     "do": [
+      {
+       "who": "surgeon",
+       "act": "pose",
+       "to": "shrug",
+       "on": "even",
+       "over": 0.55
+      },
+      {
+       "who": "surgeon",
+       "act": "face",
+       "to": "happy",
+       "on": "operate",
+       "over": 0.3
+      },
+      {
+       "who": "knife",
+       "act": "hide",
+       "on": "even",
+       "over": 0.2
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "body",
+    "color": "#1F6E96",
+    "edge": "#081428"
+   },
+   "sharp": true,
+   "cast": {
+    "man": {
+     "is": "person",
+     "model": "sam",
+     "pose": "stand",
+     "face": "neutral",
+     "open": {
+      "part": "body",
+      "size": 3
+     }
+    },
+    "pipe": {
+     "is": "windpipe",
+     "of": "man",
+     "path": [
+      "lungs",
+      "windpipelow",
+      "windpipe",
+      "throat",
+      "throatback"
+     ],
+     "squeezeAt": "windpipe",
+     "flow": 0,
+     "side": [
+      0.55,
+      0.05,
       0.8
      ],
-     "size": 0.0035,
-     "speed": 0.3
-    },
-    "bubbles": {
-     "is": "bubbles",
-     "at": "man.neckfront",
-     "dir": [
-      0.6,
-      0.3,
-      0.7
+     "torn": 0.0019,
+     "jet": 0
+    }
+   },
+   "beats": [
+    {
+     "say": "Five weeks later, the hole had sealed itself.",
+     "key": "sealed",
+     "see": "a scan: weeks count from one to five while the torn hole knits shut",
+     "cam": {
+      "look": "man.windpipe",
+      "size": 0.062,
+      "from": [
+       36,
+       2
+      ],
+      "push": 0.03
+     },
+     "do": [
+      {
+       "who": "pipe",
+       "act": "heal",
+       "on": "later",
+       "over": 1.7,
+       "sfx": "shimmer-medium-soft",
+       "gain": 0.45
+      }
      ],
-     "size": 0.005,
-     "life": 0.9
+     "big": {
+      "count": [
+       1,
+       5
+      ],
+      "label": "WEEK",
+      "on": 0,
+      "over": 1.7,
+      "for": 3.2
+     },
+     "sfx": [
+      {
+       "play": "notification-success-chime",
+       "on": "itself",
+       "gain": 0.35
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "car"
+   },
+   "cast": {
+    "man": {
+     "is": "person",
+     "model": "sam",
+     "pose": "drive_inhale",
+     "face": "tickle"
     },
     "blast": {
      "is": "droplets",
      "at": "man.mouth",
      "dir": [
       0,
-      -0.25,
+      -0.12,
       1
-     ]
-    },
-    "pencil": {
-     "is": "pencil",
-     "size": 0.09,
-     "stick": "man.windpipe",
-     "at": [
-      0.02,
-      0.004,
-      0.022
      ],
-     "tilt": -60,
+     "size": 0.005
+    },
+    "fog": {
+     "is": "fog",
+     "size": 0.6,
+     "at": [
+      0.2,
+      1.27,
+      0.74
+     ],
      "hidden": true
-    },
-    "mist": {
-     "is": "puff",
-     "at": "man.mouth",
-     "dir": [
-      0,
-      -0.2,
-      1
-     ],
-     "size": 0.03,
-     "speed": 1.6,
-     "spread": 0.22
-    },
-    "doctor": {
-     "is": "person",
-     "model": "h1",
-     "pose": "stand",
-     "at": [
-      -1.6,
-      0.5
-     ],
-     "turn": 110
     }
    },
    "beats": [
     {
-     "say": "This man held in a sneeze, and then his neck began to swell.",
-     "see": "a man about to sneeze pinches his nose shut, his body jolts, then his neck balloons out and his eyes go wide",
+     "say": "All from one sneeze he wouldn't let out.",
+     "key": "sneeze",
+     "see": "in the car again he lets this sneeze go: it bursts out and fogs the windscreen, then his hand goes to his neck",
      "cam": [
       {
-       "look": "man.mouth",
-       "size": 0.84,
+       "look": "man.head",
+       "size": 0.6,
        "from": [
-        30,
+        20,
         3
        ]
-      },
-      {
-       "look": "man.mouth",
-       "size": 0.65,
-       "from": [
-        36,
-        2
-       ],
-       "on": "then"
       }
      ],
      "do": [
       {
        "who": "man",
-       "act": "touch",
-       "to": "man.nose",
-       "on": 0.1,
-       "over": 0.35
-      },
-      {
-       "who": "man",
        "act": "pose",
-       "to": "brace",
-       "on": "held",
-       "over": 0.5
-      },
-      {
-       "who": "man",
-       "act": "face",
-       "to": "strain",
-       "on": "held",
-       "over": 0.25
-      },
-      {
-       "who": "man",
-       "act": "swell",
-       "part": "cheekL",
-       "amount": 0.013,
-       "size": 0.03,
+       "to": "drive_sneeze",
        "on": "sneeze",
-       "sfx": false,
-       "over": 0.15
-      },
-      {
-       "who": "man",
-       "act": "swell",
-       "part": "cheekR",
-       "amount": 0.013,
-       "size": 0.03,
-       "on": "sneeze",
-       "sfx": false,
-       "over": 0.15
-      },
-      {
-       "who": "man",
-       "act": "swell",
-       "part": "neckfront",
-       "amount": 0.03,
-       "size": 0.05,
-       "on": "then",
-       "over": 1.6,
-       "sfx": "transform-inflate"
-      },
-      {
-       "who": "man",
-       "act": "swell",
-       "part": "necksideL",
-       "amount": 0.024,
-       "size": 0.05,
-       "on": "then",
-       "over": 1.6,
-       "sfx": false
-      },
-      {
-       "who": "man",
-       "act": "face",
-       "to": "shock",
-       "on": "neck"
-      }
-     ],
-     "hit": {
-      "on": "sneeze",
-      "play": "impact-heavy-soft"
-     },
-     "tag": {
-      "text": "Real case: BMJ Case Reports, 2023",
-      "on": "held",
-      "for": 2.8
-     }
-    },
-    {
-     "say": "He pinched his nose and shut his mouth, so the sneeze had no way out.",
-     "see": "cut to his see-through head and chest: white arrows of air race up from his lungs, hit his pinched nose, turn red and stop",
-     "cam": {
-      "look": "man.throat",
-      "size": 0.56,
-      "from": [
-       42,
-       2
-      ],
-      "cut": true
-     },
-     "do": [
-      {
-       "who": "man.bust",
-       "act": "open",
-       "on": 0,
-       "bones": false,
-       "over": 0.5
-      },
-      {
-       "who": "air",
-       "act": "show",
-       "on": 0.3
-      },
-      {
-       "who": "pipe",
-       "act": "flow",
-       "speed": 3.5,
-       "on": 0.3
-      },
-      {
-       "who": "air",
-       "act": "flow",
-       "speed": 3.5,
-       "on": 0.3
-      },
-      {
-       "who": "lungs",
-       "act": "grow",
-       "to": 0.86,
-       "on": "pinched",
-       "over": 0.3
-      },
-      {
-       "who": "air",
-       "act": "colour",
-       "to": "danger",
-       "on": "sneeze"
-      },
-      {
-       "who": "air",
-       "act": "grow",
-       "to": 1.6,
-       "on": "sneeze"
-      },
-      {
-       "who": "man",
-       "act": "face",
-       "to": "strain",
-       "on": 0
-      }
-     ],
-     "sfx": [
-      {
-       "play": "riser-2s-strong",
-       "on": "way",
-       "gain": 0.45
-      }
-     ]
-    },
-    {
-     "say": "The trapped air blew his windpipe up like a balloon,",
-     "see": "close on the windpipe, a pale ringed tube: the arrows turn around and rush down, and it swells like a balloon and glows red",
-     "cam": {
-      "look": "man.windpipe",
-      "size": 0.2,
-      "from": [
-       38,
-       3
-      ]
-     },
-     "do": [
-      {
-       "who": "pipe",
-       "act": "bulge",
-       "amount": 1,
-       "on": "blew",
-       "over": 1.8
-      },
-      {
-       "who": "pipe",
-       "act": "flow",
-       "speed": -4,
-       "on": "trapped",
-       "sfx": false
-      },
-      {
-       "who": "air",
-       "act": "flow",
-       "speed": -4,
-       "on": 0,
-       "sfx": false
-      }
-     ],
-     "tag": {
-      "text": "up to 20x normal pressure",
-      "on": "trapped",
-      "for": 2.6
-     }
-    },
-    {
-     "say": "until it tore open.",
-     "see": "silence, then a hole tears open in the tube and white air jets out",
-     "cam": {
-      "look": "man.windpipe",
-      "size": 0.13,
-      "from": [
-       38,
-       3
-      ],
-      "over": 0.8
-     },
-     "do": [
-      {
-       "who": "pipe",
-       "act": "tear",
-       "size": 0.0042,
-       "on": "tore"
-      },
-      {
-       "who": "leak",
-       "act": "burst",
-       "on": "tore",
-       "over": 0.5
-      },
-      {
-       "who": "leak",
-       "act": "stream",
-       "amount": 0.45,
-       "on": "open"
-      },
-      {
-       "who": "pipe",
-       "act": "bulge",
-       "amount": 0.25,
-       "on": "open",
-       "over": 0.6,
-       "sfx": false
-      },
-      {
-       "who": "pipe",
-       "act": "stop",
-       "on": "tore",
-       "sfx": false
-      },
-      {
-       "who": "air",
-       "act": "stop",
-       "on": "tore",
-       "sfx": false
-      }
-     ],
-     "hit": {
-      "on": "tore"
-     },
-     "quiet": {
-      "on": 0,
-      "for": 0.45
-     }
-    },
-    {
-     "say": "Doctors pressed his neck and it crackled, because air had leaked under his skin.",
-     "see": "back outside: a doctor's blue-gloved finger presses the swollen neck, he winces, and tiny bubbles pop at the skin",
-     "cam": [
-      {
-       "look": "man.throat",
-       "size": 0.5,
-       "from": [
-        30,
-        2
-       ],
-       "cut": true,
-       "on": 0
-      }
-     ],
-     "do": [
-      {
-       "who": "man.bust",
-       "act": "close",
-       "on": 0,
-       "over": 0.02
-      },
-      {
-       "who": "leak",
-       "act": "stop",
-       "on": 0
-      },
-      {
-       "who": "man",
-       "act": "letgo",
-       "on": 0,
-       "over": 0.05
-      },
-      {
-       "who": "man",
-       "act": "swell",
-       "part": "cheekL",
-       "amount": 0,
-       "size": 0.03,
-       "on": 0,
-       "sfx": false
-      },
-      {
-       "who": "man",
-       "act": "swell",
-       "part": "cheekR",
-       "amount": 0,
-       "size": 0.03,
-       "on": 0,
-       "sfx": false
-      },
-      {
-       "who": "man",
-       "act": "pose",
-       "to": "stand",
-       "on": 0,
-       "sfx": false,
-       "over": 0.05
-      },
-      {
-       "who": "man",
-       "act": "face",
-       "to": "pain",
-       "on": "pressed"
-      },
-      {
-       "who": "doctor.armR",
-       "act": "colour",
-       "to": "#4FA3E3",
-       "amount": 1,
-       "on": 0,
-       "over": 0.1
-      },
-      {
-       "who": "doctor",
-       "act": "move",
-       "to": [
-        -0.36,
-        0.5
-       ],
-       "on": 0,
-       "over": 0.5
-      },
-      {
-       "who": "doctor",
-       "act": "touch",
-       "to": "man.neckfront",
-       "on": 0.25,
-       "over": 0.6,
-       "sfx": false,
-       "how": "press"
-      },
-      {
-       "who": "bubbles",
-       "act": "burst",
-       "on": "crackled",
-       "over": 0.9
-      },
-      {
-       "who": "bubbles",
-       "act": "burst",
-       "on": "leaked",
-       "over": 1
-      }
-     ],
-     "sfx": [
-      {
-       "play": "digital-static",
-       "on": "crackled",
-       "gain": 0.45
-      }
-     ]
-    },
-    {
-     "say": "Five weeks later, a scan showed the tiny hole had closed by itself.",
-     "see": "a pencil tip shows how tiny the hole is, then the hole shrinks shut, his neck goes back to normal and he smiles",
-     "cam": [
-      {
-       "look": "man.windpipe",
-       "size": 0.085,
-       "from": [
-        38,
-        3
-       ],
-       "over": 1,
-       "cut": true,
-       "on": 0
-      },
-      {
-       "look": "man.mouth",
-       "size": 0.62,
-       "from": [
-        22,
-        3
-       ],
-       "on": "itself",
-       "cut": true
-      }
-     ],
-     "do": [
-      {
-       "who": "man.bust",
-       "act": "open",
-       "on": 0,
-       "bones": false,
-       "over": 0.05
-      },
-      {
-       "who": "pencil",
-       "act": "show",
-       "on": "weeks"
-      },
-      {
-       "who": "doctor",
-       "act": "move",
-       "to": [
-        -1.6,
-        0.5
-       ],
-       "on": 0,
-       "over": 0.02,
-       "sfx": false
-      },
-      {
-       "who": "doctor",
-       "act": "letgo",
-       "on": 0,
-       "sfx": false
-      },
-      {
-       "who": "pencil",
-       "act": "hide",
-       "on": "tiny"
-      },
-      {
-       "who": "pipe",
-       "act": "heal",
-       "on": "hole",
-       "over": 0.9
-      },
-      {
-       "who": "man.bust",
-       "act": "close",
-       "on": "itself",
-       "over": 0.02
-      },
-      {
-       "who": "man",
-       "act": "swell",
-       "part": "neckfront",
-       "amount": 0,
-       "on": "itself",
-       "sfx": "transform-deflate"
-      },
-      {
-       "who": "man",
-       "act": "swell",
-       "part": "necksideL",
-       "amount": 0,
-       "on": "itself",
-       "sfx": false
-      },
-      {
-       "who": "man",
-       "act": "face",
-       "to": "happy",
-       "on": "itself"
-      }
-     ],
-     "tag": {
-      "text": "2 mm hole",
-      "on": "weeks",
-      "for": 2
-     }
-    },
-    {
-     "say": "All to stop one sneeze.",
-     "see": "his nose tickles again, he leans back and this time sneezes freely in a huge cloud of droplets",
-     "cam": [
-      {
-       "look": "man.mouth",
-       "size": 1.15,
-       "from": [
-        64,
-        2
-       ],
-       "cut": true
-      }
-     ],
-     "do": [
-      {
-       "who": "man",
-       "act": "face",
-       "to": "tickle",
-       "on": 0
-      },
-      {
-       "who": "man",
-       "act": "pose",
-       "to": "inhale",
-       "on": 0,
-       "over": 0.9
-      },
-      {
-       "who": "man",
-       "act": "pose",
-       "to": "sneeze",
-       "on": "one",
        "over": 0.2
       },
       {
        "who": "man",
        "act": "face",
        "to": "sneeze",
-       "on": "one",
-       "over": 0.14
+       "on": "sneeze",
+       "over": 0.12
       },
       {
        "who": "blast",
        "act": "burst",
-       "on": "one",
-       "over": 0.45
+       "on": "sneeze",
+       "over": 0.3
       },
       {
-       "who": "mist",
-       "act": "burst",
-       "on": "one",
-       "over": 0.4,
+       "who": "fog",
+       "act": "show",
+       "on": "sneeze",
+       "delay": 0.14,
+       "over": 0.25,
        "sfx": false
       },
       {
        "who": "man",
        "act": "pose",
-       "to": "inhale",
-       "on": "sneeze",
-       "over": 1.1,
+       "to": "drive",
+       "on": "let",
+       "over": 0.5,
        "sfx": false
       },
       {
        "who": "man",
        "act": "face",
-       "to": "tickle",
-       "on": "sneeze",
-       "over": 0.9
+       "to": "alert",
+       "on": "let",
+       "over": 0.3
+      },
+      {
+       "who": "fog",
+       "act": "hide",
+       "on": "let",
+       "over": 0.7
+      },
+      {
+       "who": "man",
+       "act": "touch",
+       "to": "man.neckfront",
+       "on": "let",
+       "over": 0.55
       }
      ],
      "hit": {
-      "on": "one",
-      "play": "zip-out-hard"
-     }
+      "on": "sneeze",
+      "play": "thump",
+      "gain": 0.6,
+      "amount": 0.8
+     },
+     "sfx": [
+      {
+       "play": "whoosh-fast-hard",
+       "on": "sneeze",
+       "gain": 0.75
+      }
+     ]
     }
    ]
   }

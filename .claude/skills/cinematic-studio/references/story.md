@@ -1,45 +1,62 @@
 # Story
 
-People decide in one second and leave at the first dull moment. Write for a stranger with their thumb on the screen.
+People decide in one second and leave at the first dull moment. Write for a stranger with their thumb on the screen. Everything here is craft advice. Numbers are starting points: break one when the story is better for it, and say why.
 
-## Choose the topic angle
-Take the version that happened to a person, or happens to the viewer. "This man held in a sneeze" beats "why sneezing matters". Before writing, answer: what does the viewer wrongly believe, what is the strangest true detail, what is the one picture nobody has seen? No strange true detail: change the angle.
-
-## The hook (0-3 s)
-Write five hooks of at least three shapes. Spoken line 16 words at most, and a picture that is already moving.
-| Shape | Pattern |
+## 1. Is the topic worth a film?
+Give 0, 1 or 2 for each. Under 8 of 10, look for a better topic or a better angle.
+| Question | 2 points when |
 |---|---|
-| Effect without cause | something odd happens to someone; the reason is the film |
-| You, right now | "If you cross your legs for too long..." |
-| Wrong belief | the thing everyone does, going wrong |
-| Impossible size | one number the picture can show |
-| Danger in the ordinary | a daily habit with a real consequence |
+| Strange in one sentence? | a friend would say "wait, what?" |
+| True, with a primary source? | a paper, a report, the people who were there |
+| A hidden mechanism? | something nobody can see with their own eyes |
+| Shocking first frame without words? | the picture alone stops the thumb |
+| Could it happen to the viewer? | they have done the same thing this week |
 
-- **Show the effect, hide the cause.** "He held in a sneeze, and it blew a hole in his windpipe" answers itself. "...and then his neck began to swell" makes people wait for why.
-- Second 0: a body, a face or an object in action, with a sound. Never a standing person, a title or a greeting.
-- The first line must be true and sourced. No invented motive, time or number.
+Vary the shape between films (a case, a wrong belief, a "what if", a journey through something). A channel where every film has the same skeleton looks machine-made to people and to YouTube.
 
-## The body: a new reason to stay every 3-5 s
-| When | Job |
-|---|---|
-| 0-4 s | the odd effect |
-| 4-9 s | go inside: the cause starts, one thing to follow |
-| 9-15 s | it gets worse, with one number at most |
-| about half-way | the break: silence, then the biggest picture and the biggest sound |
-| after it | the detail people repeat to friends (it *crackled*) |
-| then | how small, how big or how long, next to a thing they know |
-| end | back to the first situation, changed; the last picture leads into the first |
+## 2. One question
+Write three lines before any script:
+- the question the first picture opens ("why does his neck crackle?")
+- the answer, in one sentence
+- the moment the answer lands, as late as it can be without feeling like a trick
 
+Open that question in the first two seconds, let every line move towards the answer, answer it once, and stop soon after. A line that neither opens, raises nor answers it goes.
+
+## 3. The strangest fact first
+Order by surprise, not by time. Start with the oddest moment of the real story, then "he'd been driving when..." to go back.
+A hook has three layers that work together, not three copies of the same thing:
+- **picture**: the odd thing already happening on frame 1, never someone standing, a title or a greeting
+- **words**: the odd fact, 16 words at most, without its cause
+- **sound or text**: the noise that thing makes, or two or three words on screen
+
+Write three hooks and read them aloud: effect without cause ("his neck crackled"), the whole claim ("one sneeze ripped a hole in his throat"), a warning ("never pinch your nose when you sneeze. This man did."). Keep the other two: they are the A/B test after posting.
+
+## 4. The turn
+- Join lines with "so", "but", "until". Where only "and then" fits, a line is missing or useless.
+- Before the biggest moment, take things away: music out, a held breath of silence. Then the biggest picture and the biggest sound together.
+- After it, give people the detail they will repeat to a friend, and something to measure it by (a grain of rice).
+- Bring the first picture back once its meaning has changed. It is the cheapest strong payoff there is.
+- End on a picture that runs into the first one. No advice, no moral.
+
+## 5. Words
 - One sentence, one picture, one verb you can film: rips, slams, swells, leaks.
-- Say the plain noun again ("the hole"), not "it" or "the tube", after every change of picture.
-- Join lines with "so", "but", "until". If "and then" fits, a line is missing or useless.
-- A number needs something to compare it with on screen.
-- Name the source on screen once (`tag`), when the claim is hardest to believe.
-- No advice, no moral, no "remember to". End on the picture.
-- 65-90 words. `film.py voice` slows the voice by itself when it passes 3 words a second.
+- Say the plain noun again ("the hole") after a change of picture.
+- Short sentences next to longer ones. Read it aloud: where you run out of breath, split.
+- Around 3 to 3.7 words a second feels lively and stays clear. Slower for awe or sadness.
+- True and sourced. No invented motive, time, number or feeling for a real person. Say "can climb to", not "climbed to", when that is what the source says.
 
-## Test it before drawing it
-`film.py scroll <name>`: references/viewers.md. Rewrite the line a viewer left on, then test again with a fresh reader.
+## 6. Pace follows the story
+A study of 180 films found that editing pace follows the story's structure (Cutting, 2016, Cognitive Research, doi 10.1186/s41235-016-0029-0). So there is no right number of cuts here. Ask of each shot:
+- What does this one show that the last did not? Nothing: join them.
+- Is the viewer done with it before it ends? Cut, or let something new happen in it.
+- Does something need to sink in, be read or be compared? Hold.
+- Same place, new cut: change the angle or the size clearly, or it looks like a mistake.
+- Cut on the action or just before the word that names the thing.
+
+`film.py watch` prints the length of every shot as information. Read it beside the script. Short runs should sit where things happen and long ones where they weigh.
+
+## 7. Test it before drawing it
+`film.py scroll <name>` (references/viewers.md) gives reasons, not a score. Fix the line people left on, then ask someone fresh.
 
 # The older hand-written route
 

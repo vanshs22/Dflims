@@ -1,15 +1,14 @@
-# Scroll test: ten strangers
+# Viewers
 
-A rehearsal, not a forecast. Simulated viewers find weak moments; they do not predict views. Say so when you report it. The method is adapted from Scouty's MIT-licensed `scroll-test` skill (github.com/tryscouty/scouty-skills).
+Simulated viewers find weak moments. They cannot tell you how many real people will stay, and two runs on the same script differ by chance. So nothing here passes or fails a film. Use the reasons. The method is adapted from Scouty's MIT-licensed `scroll-test` skill (github.com/tryscouty/scouty-skills).
 
+## Reasons people leave (script)
 1. `film.py scroll <name>` writes `review/scroll.txt`: what is said and seen, second by second.
-2. Give that file, and nothing else, to three fresh readers (new subagents or chats), numbered 1, 2 and 3. Do not say what you hope for. Each writes `review/scroll-N.json`. One reader alone swings by 2 or 3 viewers on nearly the same script.
-3. Run `film.py scroll <name>` again. It adds the three together, and passes when:
-   - at most 1 of 10 left by second 3 and at most 3 by second 10;
-   - no single reason was given by 3 or more in 10;
-   - at least 8 in 10 watched it longer than a dull control short (people who finish both are left out), and at least 2 in 10 more stayed to the end.
+2. Give that file, and nothing else, to three fresh readers (new subagents or chats). Do not say what you hope for. Each writes `review/scroll-N.json`.
+3. `film.py scroll <name>` again lists the reasons, most common first. A reason from two readers about the same moment is worth a fix. One voice is worth a thought.
 
-The sheet also holds a dull control short in random order. Without it the numbers mean nothing: one reader gave three very different scripts the same "2 of 10 stayed".
+## Mute test (pictures)
+`film.py mute <name>` makes `review/mute.jpg`, without captions. Ask a fresh reader only: what happens here, in order? what is unclear? what looks broken? Say nothing about the topic. Where their story differs from yours, change the picture.
 
 | They say | Change |
 |---|---|
@@ -20,4 +19,6 @@ The sheet also holds a dull control short in random order. Without it the number
 | seen-it | a stranger true detail, earlier |
 | ugly | less gore: a clean glass body, not wounds |
 
-After it is posted, put the real drop-off points next to these and trust the real ones.
+## What really decides
+- Five real people who do not know the topic, on a phone, with sound. Ask what they remember an hour later.
+- After posting: YouTube Studio, viewed against swiped away, and the drop-off curve. Put the seconds where people left next to the shot list and trust those over anything above.

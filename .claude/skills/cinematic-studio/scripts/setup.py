@@ -74,7 +74,6 @@ def film_patch(main_js):
     patch(main_js, "\n  drawCaption(t);", "\n  if (!location.search.includes('nocaps')) drawCaption(t);")
     patch(main_js, "OP.frame = (t, q = 0.92) => { draw(t);", "OP.frame = (t, q = 0.92) => { OP.draw(t);")
     patch(main_js, "Math.min(clamp(t / 0.25), clamp((T.dur - t) / 0.4))", "1")
-    patch(main_js.parent / 'core/captions.js', "lineEnd + 0.35 : next.s) : T.dur", "lineEnd + 0.35 : next.s) : lineEnd + 0.4")
 
 def apply_overlay(engine):
     core = engine / 'src/core'

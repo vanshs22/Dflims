@@ -6,6 +6,8 @@ export const SPRAYS = {   // life s, speed m/s, spread 0..1, gravity, drag, size
   bubbles: { color: '#BDF3FF', n: 160, life: 1.6, speed: 0.055, spread: 0.9, gravity: -0.01, drag: 1.2, size: 0.007, grow: 0.8, soft: 0, alpha: 0.8 },
   sparks: { color: '#FFD75A', n: 260, life: 0.5, speed: 0.9, spread: 0.7, gravity: 1.5, drag: 1.5, size: 0.005, grow: -0.5, soft: 1, alpha: 1 },
   dust: { color: '#CDBFA6', n: 420, life: 1.8, speed: 0.4, spread: 0.6, gravity: -0.03, drag: 1.8, size: 0.05, grow: 2, soft: 1, alpha: 0.22 },
+  pollen: { color: '#FFE36B', n: 150, life: 5, speed: 0.22, spread: 1.6, gravity: 0.004, drag: 0.5, size: 0.007, grow: 0, soft: 1, alpha: 0.95 },
+  jet: { color: '#FFFFFF', n: 1400, life: 0.3, speed: 0.5, spread: 0.2, gravity: 0, drag: 5, size: 0.0008, grow: 0.9, soft: 1, alpha: 0.42 },   // air under pressure
   blood: { color: '#B3101C', n: 380, life: 0.9, speed: 0.6, spread: 0.35, gravity: 1.6, drag: 1, size: 0.006, grow: 0, soft: 0, alpha: 1 },
 };
 const h = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
@@ -25,11 +27,11 @@ export function spray(kind, o = {}) {
   return {
     mesh, D,
     /** from = world point, dir = unit vector, rate(t) = how open the tap was at that moment (0..1), k = colour */
-    update(from, dir, rate, t, color) {
+    update(from, dir, rate, t, color, since = -1e9) {
       if (color) mat.uniforms.uC.value.copy(color); let any = false;
       a.set(0, 1, 0).cross(dir); if (a.lengthSq() < 1e-4) a.set(1, 0, 0); a.normalize(); b.crossVectors(dir, a);
       for (let i = 0; i < n; i++) {
-        const life = D.life * (0.6 + 0.8 * h(i, 1)), off = h(i, 2) * life * 1.2, period = life * 1.2, birth = Math.floor((t - off) / period) * period + off, age = t - birth, on = age < life && birth >= 0 ? rate(birth) : 0;
+        const life = D.life * (0.6 + 0.8 * h(i, 1)), off = h(i, 2) * life * 1.2, period = life * 1.2, birth = Math.floor((t - off) / period) * period + off, age = t - birth, on = age < life && birth >= Math.max(0, since) ? rate(birth) : 0;
         if (on < h(i, 3) * 0.999 + 0.001) { alp[i] = 0; siz[i] = 0; continue; } any = true;
         const an = h(i, 4) * 6.283, sp = D.spread * Math.sqrt(h(i, 5)), v = D.speed * (0.45 + 0.75 * h(i, 6)) * (0.4 + 0.6 * on), s = v * (1 - Math.exp(-D.drag * age)) / D.drag, u = age / life;
         d.copy(dir).addScaledVector(a, Math.cos(an) * sp).addScaledVector(b, Math.sin(an) * sp).normalize(); p.copy(from).addScaledVector(d, s); p.y -= 0.5 * D.gravity * age * age;
