@@ -397,6 +397,11 @@ def happening(P, F, dur):
         if (w := HAPPENS.search(line)) and m < .25: out.append(f'line {n + 1} says "{w[0]}" but nothing on screen moves more than {m:.2f} of the picture: show it happening ("fall", "break", a real move)')
     for g in got['g']:
         if g and g.get('gap') is not None and g['gap'] > .05: out.append(f"{g['t']}s: the hit touches nothing: {g['a']} is {g['gap']:.2f} m from the nearest thing ({g['b']}). Use \"fall\" with \"onto\", or move them together")
+    H = [g for g in got['g'] if g and g.get('a')]
+    if H:
+        for g, r in zip(H, json.loads(run(['node', 'tools/capture.mjs', 'eval', json.dumps([g['t'] for g in H]) + '.map(t => __film.report(t))'], P, QS='&res=0.1&aa=0'))):
+            if r and g['a'] not in r['sees']: out.append(f"{g['t']}s: the hit happens off screen: {g['a']} is not in the picture. Point the camera at the place it lands")
+            elif r and r['big'].get(g['a'], 1) / r['h'] < .04: out.append(f"{g['t']}s: {g['a']} is too small to see when it hits ({r['big'][g['a']] / r['h'] * 100:.0f}% of the picture): bring the camera closer (size about 8 times the thing)")
     return out + size_notes(F, [r for q in got['r'] for r in q if r])
 
 def look(P, F):
