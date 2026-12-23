@@ -459,7 +459,7 @@ export function buildFilm(E, F) {
     for (const g of gapAt.filter((q) => q.si === si && q.gap === undefined)) g.measure = () => {
       pose(g.t); const vis = Object.values(cast).filter((a) => a.kind === 'thing' && (a.obj.visible || a.broke)), box = (a) => { if (a.broke && g.t >= a.broke.t - 0.05) { const was = a.obj.visible; a.obj.visible = true; a.obj.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(a.obj, true); a.obj.visible = was; return b; } return new THREE.Box3().setFromObject(a.obj, true); };
       const movers = vis.filter((a) => a.falls.some((f) => Math.abs(f.land - g.t) < 0.3) || a.tr.pos.k.some((k) => k.t <= g.t + 0.1 && k.t + k.dur >= g.t - 0.3)), people = Object.values(cast).filter((a) => a.kind === 'person'); let best = null;
-      for (const m of movers.length ? movers : g.squash && cast[g.squash] ? [cast[g.squash]] : vis) { if (m.kind !== 'thing') continue; const B = box(m), say = (gap, to) => { if (!best || gap < best.gap) best = { gap, a: m.n, b: to }; };
+      for (const m of movers) {   // nothing was coming: a heavy moment, not a collision if (m.kind !== 'thing') continue; const B = box(m), say = (gap, to) => { if (!best || gap < best.gap) best = { gap, a: m.n, b: to }; };
         for (const o of vis) if (o !== m) { const C2 = box(o), d = V(Math.max(0, B.min.x - C2.max.x, C2.min.x - B.max.x), Math.max(0, B.min.y - C2.max.y, C2.min.y - B.max.y), Math.max(0, B.min.z - C2.max.z, C2.min.z - B.max.z)); say(d.length(), o.n); }
         for (const o of people) for (const p of ['forehead', 'crown', 'shouldertopL', 'shouldertopR', 'chest', 'handL', 'handR']) say(B.distanceToPoint(o.P.at(p)), o.n + '.' + p);
         if (FLOOR.includes(S.world?.is || 'studio')) say(Math.max(0, B.min.y), 'floor'); }
