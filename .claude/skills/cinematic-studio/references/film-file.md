@@ -6,21 +6,21 @@ One `film.json` describes the whole short. `scripts/film.py` checks it, speaks i
 `title`, `remember` (the one sentence a viewer repeats), `question` (what the first picture makes people ask), `sources` (2+), `voice` {name, speed, outro}, `music` (a file in `assets/music/`), `scenes`.
 
 ## Scene
-- `world`: `{"is": "studio", "color": "#62C6F2"}` (default, plain and bright), `room` (floor, wall), `place` (sky), `micro` (color, fog), `space` (black, stars), `car` (a moving road; pose `drive`), `clinic`, `body` (inside someone; color, edge). `"light": 0.3` on a world makes it darker (1 is normal). `"sharp": true` on a scene keeps the whole depth in focus.
+- `world`: `{"is": "studio", "color": "#62C6F2"}` (default, plain and bright), `room` (floor, wall), `place` (sky), `micro` (color, fog), `space` (black, stars), `car` (a moving road; pose `drive`), `clinic`, `body` (inside someone; color, edge). `workshop` (machine hall with lamps and windows: the place for anything metal; color, floor), `land` (`kind`: grass desert snow rock mars moon lava; `relief` metres of hills, `trees`, `rocks`, `fog` 0 to 1), `sea` (`waves` metres), `city` (a street; `tall`, `"night": true`). In all of these the middle is flat ground at height 0: stand things there. `"light": 0.3` on a world makes it darker (1 is normal). `"sharp": true` on a scene keeps the whole depth in focus.
 - `cast`: name -> thing.
-  - `person`: model, pose, face, at [x, z], turn. Models come from `make_character.py`. Also `look`, `open`, `touch`, `swell` {place: [amount, size]} for how they start, `gloves`, `outfit`, `cap`, `mask` (colours: one model can be a patient and a surgeon).
+  - `person`: model, pose, face, at [x, z], turn. Ready models: `man_casual` `woman_casual` `man_suit` `woman_suit` `worker` `old_man` (dressed, with shoes; the suits also fit the last 150 years), `h1` to `h4` (T-shirt and shorts, for body topics). Anyone else: `make_character.py <name> --sex --age --skin --hair --clothes --shoes` (`--list` shows the choices). Also `look`, `open`, `touch`, `swell` {place: [amount, size]} for how they start, `gloves`, `outfit`, `cap`, `mask` (colours: one model can be a patient and a surgeon).
   - `prop`: model (`fetch_assets.py prop`), at, turn, height.
   - `organ`: of (a person), part (heart lungs liver stomach gut kidneys esophagus pancreas spleen bladder brain). Seen through open skin.
   - `windpipe`: a ringed tube that can bulge and tear (`torn`: starts with a hole; path from `lungs` adds the two branches). `air`: a stream of air inside the body. Same fields as a nerve, plus `side` [x, y, z], the way a tear faces.
   - `puff` `droplets` `bubbles` `sparks` `dust` `blood`: at (a place), dir or to, size, speed, spread, color.
-  - `pollen` `jet` are sprays too. `skinblock`: a cut block of skin, fat and muscle that `fill` puffs up with air. `rice` `scalpel` `scan` (a ring) `fog` (on a window).
+  - `fire` (lights what is near) `smoke` `steam` `splash` `rain` `snow` `pollen` `jet` are sprays too. `"on": true` runs from the start; `area` [wide, deep] spreads the source, as for rain. `water` {size}: a tank, `fill` is the level. `crowd` {count}: people in rows, `fill` colours that share of them. `custom` {file}: your own three.js file. `skinblock`: a cut block of skin, fat and muscle that `fill` puffs up with air. `rice` `scalpel` `scan` (a ring) `fog` (on a window).
   - `nerve` `artery` `vein` `airway`: of (a person), path (places on the body), branches, squeezeAt. Seen only through open skin.
   - `ball` `box` `cylinder` `ring` `cone` `arrow` `pencil` (for showing how small something is): color, size, at, hidden. `stick: "man.kneeR"` makes it ride on a place; `at` is then the distance from it.
   - `planet`: kind (earth moon mars jupiter sun), size (1 = 1 m across), at. `fill` 1 puts its light out; the Earth then shows its city lights. `orbit` {r, speed (rounds a second), start and lean in degrees} makes it circle `at`; the act `fly` lets it go in a straight line.
   - `lock`: a cut-open pin lock. `fill` 0 no key, 1 key in, 2 turned. `"wrong": true` cuts the key wrong: the pins miss the line and it glows red.
   - `helmet`: a glass bubble helmet, `stick: "man.head"`; `fill` mists it.
-  - `build`: any other object, made of parts. See "Build an object" below. Do this for every object the story is about: a bare `box` on screen looks like a white board, not a window.
-  - Shapes and parts take `mat`: plain paint plastic rubber metal brushed paper wood wet glass glow.
+  - `build`: any other object, made of parts. See "Build an object" below. Do this for every object the story is about: a bare `box` on screen looks like a white board, not a window. How to make it look real: references/build-real.md.
+  - Shapes and parts take `mat`: plain paint plastic rubber paper wood wet ceramic concrete, metal steel brushed iron chrome copper brass gold rust, glass glow.
 - `beats`: one line of speech and one picture each.
 
 ## Beat
@@ -28,7 +28,7 @@ One `film.json` describes the whole short. `scripts/film.py` checks it, speaks i
 
 `on` = a word from the line, or seconds from its start. `over` = how long it takes.
 
-- `cam`: look ("man.footR"), size (detail, close, medium, wide, huge, or metres of height), from (front, front-left, left, back, above..., or [degrees round, degrees up]), cut, `push` (slow move in while it holds), `shift` [x, y].
+- `cam`: look ("man.footR"), size (detail, close, medium, wide, huge, metres of height, or `fit`: just far enough to see the whole thing or part), from (front, front-left, left, back, above..., or [degrees round, degrees up]), cut, `push` (slow move in while it holds), `shift` [x, y].
   - `set`: [actions] that are already true when the shot opens. Anything that changes between two pictures (a hidden prop, a turned head, another colour) goes here, or the shot opens on the old picture for a moment.
 - `do`: who, act, on.
   - person: pose, face, move, turn, look, colour, clear, open, close, pins, calm, touch, letgo, swell, sneeze. `open` with legR, legs, armL, torso, head or bust (head and chest) turns only that part to glass; body turns all of it. `"bones": false` hides the skeleton, brain and head vessels, so one organ is easy to see.
@@ -40,7 +40,7 @@ One `film.json` describes the whole short. `scripts/film.py` checks it, speaks i
     - To dress someone in a suit: `colour` with `part` armL, armR, legL, legR.
   - nerve, vessels, air, windpipe: flow, stop, squeeze, release, storm, calm, show, hide, grow, colour, bulge, tear, heal
   - sprays: burst, stream, stop, colour. Organs: show, hide, grow, colour, clear, pulse, calm
-  - props, shapes and builds: `move` (`to` [x, y, z]), `turn` and `tilt` (`to` degrees), `grow` (`to` times), `colour` (`to` a colour, `amount` 0 to 1, `glow`), `fill` (`amount`), `spin` (`speed`), `shake` (`amount`), show, hide
+  - props, shapes and builds: `move` (`to` [x, y, z]), `turn` and `tilt` (`to` degrees), `grow` (`to` times), `colour` (`to` a colour, `amount` 0 to 1, `glow`), `fill` (`amount`), `run` (`speed`: its machine parts turn), `flow` (`amount`: current in its wires), `stop`, `spin` (`speed`: the whole thing turns), `shake` (`amount`), show, hide
   - Every `colour`, `face`, `pose`, `look` and `move` says where it goes with `to`. `film.py check` names a field that an action does not know.
 - `hit`: "word" or {"on", "play"}: the camera jolts and a heavy sound lands. `play` picks the sound, `amount` the shake. Too many and none feels heavy.
 - `big`: {"text": "20×", "on", "for", "size"} or {"count": [1, 5], "label": "WEEK", "over"}: large yellow text for the one number worth seeing. {"gauge": 20, "text": "up to", "base": "normal sneeze", "on", "over", "for"}: a column that climbs from 1 to 20 times something people know.
@@ -53,7 +53,7 @@ Poses: drive drive_inhale drive_sneeze shrug hold_up stand sit sit_crossed sit_l
 Faces: neutral sleepy alert wired happy crash burn asleep relief strain tickle sneeze shock pain.
 Colours: danger blood cold answer nerve air pressure numb dead alive, or "#hex".
 
-A wrong name stops the run with the list of right ones.
+A wrong name stops the run with the list of right ones. `film.py list` prints every person, prop, world, object, material and sound. `film.py object <name> <thing>` shows one object by itself.
 
 ## Build an object
 `{"is": "build", "at": [0, 1, 0], "parts": [...]}`. Parts are placed from the middle of the object, in metres, x right, y up, z towards the camera. About 0.5 to 1 m high is easy to film whatever its real size.
@@ -62,12 +62,16 @@ A wrong name stops the run with the list of right ones.
 |---|---|
 | `box` | `size` [wide, high, deep], `round` (corners of the front), `holes` [{"at": [x, y], "size": 0.02 or [w, h], "round"}] go right through from front to back |
 | `ball` | `size`, or [x, y, z] for an egg or a disc |
-| `cylinder` | `size` [across, high], `top` (across at the top; 0 makes a cone) |
+| `cylinder` | `size` [across, high], `top` (across at the top; 0 makes a cone), `sides` (6 = a bolt head), `open` (degrees cut out at the front) |
+| `shell` | a housing or pipe: `size` [across, high], `wall`, `open` |
+| `coil` `spring` | `size` [across, high], or [wide, high, deep] for a square coil; `turns`, `layers`, `thick` |
+| `gear` `fan` | face the camera: `size` across, `teeth`, `hole`; `blades`, `twist`, `hub`, `wide` (slim blades, as on a wind turbine); both `deep` |
+| `group` | `parts` that stay together; `spin`, `axis`: they turn when the object is told to `run` |
 | `ring` | `size` across, `thick`; it faces the camera, `turn` [90, 0, 0] lays it flat |
-| `lathe` | `profile` [[radius, height], ...] from bottom to top: bottle, bulb, bowl, wheel, rocket |
-| `tube` | `path` [[x, y, z], ...], `thick`: pipe, wire, rope, handle |
+| `lathe` | `profile` [[radius, height], ...] from bottom to top: bottle, bulb, bowl, wheel, rocket; `open` |
+| `tube` | `path` [[x, y, z], ...], `thick`: pipe, wire, rope, handle; `flow` 1 or -1 lets current run in it |
 
-Every part: `name`, `at`, `turn` [degrees x, y, z], `color`, `mat`, `fog` (glass, 0 to 1), `repeat` {"n": 4, "step": [0, -0.04, 0]}, and `to`: where it goes when the object's `fill` reaches 1: {"at", "turn", "color", "fog", "scale"}. `to` can be a list; then `fill` 2 is the second state. That is how things open, come apart, light up, mist over, pump or break. The camera can look at a named part: `"look": "window.middle"`.
+Every part: `name`, `at`, `turn` [degrees x, y, z], `color`, `mat`, `fog` (glass, 0 to 1), `repeat` {"n": 4, "step": [0, -0.04, 0]} or {"n": 8, "around": "x"} (in a circle), `clear` (0 to 1, gone), `light` (a lamp: 2 lights a table, 8 a room), and `to`: where it goes when the object's `fill` reaches 1: {"at", "turn", "color", "fog", "clear", "light", "scale"}. `to` can be a list; then `fill` 2 is the second state. That is how things open, come apart, light up, mist over, pump or break. The camera can look at a named part: `"look": "window.middle"`.
 
 An airplane window that comes apart into its panes (`fill` 1):
 ```json

@@ -1,0 +1,6196 @@
+{
+ "title": "Nothing touches the wire that powers your home",
+ "shape": "how-it-works",
+ "remember": "A generator is magnets spinning past copper wire, and the moving magnets push electricity through it without touching.",
+ "question": "How can a wire light a lamp when nothing touches it?",
+ "sources": [
+  "U.S. Energy Information Administration, How electricity is generated: https://www.eia.gov/energyexplained/electricity/how-electricity-is-generated.php",
+  "Royal Institution, Michael Faraday's generator (1831): https://www.rigb.org/explore-science/explore/collection/michael-faradays-generator",
+  "U.S. Department of Energy, How do wind turbines work: https://www.energy.gov/eere/wind/how-do-wind-turbines-work"
+ ],
+ "voice": {
+  "name": "am_michael",
+  "speed": 1.05,
+  "lead": 0.08,
+  "gap": 0.15,
+  "outro": 0.7
+ },
+ "music": "assets/music/sneaky-adventure.mp3",
+ "scenes": [
+  {
+   "world": {
+    "is": "workshop",
+    "light": 0.55
+   },
+   "cast": {
+    "gen": {
+     "is": "build",
+     "at": [
+      0,
+      0.52,
+      0
+     ],
+     "parts": [
+      {
+       "is": "box",
+       "name": "base",
+       "size": [
+        1.0,
+        0.05,
+        0.62
+       ],
+       "at": [
+        0,
+        -0.45,
+        0
+       ],
+       "mat": "iron",
+       "color": "#3A4149"
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.05,
+        0.03
+       ],
+       "sides": 6,
+       "at": [
+        -0.45,
+        -0.415,
+        0.26
+       ],
+       "mat": "steel",
+       "repeat": {
+        "n": 2,
+        "step": [
+         0.9,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "is": "box",
+       "size": [
+        0.12,
+        0.12,
+        0.5
+       ],
+       "at": [
+        -0.26,
+        -0.385,
+        0
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "repeat": {
+        "n": 2,
+        "step": [
+         0.52,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "is": "shell",
+       "name": "housing",
+       "size": [
+        0.76,
+        0.68
+       ],
+       "wall": 0.03,
+       "open": 130,
+       "turn": [
+        -20,
+        0,
+        90
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B"
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.83,
+        0.012
+       ],
+       "wall": 0.05,
+       "open": 130,
+       "turn": [
+        -20,
+        0,
+        90
+       ],
+       "at": [
+        -0.24,
+        0,
+        0
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "repeat": {
+        "n": 9,
+        "step": [
+         0.06,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "is": "shell",
+       "name": "lid",
+       "size": [
+        0.76,
+        0.68
+       ],
+       "wall": 0.03,
+       "open": 230,
+       "turn": [
+        160,
+        0,
+        90
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "to": {
+        "at": [
+         0,
+         0.3,
+         0.8
+        ],
+        "clear": 1
+       }
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.83,
+        0.012
+       ],
+       "wall": 0.05,
+       "open": 230,
+       "turn": [
+        160,
+        0,
+        90
+       ],
+       "at": [
+        -0.24,
+        0,
+        0
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "repeat": {
+        "n": 9,
+        "step": [
+         0.06,
+         0,
+         0
+        ]
+       },
+       "to": {
+        "at": [
+         -0.24,
+         0.3,
+         0.8
+        ],
+        "clear": 1
+       }
+      },
+      {
+       "is": "shell",
+       "name": "endL",
+       "size": [
+        0.8,
+        0.04
+       ],
+       "wall": 0.3,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        -0.355,
+        0,
+        0
+       ],
+       "mat": "iron"
+      },
+      {
+       "is": "shell",
+       "name": "endR",
+       "size": [
+        0.8,
+        0.04
+       ],
+       "wall": 0.3,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.355,
+        0,
+        0
+       ],
+       "mat": "iron"
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.036,
+        0.03
+       ],
+       "sides": 6,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.385,
+        0.35,
+        0
+       ],
+       "mat": "steel",
+       "repeat": {
+        "n": 10,
+        "around": "x"
+       }
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.036,
+        0.03
+       ],
+       "sides": 6,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        -0.385,
+        0.35,
+        0
+       ],
+       "mat": "steel",
+       "repeat": {
+        "n": 10,
+        "around": "x"
+       }
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.07,
+        0.012
+       ],
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.374,
+        0.22,
+        0
+       ],
+       "mat": "rubber",
+       "repeat": {
+        "n": 8,
+        "around": "x"
+       }
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.24,
+        0.09
+       ],
+       "wall": 0.07,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.41,
+        0,
+        0
+       ],
+       "mat": "steel"
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.24,
+        0.09
+       ],
+       "wall": 0.07,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        -0.41,
+        0,
+        0
+       ],
+       "mat": "steel"
+      },
+      {
+       "is": "shell",
+       "name": "stator",
+       "size": [
+        0.69,
+        0.36
+       ],
+       "wall": 0.045,
+       "open": 130,
+       "turn": [
+        -20,
+        0,
+        90
+       ],
+       "mat": "brushed",
+       "color": "#7C858F"
+      },
+      {
+       "is": "group",
+       "turn": [
+        160,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil0",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": -1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        205,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil1",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": 1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        250,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil2",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": -1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        295,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil3",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": 1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        340,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil4",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": -1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "name": "rotor",
+       "spin": 1,
+       "axis": "x",
+       "parts": [
+        {
+         "is": "cylinder",
+         "name": "shaft",
+         "size": [
+          0.075,
+          1.2
+         ],
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "at": [
+          -0.05,
+          0,
+          0
+         ],
+         "mat": "chrome"
+        },
+        {
+         "is": "cylinder",
+         "size": [
+          0.2,
+          0.4
+         ],
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "group",
+         "turn": [
+          0,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "north",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#D93A2F"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "group",
+         "turn": [
+          90,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "south",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#2D6FD0"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "group",
+         "turn": [
+          180,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "north2",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#D93A2F"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "group",
+         "turn": [
+          270,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "south2",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#2D6FD0"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "shell",
+         "size": [
+          0.37,
+          0.018
+         ],
+         "wall": 0.09,
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "at": [
+          -0.215,
+          0,
+          0
+         ],
+         "mat": "brass"
+        },
+        {
+         "is": "shell",
+         "size": [
+          0.37,
+          0.018
+         ],
+         "wall": 0.09,
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "at": [
+          0.215,
+          0,
+          0
+         ],
+         "mat": "brass"
+        },
+        {
+         "is": "fan",
+         "name": "turbine",
+         "size": 0.62,
+         "blades": 14,
+         "deep": 0.1,
+         "twist": 42,
+         "hub": 0.2,
+         "turn": [
+          0,
+          90,
+          0
+         ],
+         "at": [
+          -0.56,
+          0,
+          0
+         ],
+         "mat": "steel"
+        }
+       ]
+      },
+      {
+       "is": "box",
+       "name": "terminals",
+       "size": [
+        0.26,
+        0.12,
+        0.2
+       ],
+       "at": [
+        0,
+        0.45,
+        0
+       ],
+       "round": 0.03,
+       "mat": "plastic"
+      },
+      {
+       "is": "box",
+       "size": [
+        0.12,
+        0.05,
+        0.006
+       ],
+       "at": [
+        0,
+        0.45,
+        0.102
+       ],
+       "mat": "brass"
+      },
+      {
+       "is": "tube",
+       "path": [
+        [
+         0.12,
+         0.45,
+         0.05
+        ],
+        [
+         0.25,
+         0.47,
+         0.08
+        ],
+        [
+         0.29,
+         0.6,
+         0.09
+        ],
+        [
+         0.2,
+         0.68,
+         0.05
+        ],
+        [
+         0.08,
+         0.66,
+         0
+        ]
+       ],
+       "thick": 0.022,
+       "mat": "copper",
+       "flow": 1
+      },
+      {
+       "is": "tube",
+       "path": [
+        [
+         -0.12,
+         0.45,
+         0.05
+        ],
+        [
+         -0.25,
+         0.47,
+         0.08
+        ],
+        [
+         -0.29,
+         0.6,
+         0.09
+        ],
+        [
+         -0.2,
+         0.68,
+         0.05
+        ],
+        [
+         -0.08,
+         0.66,
+         0
+        ]
+       ],
+       "thick": 0.022,
+       "mat": "copper",
+       "flow": -1
+      }
+     ],
+     "fill": 1,
+     "run": 0.7,
+     "flow": 1
+    },
+    "lamp": {
+     "is": "build",
+     "at": [
+      0,
+      1.415,
+      0
+     ],
+     "parts": [
+      {
+       "is": "cylinder",
+       "size": [
+        0.26,
+        0.05
+       ],
+       "at": [
+        0,
+        -0.36,
+        0
+       ],
+       "mat": "plastic"
+      },
+      {
+       "is": "lathe",
+       "mat": "glass",
+       "color": "#FFF4D6",
+       "profile": [
+        [
+         0.07,
+         -0.12
+        ],
+        [
+         0.09,
+         -0.06
+        ],
+        [
+         0.2,
+         0.12
+        ],
+        [
+         0.2,
+         0.28
+        ],
+        [
+         0.12,
+         0.39
+        ],
+        [
+         0,
+         0.42
+        ]
+       ]
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.15,
+        0.16
+       ],
+       "mat": "brass",
+       "at": [
+        0,
+        -0.2,
+        0
+       ]
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.2,
+        0.1
+       ],
+       "wall": 0.03,
+       "mat": "ceramic",
+       "at": [
+        0,
+        -0.29,
+        0
+       ]
+      },
+      {
+       "is": "ring",
+       "size": 0.155,
+       "thick": 0.02,
+       "mat": "brass",
+       "at": [
+        0,
+        -0.15,
+        0
+       ],
+       "turn": [
+        90,
+        0,
+        0
+       ],
+       "repeat": {
+        "n": 4,
+        "step": [
+         0,
+         -0.035,
+         0
+        ]
+       }
+      },
+      {
+       "is": "tube",
+       "path": [
+        [
+         -0.05,
+         -0.1,
+         0
+        ],
+        [
+         -0.06,
+         0.1,
+         0
+        ],
+        [
+         -0.04,
+         0.2,
+         0
+        ],
+        [
+         -0.02,
+         0.16,
+         0
+        ],
+        [
+         0,
+         0.2,
+         0
+        ],
+        [
+         0.02,
+         0.16,
+         0
+        ],
+        [
+         0.04,
+         0.2,
+         0
+        ],
+        [
+         0.06,
+         0.1,
+         0
+        ],
+        [
+         0.05,
+         -0.1,
+         0
+        ]
+       ],
+       "thick": 0.009,
+       "mat": "glow",
+       "color": "#3A2A20",
+       "to": {
+        "color": "#FFC24A",
+        "light": 3
+       }
+      },
+      {
+       "is": "ball",
+       "size": 0.3,
+       "at": [
+        0,
+        0.2,
+        0
+       ],
+       "mat": "glow",
+       "color": "#FFD98A",
+       "clear": 1,
+       "to": {
+        "clear": 0.88
+       }
+      }
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Nothing is touching this copper wire.",
+     "key": "Nothing",
+     "see": "red and blue magnets whirl past copper coils inside a cut-open machine; a clear gap between them",
+     "cam": {
+      "look": [
+       0.02,
+       0.62,
+       0.1
+      ],
+      "size": 0.95,
+      "from": [
+       14,
+       12
+      ],
+      "push": 0.1
+     },
+     "sfx": [
+      {
+       "play": "rumble",
+       "on": 0,
+       "dur": 2.2,
+       "gain": 0.5
+      },
+      {
+       "play": "whoosh-medium-soft",
+       "on": 0,
+       "gain": 0.5
+      }
+     ]
+    },
+    {
+     "say": "So why did that lamp just come on?",
+     "key": "lamp",
+     "see": "wider: the lamp on top of the machine flares up and lights the dark hall",
+     "cam": {
+      "look": [
+       0,
+       1.02,
+       0
+      ],
+      "size": 2.15,
+      "from": [
+       22,
+       10
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.05
+     },
+     "do": [
+      {
+       "who": "lamp",
+       "act": "fill",
+       "amount": 1,
+       "on": "lamp",
+       "over": 0.18,
+       "sfx": "mechanical-switch-heavy"
+      }
+     ],
+     "hit": {
+      "on": "lamp",
+      "amount": 0.5,
+      "play": false
+     }
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "workshop"
+   },
+   "cast": {
+    "gen": {
+     "is": "build",
+     "at": [
+      0,
+      0.52,
+      0
+     ],
+     "parts": [
+      {
+       "is": "box",
+       "name": "base",
+       "size": [
+        1.0,
+        0.05,
+        0.62
+       ],
+       "at": [
+        0,
+        -0.45,
+        0
+       ],
+       "mat": "iron",
+       "color": "#3A4149"
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.05,
+        0.03
+       ],
+       "sides": 6,
+       "at": [
+        -0.45,
+        -0.415,
+        0.26
+       ],
+       "mat": "steel",
+       "repeat": {
+        "n": 2,
+        "step": [
+         0.9,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "is": "box",
+       "size": [
+        0.12,
+        0.12,
+        0.5
+       ],
+       "at": [
+        -0.26,
+        -0.385,
+        0
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "repeat": {
+        "n": 2,
+        "step": [
+         0.52,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "is": "shell",
+       "name": "housing",
+       "size": [
+        0.76,
+        0.68
+       ],
+       "wall": 0.03,
+       "open": 130,
+       "turn": [
+        -20,
+        0,
+        90
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B"
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.83,
+        0.012
+       ],
+       "wall": 0.05,
+       "open": 130,
+       "turn": [
+        -20,
+        0,
+        90
+       ],
+       "at": [
+        -0.24,
+        0,
+        0
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "repeat": {
+        "n": 9,
+        "step": [
+         0.06,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "is": "shell",
+       "name": "lid",
+       "size": [
+        0.76,
+        0.68
+       ],
+       "wall": 0.03,
+       "open": 230,
+       "turn": [
+        160,
+        0,
+        90
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "to": {
+        "at": [
+         0,
+         0.3,
+         0.8
+        ],
+        "clear": 1
+       }
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.83,
+        0.012
+       ],
+       "wall": 0.05,
+       "open": 230,
+       "turn": [
+        160,
+        0,
+        90
+       ],
+       "at": [
+        -0.24,
+        0,
+        0
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "repeat": {
+        "n": 9,
+        "step": [
+         0.06,
+         0,
+         0
+        ]
+       },
+       "to": {
+        "at": [
+         -0.24,
+         0.3,
+         0.8
+        ],
+        "clear": 1
+       }
+      },
+      {
+       "is": "shell",
+       "name": "endL",
+       "size": [
+        0.8,
+        0.04
+       ],
+       "wall": 0.3,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        -0.355,
+        0,
+        0
+       ],
+       "mat": "iron"
+      },
+      {
+       "is": "shell",
+       "name": "endR",
+       "size": [
+        0.8,
+        0.04
+       ],
+       "wall": 0.3,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.355,
+        0,
+        0
+       ],
+       "mat": "iron"
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.036,
+        0.03
+       ],
+       "sides": 6,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.385,
+        0.35,
+        0
+       ],
+       "mat": "steel",
+       "repeat": {
+        "n": 10,
+        "around": "x"
+       }
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.036,
+        0.03
+       ],
+       "sides": 6,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        -0.385,
+        0.35,
+        0
+       ],
+       "mat": "steel",
+       "repeat": {
+        "n": 10,
+        "around": "x"
+       }
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.07,
+        0.012
+       ],
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.374,
+        0.22,
+        0
+       ],
+       "mat": "rubber",
+       "repeat": {
+        "n": 8,
+        "around": "x"
+       }
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.24,
+        0.09
+       ],
+       "wall": 0.07,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.41,
+        0,
+        0
+       ],
+       "mat": "steel"
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.24,
+        0.09
+       ],
+       "wall": 0.07,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        -0.41,
+        0,
+        0
+       ],
+       "mat": "steel"
+      },
+      {
+       "is": "shell",
+       "name": "stator",
+       "size": [
+        0.69,
+        0.36
+       ],
+       "wall": 0.045,
+       "open": 130,
+       "turn": [
+        -20,
+        0,
+        90
+       ],
+       "mat": "brushed",
+       "color": "#7C858F"
+      },
+      {
+       "is": "group",
+       "turn": [
+        160,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil0",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": -1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        205,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil1",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": 1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        250,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil2",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": -1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        295,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil3",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": 1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        340,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil4",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": -1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "name": "rotor",
+       "spin": 1,
+       "axis": "x",
+       "parts": [
+        {
+         "is": "cylinder",
+         "name": "shaft",
+         "size": [
+          0.075,
+          1.2
+         ],
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "at": [
+          -0.05,
+          0,
+          0
+         ],
+         "mat": "chrome"
+        },
+        {
+         "is": "cylinder",
+         "size": [
+          0.2,
+          0.4
+         ],
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "group",
+         "turn": [
+          0,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "north",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#D93A2F"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "group",
+         "turn": [
+          90,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "south",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#2D6FD0"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "group",
+         "turn": [
+          180,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "north2",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#D93A2F"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "group",
+         "turn": [
+          270,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "south2",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#2D6FD0"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "shell",
+         "size": [
+          0.37,
+          0.018
+         ],
+         "wall": 0.09,
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "at": [
+          -0.215,
+          0,
+          0
+         ],
+         "mat": "brass"
+        },
+        {
+         "is": "shell",
+         "size": [
+          0.37,
+          0.018
+         ],
+         "wall": 0.09,
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "at": [
+          0.215,
+          0,
+          0
+         ],
+         "mat": "brass"
+        },
+        {
+         "is": "fan",
+         "name": "turbine",
+         "size": 0.62,
+         "blades": 14,
+         "deep": 0.1,
+         "twist": 42,
+         "hub": 0.2,
+         "turn": [
+          0,
+          90,
+          0
+         ],
+         "at": [
+          -0.56,
+          0,
+          0
+         ],
+         "mat": "steel"
+        }
+       ]
+      },
+      {
+       "is": "box",
+       "name": "terminals",
+       "size": [
+        0.26,
+        0.12,
+        0.2
+       ],
+       "at": [
+        0,
+        0.45,
+        0
+       ],
+       "round": 0.03,
+       "mat": "plastic"
+      },
+      {
+       "is": "box",
+       "size": [
+        0.12,
+        0.05,
+        0.006
+       ],
+       "at": [
+        0,
+        0.45,
+        0.102
+       ],
+       "mat": "brass"
+      },
+      {
+       "is": "tube",
+       "path": [
+        [
+         0.12,
+         0.45,
+         0.05
+        ],
+        [
+         0.25,
+         0.47,
+         0.08
+        ],
+        [
+         0.29,
+         0.6,
+         0.09
+        ],
+        [
+         0.2,
+         0.68,
+         0.05
+        ],
+        [
+         0.08,
+         0.66,
+         0
+        ]
+       ],
+       "thick": 0.022,
+       "mat": "copper",
+       "flow": 1
+      },
+      {
+       "is": "tube",
+       "path": [
+        [
+         -0.12,
+         0.45,
+         0.05
+        ],
+        [
+         -0.25,
+         0.47,
+         0.08
+        ],
+        [
+         -0.29,
+         0.6,
+         0.09
+        ],
+        [
+         -0.2,
+         0.68,
+         0.05
+        ],
+        [
+         -0.08,
+         0.66,
+         0
+        ]
+       ],
+       "thick": 0.022,
+       "mat": "copper",
+       "flow": -1
+      }
+     ]
+    },
+    "hand": {
+     "is": "person",
+     "model": "worker",
+     "at": [
+      -0.86,
+      -0.42
+     ],
+     "turn": 60,
+     "pose": "stand",
+     "look": "gen"
+    }
+   },
+   "beats": [
+    {
+     "say": "Take the lid off a generator. There's no battery in there. No fuel.",
+     "key": "battery",
+     "see": "a worker watches as the green lid lifts off; inside there are only magnets and copper",
+     "cam": [
+      {
+       "look": [
+        -0.24,
+        0.95,
+        0
+       ],
+       "size": 3.1,
+       "from": [
+        12,
+        8
+       ],
+       "on": 0,
+       "cut": true
+      },
+      {
+       "look": "gen.rotor",
+       "size": 1.25,
+       "from": [
+        10,
+        14
+       ],
+       "on": "battery",
+       "cut": true,
+       "push": 0.06
+      }
+     ],
+     "do": [
+      {
+       "who": "gen",
+       "act": "fill",
+       "amount": 1,
+       "on": "lid",
+       "over": 0.7,
+       "sfx": "mechanical-latch-heavy"
+      },
+      {
+       "who": "hand",
+       "act": "look",
+       "to": "gen.rotor",
+       "on": "lid"
+      }
+     ],
+     "sfx": [
+      {
+       "play": "swish-medium",
+       "on": "lid",
+       "delay": 0.15,
+       "gain": 0.5
+      }
+     ]
+    },
+    {
+     "say": "Just magnets on a shaft, and a lot of copper.",
+     "key": "magnets",
+     "see": "close: the magnets glow, then the coils around them",
+     "cam": [
+      {
+       "look": "gen.shaft",
+       "size": 1.35,
+       "from": [
+        -52,
+        14
+       ],
+       "on": 0,
+       "cut": true
+      },
+      {
+       "look": "gen.coil4",
+       "size": 0.42,
+       "from": [
+        24,
+        26
+       ],
+       "on": "copper",
+       "cut": true
+      }
+     ],
+     "do": [
+      {
+       "who": "gen",
+       "act": "run",
+       "speed": 0.12,
+       "on": "magnets",
+       "over": 0.8,
+       "sfx": "mechanical-ratchet-light"
+      }
+     ],
+     "sfx": [
+      {
+       "play": "tone-ding-low",
+       "on": "copper",
+       "gain": 0.35
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "workshop"
+   },
+   "cast": {
+    "demo": {
+     "is": "build",
+     "at": [
+      0,
+      0.8,
+      0
+     ],
+     "parts": [
+      {
+       "is": "box",
+       "name": "stand",
+       "size": [
+        0.62,
+        0.05,
+        0.42
+       ],
+       "at": [
+        0,
+        -0.52,
+        0
+       ],
+       "mat": "wood"
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.05,
+        0.3
+       ],
+       "at": [
+        -0.17,
+        -0.36,
+        -0.06
+       ],
+       "mat": "wood",
+       "repeat": {
+        "n": 2,
+        "step": [
+         0.34,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "is": "box",
+       "size": [
+        0.46,
+        0.035,
+        0.34
+       ],
+       "at": [
+        0,
+        -0.2,
+        0
+       ],
+       "mat": "wood"
+      },
+      {
+       "is": "shell",
+       "name": "tube",
+       "size": [
+        0.25,
+        0.4
+       ],
+       "wall": 0.02,
+       "at": [
+        0,
+        0.02,
+        0
+       ],
+       "mat": "glass"
+      },
+      {
+       "is": "coil",
+       "name": "coil",
+       "size": [
+        0.27,
+        0.36
+       ],
+       "turns": 17,
+       "thick": 0.02,
+       "at": [
+        0,
+        0.02,
+        0
+       ],
+       "mat": "copper",
+       "flow": 1
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.34,
+        0.025
+       ],
+       "wall": 0.05,
+       "at": [
+        0,
+        0.215,
+        0
+       ],
+       "mat": "wood"
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.34,
+        0.025
+       ],
+       "wall": 0.05,
+       "at": [
+        0,
+        -0.17,
+        0
+       ],
+       "mat": "wood"
+      },
+      {
+       "is": "tube",
+       "path": [
+        [
+         0.14,
+         0.18,
+         0.02
+        ],
+        [
+         0.25,
+         0.15,
+         0.06
+        ],
+        [
+         0.27,
+         -0.15,
+         0.12
+        ],
+        [
+         0.2,
+         -0.36,
+         0.17
+        ]
+       ],
+       "thick": 0.016,
+       "mat": "copper",
+       "flow": 1
+      },
+      {
+       "is": "tube",
+       "path": [
+        [
+         -0.14,
+         -0.14,
+         0.02
+        ],
+        [
+         -0.25,
+         -0.18,
+         0.06
+        ],
+        [
+         -0.27,
+         -0.28,
+         0.12
+        ],
+        [
+         -0.2,
+         -0.36,
+         0.17
+        ]
+       ],
+       "thick": 0.016,
+       "mat": "copper",
+       "flow": -1
+      },
+      {
+       "is": "shell",
+       "name": "meter",
+       "size": [
+        0.32,
+        0.07
+       ],
+       "wall": 0.02,
+       "turn": [
+        90,
+        0,
+        0
+       ],
+       "at": [
+        0,
+        -0.36,
+        0.19
+       ],
+       "mat": "brass"
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.3,
+        0.02
+       ],
+       "turn": [
+        90,
+        0,
+        0
+       ],
+       "at": [
+        0,
+        -0.36,
+        0.18
+       ],
+       "mat": "paper"
+      },
+      {
+       "is": "box",
+       "size": [
+        0.006,
+        0.025,
+        0.004
+       ],
+       "at": [
+        0,
+        -0.25,
+        0.195
+       ],
+       "mat": "rubber"
+      },
+      {
+       "is": "group",
+       "at": [
+        0,
+        -0.36,
+        0.195
+       ],
+       "turn": [
+        0,
+        0,
+        -60
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.006,
+          0.02,
+          0.004
+         ],
+         "at": [
+          0,
+          0.115,
+          0
+         ],
+         "mat": "rubber"
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "at": [
+        0,
+        -0.36,
+        0.195
+       ],
+       "turn": [
+        0,
+        0,
+        -30
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.006,
+          0.02,
+          0.004
+         ],
+         "at": [
+          0,
+          0.115,
+          0
+         ],
+         "mat": "rubber"
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "at": [
+        0,
+        -0.36,
+        0.195
+       ],
+       "turn": [
+        0,
+        0,
+        30
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.006,
+          0.02,
+          0.004
+         ],
+         "at": [
+          0,
+          0.115,
+          0
+         ],
+         "mat": "rubber"
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "at": [
+        0,
+        -0.36,
+        0.195
+       ],
+       "turn": [
+        0,
+        0,
+        60
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.006,
+          0.02,
+          0.004
+         ],
+         "at": [
+          0,
+          0.115,
+          0
+         ],
+         "mat": "rubber"
+        }
+       ]
+      },
+      {
+       "is": "box",
+       "name": "needle",
+       "size": [
+        0.012,
+        0.2,
+        0.006
+       ],
+       "at": [
+        0,
+        -0.36,
+        0.2
+       ],
+       "mat": "paint",
+       "color": "#E8252B",
+       "to": {
+        "turn": [
+         0,
+         0,
+         -62
+        ]
+       }
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.03,
+        0.02
+       ],
+       "turn": [
+        90,
+        0,
+        0
+       ],
+       "at": [
+        0,
+        -0.36,
+        0.205
+       ],
+       "mat": "brass"
+      }
+     ]
+    },
+    "mag": {
+     "is": "build",
+     "at": [
+      0,
+      1.34,
+      0
+     ],
+     "parts": [
+      {
+       "is": "box",
+       "name": "north",
+       "size": [
+        0.11,
+        0.22,
+        0.11
+       ],
+       "at": [
+        0,
+        -0.11,
+        0
+       ],
+       "round": 0.015,
+       "mat": "paint",
+       "color": "#D93A2F"
+      },
+      {
+       "is": "box",
+       "name": "south",
+       "size": [
+        0.11,
+        0.22,
+        0.11
+       ],
+       "at": [
+        0,
+        0.11,
+        0
+       ],
+       "round": 0.015,
+       "mat": "paint",
+       "color": "#2D6FD0"
+      }
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Hold a magnet still, and nothing happens.",
+     "key": "still",
+     "see": "one magnet hangs over a coil; the needle of the meter does not move",
+     "cam": {
+      "look": [
+       0,
+       0.66,
+       0
+      ],
+      "size": 2.05,
+      "from": [
+       16,
+       10
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.06
+     },
+     "do": [
+      {
+       "who": "mag",
+       "act": "shake",
+       "amount": 0.25,
+       "on": "nothing"
+      }
+     ],
+     "music": {
+      "level": 0.35,
+      "on": 0
+     },
+     "gap": 0.25
+    },
+    {
+     "say": "But move it...",
+     "key": "move",
+     "see": "the magnet plunges into the coil, light runs through the wire, the needle jumps",
+     "do": [
+      {
+       "who": "mag",
+       "act": "move",
+       "to": [
+        0,
+        0.92,
+        0
+       ],
+       "on": "move",
+       "over": 0.42,
+       "sfx": "whoosh-fast-soft"
+      },
+      {
+       "who": "demo",
+       "act": "flow",
+       "on": "move",
+       "delay": 0.06,
+       "over": 0.15
+      },
+      {
+       "who": "demo",
+       "act": "fill",
+       "amount": 1,
+       "on": "move",
+       "delay": 0.1,
+       "over": 0.16,
+       "sfx": "move-spring"
+      }
+     ],
+     "hit": {
+      "on": "move",
+      "delay": 0.12,
+      "amount": 0.6,
+      "play": "impact-medium-firm",
+      "gain": 0.6
+     },
+     "music": {
+      "level": 1.1,
+      "on": "move"
+     },
+     "gap": 0.35
+    },
+    {
+     "say": "and it shoves the electricity already sitting inside the wire.",
+     "key": "shoves",
+     "see": "very close: beads of light race round the copper as the magnet slides up and down",
+     "cam": {
+      "look": "demo.coil",
+      "size": 0.62,
+      "from": [
+       -14,
+       8
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.05
+     },
+     "do": [
+      {
+       "who": "mag",
+       "act": "move",
+       "to": [
+        0,
+        1.12,
+        0
+       ],
+       "on": 0.15,
+       "over": 0.6,
+       "sfx": false
+      },
+      {
+       "who": "mag",
+       "act": "move",
+       "to": [
+        0,
+        0.86,
+        0
+       ],
+       "on": 0.8,
+       "over": 0.6,
+       "sfx": false
+      },
+      {
+       "who": "mag",
+       "act": "move",
+       "to": [
+        0,
+        1.1,
+        0
+       ],
+       "on": 1.45,
+       "over": 0.6,
+       "sfx": false
+      },
+      {
+       "who": "mag",
+       "act": "move",
+       "to": [
+        0,
+        0.9,
+        0
+       ],
+       "on": 2.1,
+       "over": 0.6,
+       "sfx": false
+      }
+     ],
+     "sfx": [
+      {
+       "play": "digital-interference",
+       "on": "shoves",
+       "dur": 1.6,
+       "gain": 0.18
+      }
+     ]
+    },
+    {
+     "say": "Michael Faraday did it by hand, in 1831. The second he stopped, so did the power.",
+     "key": "stopped",
+     "see": "the magnet stops, the light in the wire dies, the needle drops back",
+     "tag": "Faraday, 1831 \u00b7 Royal Institution",
+     "cam": [
+      {
+       "look": [
+        0,
+        0.62,
+        0
+       ],
+       "size": 1.9,
+       "from": [
+        -22,
+        16
+       ],
+       "on": 0,
+       "cut": true
+      },
+      {
+       "look": [
+        0,
+        0.37,
+        0.2
+       ],
+       "size": 0.62,
+       "from": [
+        0,
+        4
+       ],
+       "on": "stopped",
+       "cut": true
+      }
+     ],
+     "do": [
+      {
+       "who": "mag",
+       "act": "move",
+       "to": [
+        0,
+        1.12,
+        0
+       ],
+       "on": 0.2,
+       "over": 0.6,
+       "sfx": false
+      },
+      {
+       "who": "mag",
+       "act": "move",
+       "to": [
+        0,
+        0.86,
+        0
+       ],
+       "on": 0.9,
+       "over": 0.6,
+       "sfx": false
+      },
+      {
+       "who": "mag",
+       "act": "move",
+       "to": [
+        0,
+        1.1,
+        0
+       ],
+       "on": 1.6,
+       "over": 0.6,
+       "sfx": false
+      },
+      {
+       "who": "demo",
+       "act": "flow",
+       "amount": 0,
+       "on": "stopped",
+       "delay": 0.15,
+       "over": 0.25
+      },
+      {
+       "who": "demo",
+       "act": "fill",
+       "amount": 0,
+       "on": "stopped",
+       "delay": 0.15,
+       "over": 0.3,
+       "sfx": "move-spring"
+      }
+     ],
+     "quiet": {
+      "on": "so",
+      "for": 1.0
+     },
+     "gap": 0.3
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "workshop"
+   },
+   "cast": {
+    "gen": {
+     "is": "build",
+     "at": [
+      0,
+      0.52,
+      0
+     ],
+     "parts": [
+      {
+       "is": "box",
+       "name": "base",
+       "size": [
+        1.0,
+        0.05,
+        0.62
+       ],
+       "at": [
+        0,
+        -0.45,
+        0
+       ],
+       "mat": "iron",
+       "color": "#3A4149"
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.05,
+        0.03
+       ],
+       "sides": 6,
+       "at": [
+        -0.45,
+        -0.415,
+        0.26
+       ],
+       "mat": "steel",
+       "repeat": {
+        "n": 2,
+        "step": [
+         0.9,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "is": "box",
+       "size": [
+        0.12,
+        0.12,
+        0.5
+       ],
+       "at": [
+        -0.26,
+        -0.385,
+        0
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "repeat": {
+        "n": 2,
+        "step": [
+         0.52,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "is": "shell",
+       "name": "housing",
+       "size": [
+        0.76,
+        0.68
+       ],
+       "wall": 0.03,
+       "open": 130,
+       "turn": [
+        -20,
+        0,
+        90
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B"
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.83,
+        0.012
+       ],
+       "wall": 0.05,
+       "open": 130,
+       "turn": [
+        -20,
+        0,
+        90
+       ],
+       "at": [
+        -0.24,
+        0,
+        0
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "repeat": {
+        "n": 9,
+        "step": [
+         0.06,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "is": "shell",
+       "name": "lid",
+       "size": [
+        0.76,
+        0.68
+       ],
+       "wall": 0.03,
+       "open": 230,
+       "turn": [
+        160,
+        0,
+        90
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "to": {
+        "at": [
+         0,
+         0.3,
+         0.8
+        ],
+        "clear": 1
+       }
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.83,
+        0.012
+       ],
+       "wall": 0.05,
+       "open": 230,
+       "turn": [
+        160,
+        0,
+        90
+       ],
+       "at": [
+        -0.24,
+        0,
+        0
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "repeat": {
+        "n": 9,
+        "step": [
+         0.06,
+         0,
+         0
+        ]
+       },
+       "to": {
+        "at": [
+         -0.24,
+         0.3,
+         0.8
+        ],
+        "clear": 1
+       }
+      },
+      {
+       "is": "shell",
+       "name": "endL",
+       "size": [
+        0.8,
+        0.04
+       ],
+       "wall": 0.3,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        -0.355,
+        0,
+        0
+       ],
+       "mat": "iron"
+      },
+      {
+       "is": "shell",
+       "name": "endR",
+       "size": [
+        0.8,
+        0.04
+       ],
+       "wall": 0.3,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.355,
+        0,
+        0
+       ],
+       "mat": "iron"
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.036,
+        0.03
+       ],
+       "sides": 6,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.385,
+        0.35,
+        0
+       ],
+       "mat": "steel",
+       "repeat": {
+        "n": 10,
+        "around": "x"
+       }
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.036,
+        0.03
+       ],
+       "sides": 6,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        -0.385,
+        0.35,
+        0
+       ],
+       "mat": "steel",
+       "repeat": {
+        "n": 10,
+        "around": "x"
+       }
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.07,
+        0.012
+       ],
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.374,
+        0.22,
+        0
+       ],
+       "mat": "rubber",
+       "repeat": {
+        "n": 8,
+        "around": "x"
+       }
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.24,
+        0.09
+       ],
+       "wall": 0.07,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.41,
+        0,
+        0
+       ],
+       "mat": "steel"
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.24,
+        0.09
+       ],
+       "wall": 0.07,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        -0.41,
+        0,
+        0
+       ],
+       "mat": "steel"
+      },
+      {
+       "is": "shell",
+       "name": "stator",
+       "size": [
+        0.69,
+        0.36
+       ],
+       "wall": 0.045,
+       "open": 130,
+       "turn": [
+        -20,
+        0,
+        90
+       ],
+       "mat": "brushed",
+       "color": "#7C858F"
+      },
+      {
+       "is": "group",
+       "turn": [
+        160,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil0",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": -1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        205,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil1",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": 1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        250,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil2",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": -1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        295,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil3",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": 1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        340,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil4",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": -1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "name": "rotor",
+       "spin": 1,
+       "axis": "x",
+       "parts": [
+        {
+         "is": "cylinder",
+         "name": "shaft",
+         "size": [
+          0.075,
+          1.2
+         ],
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "at": [
+          -0.05,
+          0,
+          0
+         ],
+         "mat": "chrome"
+        },
+        {
+         "is": "cylinder",
+         "size": [
+          0.2,
+          0.4
+         ],
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "group",
+         "turn": [
+          0,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "north",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#D93A2F"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "group",
+         "turn": [
+          90,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "south",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#2D6FD0"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "group",
+         "turn": [
+          180,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "north2",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#D93A2F"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "group",
+         "turn": [
+          270,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "south2",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#2D6FD0"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "shell",
+         "size": [
+          0.37,
+          0.018
+         ],
+         "wall": 0.09,
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "at": [
+          -0.215,
+          0,
+          0
+         ],
+         "mat": "brass"
+        },
+        {
+         "is": "shell",
+         "size": [
+          0.37,
+          0.018
+         ],
+         "wall": 0.09,
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "at": [
+          0.215,
+          0,
+          0
+         ],
+         "mat": "brass"
+        },
+        {
+         "is": "fan",
+         "name": "turbine",
+         "size": 0.62,
+         "blades": 14,
+         "deep": 0.1,
+         "twist": 42,
+         "hub": 0.2,
+         "turn": [
+          0,
+          90,
+          0
+         ],
+         "at": [
+          -0.56,
+          0,
+          0
+         ],
+         "mat": "steel"
+        }
+       ]
+      },
+      {
+       "is": "box",
+       "name": "terminals",
+       "size": [
+        0.26,
+        0.12,
+        0.2
+       ],
+       "at": [
+        0,
+        0.45,
+        0
+       ],
+       "round": 0.03,
+       "mat": "plastic"
+      },
+      {
+       "is": "box",
+       "size": [
+        0.12,
+        0.05,
+        0.006
+       ],
+       "at": [
+        0,
+        0.45,
+        0.102
+       ],
+       "mat": "brass"
+      },
+      {
+       "is": "tube",
+       "path": [
+        [
+         0.12,
+         0.45,
+         0.05
+        ],
+        [
+         0.25,
+         0.47,
+         0.08
+        ],
+        [
+         0.29,
+         0.6,
+         0.09
+        ],
+        [
+         0.2,
+         0.68,
+         0.05
+        ],
+        [
+         0.08,
+         0.66,
+         0
+        ]
+       ],
+       "thick": 0.022,
+       "mat": "copper",
+       "flow": 1
+      },
+      {
+       "is": "tube",
+       "path": [
+        [
+         -0.12,
+         0.45,
+         0.05
+        ],
+        [
+         -0.25,
+         0.47,
+         0.08
+        ],
+        [
+         -0.29,
+         0.6,
+         0.09
+        ],
+        [
+         -0.2,
+         0.68,
+         0.05
+        ],
+        [
+         -0.08,
+         0.66,
+         0
+        ]
+       ],
+       "thick": 0.022,
+       "mat": "copper",
+       "flow": -1
+      }
+     ],
+     "fill": 1
+    },
+    "lamp": {
+     "is": "build",
+     "at": [
+      0,
+      1.415,
+      0
+     ],
+     "parts": [
+      {
+       "is": "cylinder",
+       "size": [
+        0.26,
+        0.05
+       ],
+       "at": [
+        0,
+        -0.36,
+        0
+       ],
+       "mat": "plastic"
+      },
+      {
+       "is": "lathe",
+       "mat": "glass",
+       "color": "#FFF4D6",
+       "profile": [
+        [
+         0.07,
+         -0.12
+        ],
+        [
+         0.09,
+         -0.06
+        ],
+        [
+         0.2,
+         0.12
+        ],
+        [
+         0.2,
+         0.28
+        ],
+        [
+         0.12,
+         0.39
+        ],
+        [
+         0,
+         0.42
+        ]
+       ]
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.15,
+        0.16
+       ],
+       "mat": "brass",
+       "at": [
+        0,
+        -0.2,
+        0
+       ]
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.2,
+        0.1
+       ],
+       "wall": 0.03,
+       "mat": "ceramic",
+       "at": [
+        0,
+        -0.29,
+        0
+       ]
+      },
+      {
+       "is": "ring",
+       "size": 0.155,
+       "thick": 0.02,
+       "mat": "brass",
+       "at": [
+        0,
+        -0.15,
+        0
+       ],
+       "turn": [
+        90,
+        0,
+        0
+       ],
+       "repeat": {
+        "n": 4,
+        "step": [
+         0,
+         -0.035,
+         0
+        ]
+       }
+      },
+      {
+       "is": "tube",
+       "path": [
+        [
+         -0.05,
+         -0.1,
+         0
+        ],
+        [
+         -0.06,
+         0.1,
+         0
+        ],
+        [
+         -0.04,
+         0.2,
+         0
+        ],
+        [
+         -0.02,
+         0.16,
+         0
+        ],
+        [
+         0,
+         0.2,
+         0
+        ],
+        [
+         0.02,
+         0.16,
+         0
+        ],
+        [
+         0.04,
+         0.2,
+         0
+        ],
+        [
+         0.06,
+         0.1,
+         0
+        ],
+        [
+         0.05,
+         -0.1,
+         0
+        ]
+       ],
+       "thick": 0.009,
+       "mat": "glow",
+       "color": "#3A2A20",
+       "to": {
+        "color": "#FFC24A",
+        "light": 3
+       }
+      },
+      {
+       "is": "ball",
+       "size": 0.3,
+       "at": [
+        0,
+        0.2,
+        0
+       ],
+       "mat": "glow",
+       "color": "#FFD98A",
+       "clear": 1,
+       "to": {
+        "clear": 0.88
+       }
+      }
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "So don't stop. Put the magnets on a wheel.",
+     "key": "wheel",
+     "see": "the magnets on their shaft start to turn, faster and faster",
+     "cam": {
+      "look": [
+       -0.12,
+       0.6,
+       0
+      ],
+      "size": 1.75,
+      "from": [
+       -46,
+       12
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.08
+     },
+     "do": [
+      {
+       "who": "gen",
+       "act": "run",
+       "speed": 0.75,
+       "on": "wheel",
+       "over": 1.1,
+       "sfx": "riser-1s-soft"
+      },
+      {
+       "who": "gen",
+       "act": "flow",
+       "on": "wheel",
+       "delay": 0.5,
+       "over": 0.6
+      }
+     ],
+     "music": {
+      "level": 1.25,
+      "on": "wheel"
+     }
+    },
+    {
+     "say": "Red, blue. Red, blue. Every pass is another shove, and the lamp stays lit.",
+     "key": "lit",
+     "see": "close: red and blue magnets sweep under a coil, each pass sends light through it; then the lamp burns steadily",
+     "cam": [
+      {
+       "look": "gen.coil4",
+       "size": 0.5,
+       "from": [
+        12,
+        24
+       ],
+       "on": 0,
+       "cut": true
+      },
+      {
+       "look": [
+        0,
+        1.02,
+        0
+       ],
+       "size": 2.1,
+       "from": [
+        -20,
+        9
+       ],
+       "on": "lamp",
+       "cut": true,
+       "push": 0.05
+      }
+     ],
+     "do": [
+      {
+       "who": "lamp",
+       "act": "fill",
+       "amount": 1,
+       "on": "lamp",
+       "delay": 0.1,
+       "over": 0.2,
+       "sfx": "mechanical-switch-heavy"
+      }
+     ],
+     "sfx": [
+      {
+       "play": "swish-soft",
+       "on": 0,
+       "gain": 0.5
+      },
+      {
+       "play": "swish-soft",
+       "on": "blue",
+       "gain": 0.5
+      }
+     ],
+     "hit": {
+      "on": "lamp",
+      "delay": 0.1,
+      "amount": 0.5,
+      "play": false
+     }
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "land",
+    "kind": "grass",
+    "trees": 14
+   },
+   "cast": {
+    "mill": {
+     "is": "build",
+     "at": [
+      0,
+      14.6,
+      -12
+     ],
+     "parts": [
+      {
+       "is": "cylinder",
+       "name": "tower",
+       "size": [
+        0.32,
+        4.2
+       ],
+       "top": 0.16,
+       "at": [
+        0,
+        -2.1,
+        -0.25
+       ],
+       "mat": "paint",
+       "color": "#E9EDF0"
+      },
+      {
+       "is": "box",
+       "size": [
+        0.24,
+        0.24,
+        0.62
+       ],
+       "at": [
+        0,
+        0,
+        -0.22
+       ],
+       "round": 0.08,
+       "mat": "paint",
+       "color": "#E9EDF0"
+      },
+      {
+       "is": "group",
+       "name": "rotor",
+       "spin": 1,
+       "axis": "z",
+       "at": [
+        0,
+        0,
+        0.16
+       ],
+       "parts": [
+        {
+         "is": "fan",
+         "size": 3,
+         "blades": 3,
+         "deep": 0.1,
+         "twist": 18,
+         "hub": 0.2,
+         "wide": 0.26,
+         "mat": "paint",
+         "color": "#F4F6F7"
+        },
+        {
+         "is": "ball",
+         "size": 0.27,
+         "mat": "paint",
+         "color": "#D93A2F",
+         "at": [
+          0,
+          0,
+          0.05
+         ]
+        }
+       ]
+      }
+     ],
+     "size": 3.5,
+     "run": 0.3
+    }
+   },
+   "beats": [
+    {
+     "say": "All it needs is a push. Wind will do.",
+     "key": "wind",
+     "see": "a white wind turbine turns over green hills",
+     "cam": {
+      "look": [
+       0,
+       10.6,
+       -12
+      ],
+      "size": 19,
+      "from": [
+       24,
+       -5
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.05
+     },
+     "sfx": [
+      {
+       "play": "whoosh-slow-soft",
+       "on": "wind",
+       "gain": 0.7
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "workshop",
+    "color": "#2E5B6B"
+   },
+   "cast": {
+    "wheel": {
+     "is": "build",
+     "at": [
+      0,
+      0.95,
+      0
+     ],
+     "parts": [
+      {
+       "is": "group",
+       "name": "rotor",
+       "spin": 1,
+       "axis": "z",
+       "parts": [
+        {
+         "is": "fan",
+         "size": 1.05,
+         "blades": 12,
+         "deep": 0.16,
+         "twist": 40,
+         "hub": 0.3,
+         "mat": "brass"
+        },
+        {
+         "is": "cylinder",
+         "size": [
+          0.12,
+          0.7
+         ],
+         "turn": [
+          90,
+          0,
+          0
+         ],
+         "at": [
+          0,
+          0,
+          -0.3
+         ],
+         "mat": "chrome"
+        }
+       ]
+      },
+      {
+       "is": "shell",
+       "name": "ring",
+       "size": [
+        1.3,
+        0.26
+       ],
+       "wall": 0.1,
+       "turn": [
+        90,
+        0,
+        0
+       ],
+       "mat": "iron"
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.05,
+        0.04
+       ],
+       "sides": 6,
+       "turn": [
+        90,
+        0,
+        0
+       ],
+       "at": [
+        0,
+        0.6,
+        0.14
+       ],
+       "mat": "steel",
+       "repeat": {
+        "n": 12,
+        "around": "z"
+       }
+      },
+      {
+       "is": "box",
+       "size": [
+        0.9,
+        0.3,
+        0.3
+       ],
+       "at": [
+        0,
+        -0.79,
+        0
+       ],
+       "mat": "iron"
+      }
+     ],
+     "run": 0.8
+    },
+    "w": {
+     "is": "splash",
+     "at": [
+      -0.3,
+      1.95,
+      0.17
+     ],
+     "dir": [
+      0.03,
+      -1,
+      0.03
+     ],
+     "on": true,
+     "speed": 3.2,
+     "spread": 0.07,
+     "count": 6000,
+     "size": 0.014,
+     "area": [
+      0.22,
+      0.1
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "So will falling water.",
+     "key": "water",
+     "see": "water crashes onto a brass turbine wheel and spins it",
+     "cam": {
+      "look": [
+       0,
+       1,
+       0
+      ],
+      "size": 1.9,
+      "from": [
+       16,
+       8
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.05
+     },
+     "sfx": [
+      {
+       "play": "props-splash",
+       "on": 0,
+       "gain": 0.7
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "workshop",
+    "color": "#5A3B30"
+   },
+   "cast": {
+    "wheel": {
+     "is": "build",
+     "at": [
+      0,
+      0.95,
+      0
+     ],
+     "parts": [
+      {
+       "is": "group",
+       "name": "rotor",
+       "spin": 1,
+       "axis": "z",
+       "parts": [
+        {
+         "is": "fan",
+         "size": 1.05,
+         "blades": 12,
+         "deep": 0.16,
+         "twist": 40,
+         "hub": 0.3,
+         "mat": "brass"
+        },
+        {
+         "is": "cylinder",
+         "size": [
+          0.12,
+          0.7
+         ],
+         "turn": [
+          90,
+          0,
+          0
+         ],
+         "at": [
+          0,
+          0,
+          -0.3
+         ],
+         "mat": "chrome"
+        }
+       ]
+      },
+      {
+       "is": "shell",
+       "name": "ring",
+       "size": [
+        1.3,
+        0.26
+       ],
+       "wall": 0.1,
+       "turn": [
+        90,
+        0,
+        0
+       ],
+       "mat": "iron"
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.05,
+        0.04
+       ],
+       "sides": 6,
+       "turn": [
+        90,
+        0,
+        0
+       ],
+       "at": [
+        0,
+        0.6,
+        0.14
+       ],
+       "mat": "steel",
+       "repeat": {
+        "n": 12,
+        "around": "z"
+       }
+      },
+      {
+       "is": "box",
+       "size": [
+        0.9,
+        0.3,
+        0.3
+       ],
+       "at": [
+        0,
+        -0.79,
+        0
+       ],
+       "mat": "iron"
+      }
+     ],
+     "run": 1.1
+    },
+    "s": {
+     "is": "steam",
+     "at": [
+      -0.35,
+      0.75,
+      0.2
+     ],
+     "dir": [
+      0.25,
+      1,
+      0.35
+     ],
+     "on": true,
+     "count": 700
+    }
+   },
+   "beats": [
+    {
+     "say": "Or steam.",
+     "key": "steam",
+     "see": "white steam blasts through the turbine wheel, which spins even faster",
+     "cam": {
+      "look": [
+       0,
+       1,
+       0
+      ],
+      "size": 1.6,
+      "from": [
+       -22,
+       6
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.08
+     },
+     "sfx": [
+      {
+       "play": "hiss",
+       "on": 0,
+       "dur": 1.0,
+       "gain": 0.6
+      }
+     ],
+     "gap": 0.3
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "room",
+    "wall": "#3B4C63",
+    "floor": "#6B4A34",
+    "light": 0.4
+   },
+   "cast": {
+    "her": {
+     "is": "person",
+     "model": "woman_casual",
+     "at": [
+      -0.2,
+      -0.12
+     ],
+     "turn": 40,
+     "look": "lamp",
+     "pose": "stand"
+    },
+    "table": {
+     "is": "build",
+     "at": [
+      0.42,
+      0.42,
+      0.1
+     ],
+     "parts": [
+      {
+       "is": "box",
+       "size": [
+        0.6,
+        0.05,
+        0.5
+       ],
+       "at": [
+        0,
+        0.38,
+        0
+       ],
+       "mat": "wood"
+      },
+      {
+       "is": "box",
+       "size": [
+        0.05,
+        0.8,
+        0.05
+       ],
+       "at": [
+        -0.25,
+        -0.02,
+        -0.2
+       ],
+       "mat": "wood",
+       "repeat": {
+        "n": 2,
+        "step": [
+         0.5,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "is": "box",
+       "size": [
+        0.05,
+        0.8,
+        0.05
+       ],
+       "at": [
+        -0.25,
+        -0.02,
+        0.2
+       ],
+       "mat": "wood",
+       "repeat": {
+        "n": 2,
+        "step": [
+         0.5,
+         0,
+         0
+        ]
+       }
+      }
+     ]
+    },
+    "lamp": {
+     "is": "build",
+     "at": [
+      0.36,
+      1.02,
+      0.12
+     ],
+     "parts": [
+      {
+       "is": "cylinder",
+       "size": [
+        0.26,
+        0.05
+       ],
+       "at": [
+        0,
+        -0.36,
+        0
+       ],
+       "mat": "plastic"
+      },
+      {
+       "is": "lathe",
+       "mat": "glass",
+       "color": "#FFF4D6",
+       "profile": [
+        [
+         0.07,
+         -0.12
+        ],
+        [
+         0.09,
+         -0.06
+        ],
+        [
+         0.2,
+         0.12
+        ],
+        [
+         0.2,
+         0.28
+        ],
+        [
+         0.12,
+         0.39
+        ],
+        [
+         0,
+         0.42
+        ]
+       ]
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.15,
+        0.16
+       ],
+       "mat": "brass",
+       "at": [
+        0,
+        -0.2,
+        0
+       ]
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.2,
+        0.1
+       ],
+       "wall": 0.03,
+       "mat": "ceramic",
+       "at": [
+        0,
+        -0.29,
+        0
+       ]
+      },
+      {
+       "is": "ring",
+       "size": 0.155,
+       "thick": 0.02,
+       "mat": "brass",
+       "at": [
+        0,
+        -0.15,
+        0
+       ],
+       "turn": [
+        90,
+        0,
+        0
+       ],
+       "repeat": {
+        "n": 4,
+        "step": [
+         0,
+         -0.035,
+         0
+        ]
+       }
+      },
+      {
+       "is": "tube",
+       "path": [
+        [
+         -0.05,
+         -0.1,
+         0
+        ],
+        [
+         -0.06,
+         0.1,
+         0
+        ],
+        [
+         -0.04,
+         0.2,
+         0
+        ],
+        [
+         -0.02,
+         0.16,
+         0
+        ],
+        [
+         0,
+         0.2,
+         0
+        ],
+        [
+         0.02,
+         0.16,
+         0
+        ],
+        [
+         0.04,
+         0.2,
+         0
+        ],
+        [
+         0.06,
+         0.1,
+         0
+        ],
+        [
+         0.05,
+         -0.1,
+         0
+        ]
+       ],
+       "thick": 0.009,
+       "mat": "glow",
+       "color": "#3A2A20",
+       "to": {
+        "color": "#FFC24A",
+        "light": 3
+       }
+      },
+      {
+       "is": "ball",
+       "size": 0.3,
+       "at": [
+        0,
+        0.2,
+        0
+       ],
+       "mat": "glow",
+       "color": "#FFD98A",
+       "clear": 1,
+       "to": {
+        "clear": 0.88
+       }
+      }
+     ],
+     "size": 0.5
+    }
+   },
+   "beats": [
+    {
+     "say": "So when you flip a switch tonight, a magnet is probably spinning for you somewhere.",
+     "key": "magnet",
+     "see": "a woman in a dark room; her lamp comes on and lights her face",
+     "cam": {
+      "look": [
+       0.13,
+       1.2,
+       0
+      ],
+      "size": 1.5,
+      "from": [
+       12,
+       6
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.06
+     },
+     "do": [
+      {
+       "who": "lamp",
+       "act": "fill",
+       "amount": 1,
+       "on": "switch",
+       "over": 0.15,
+       "sfx": "mechanical-switch-heavy"
+      },
+      {
+       "who": "her",
+       "act": "face",
+       "to": "happy",
+       "on": "tonight"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "workshop",
+    "light": 0.55
+   },
+   "cast": {
+    "gen": {
+     "is": "build",
+     "at": [
+      0,
+      0.52,
+      0
+     ],
+     "parts": [
+      {
+       "is": "box",
+       "name": "base",
+       "size": [
+        1.0,
+        0.05,
+        0.62
+       ],
+       "at": [
+        0,
+        -0.45,
+        0
+       ],
+       "mat": "iron",
+       "color": "#3A4149"
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.05,
+        0.03
+       ],
+       "sides": 6,
+       "at": [
+        -0.45,
+        -0.415,
+        0.26
+       ],
+       "mat": "steel",
+       "repeat": {
+        "n": 2,
+        "step": [
+         0.9,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "is": "box",
+       "size": [
+        0.12,
+        0.12,
+        0.5
+       ],
+       "at": [
+        -0.26,
+        -0.385,
+        0
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "repeat": {
+        "n": 2,
+        "step": [
+         0.52,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "is": "shell",
+       "name": "housing",
+       "size": [
+        0.76,
+        0.68
+       ],
+       "wall": 0.03,
+       "open": 130,
+       "turn": [
+        -20,
+        0,
+        90
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B"
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.83,
+        0.012
+       ],
+       "wall": 0.05,
+       "open": 130,
+       "turn": [
+        -20,
+        0,
+        90
+       ],
+       "at": [
+        -0.24,
+        0,
+        0
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "repeat": {
+        "n": 9,
+        "step": [
+         0.06,
+         0,
+         0
+        ]
+       }
+      },
+      {
+       "is": "shell",
+       "name": "lid",
+       "size": [
+        0.76,
+        0.68
+       ],
+       "wall": 0.03,
+       "open": 230,
+       "turn": [
+        160,
+        0,
+        90
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "to": {
+        "at": [
+         0,
+         0.3,
+         0.8
+        ],
+        "clear": 1
+       }
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.83,
+        0.012
+       ],
+       "wall": 0.05,
+       "open": 230,
+       "turn": [
+        160,
+        0,
+        90
+       ],
+       "at": [
+        -0.24,
+        0,
+        0
+       ],
+       "mat": "paint",
+       "color": "#2F7D5B",
+       "repeat": {
+        "n": 9,
+        "step": [
+         0.06,
+         0,
+         0
+        ]
+       },
+       "to": {
+        "at": [
+         -0.24,
+         0.3,
+         0.8
+        ],
+        "clear": 1
+       }
+      },
+      {
+       "is": "shell",
+       "name": "endL",
+       "size": [
+        0.8,
+        0.04
+       ],
+       "wall": 0.3,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        -0.355,
+        0,
+        0
+       ],
+       "mat": "iron"
+      },
+      {
+       "is": "shell",
+       "name": "endR",
+       "size": [
+        0.8,
+        0.04
+       ],
+       "wall": 0.3,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.355,
+        0,
+        0
+       ],
+       "mat": "iron"
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.036,
+        0.03
+       ],
+       "sides": 6,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.385,
+        0.35,
+        0
+       ],
+       "mat": "steel",
+       "repeat": {
+        "n": 10,
+        "around": "x"
+       }
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.036,
+        0.03
+       ],
+       "sides": 6,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        -0.385,
+        0.35,
+        0
+       ],
+       "mat": "steel",
+       "repeat": {
+        "n": 10,
+        "around": "x"
+       }
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.07,
+        0.012
+       ],
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.374,
+        0.22,
+        0
+       ],
+       "mat": "rubber",
+       "repeat": {
+        "n": 8,
+        "around": "x"
+       }
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.24,
+        0.09
+       ],
+       "wall": 0.07,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        0.41,
+        0,
+        0
+       ],
+       "mat": "steel"
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.24,
+        0.09
+       ],
+       "wall": 0.07,
+       "turn": [
+        0,
+        0,
+        90
+       ],
+       "at": [
+        -0.41,
+        0,
+        0
+       ],
+       "mat": "steel"
+      },
+      {
+       "is": "shell",
+       "name": "stator",
+       "size": [
+        0.69,
+        0.36
+       ],
+       "wall": 0.045,
+       "open": 130,
+       "turn": [
+        -20,
+        0,
+        90
+       ],
+       "mat": "brushed",
+       "color": "#7C858F"
+      },
+      {
+       "is": "group",
+       "turn": [
+        160,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil0",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": -1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        205,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil1",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": 1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        250,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil2",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": -1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        295,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil3",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": 1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "turn": [
+        340,
+        0,
+        0
+       ],
+       "parts": [
+        {
+         "is": "box",
+         "size": [
+          0.32,
+          0.13,
+          0.07
+         ],
+         "at": [
+          0,
+          0.265,
+          0
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "coil",
+         "name": "coil4",
+         "size": [
+          0.36,
+          0.075,
+          0.12
+         ],
+         "at": [
+          0,
+          0.262,
+          0
+         ],
+         "turns": 7,
+         "layers": 2,
+         "thick": 0.0105,
+         "mat": "copper",
+         "flow": -1
+        }
+       ]
+      },
+      {
+       "is": "group",
+       "name": "rotor",
+       "spin": 1,
+       "axis": "x",
+       "parts": [
+        {
+         "is": "cylinder",
+         "name": "shaft",
+         "size": [
+          0.075,
+          1.2
+         ],
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "at": [
+          -0.05,
+          0,
+          0
+         ],
+         "mat": "chrome"
+        },
+        {
+         "is": "cylinder",
+         "size": [
+          0.2,
+          0.4
+         ],
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "mat": "iron"
+        },
+        {
+         "is": "group",
+         "turn": [
+          0,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "north",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#D93A2F"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "group",
+         "turn": [
+          90,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "south",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#2D6FD0"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "group",
+         "turn": [
+          180,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "north2",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#D93A2F"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "group",
+         "turn": [
+          270,
+          0,
+          0
+         ],
+         "parts": [
+          {
+           "is": "shell",
+           "name": "south2",
+           "size": [
+            0.4,
+            0.4
+           ],
+           "wall": 0.085,
+           "open": 298,
+           "turn": [
+            180,
+            0,
+            90
+           ],
+           "mat": "paint",
+           "color": "#2D6FD0"
+          },
+          {
+           "is": "cylinder",
+           "size": [
+            0.026,
+            0.02
+           ],
+           "sides": 6,
+           "turn": [
+            90,
+            0,
+            0
+           ],
+           "at": [
+            -0.13,
+            0,
+            0.199
+           ],
+           "mat": "steel",
+           "repeat": {
+            "n": 3,
+            "step": [
+             0.13,
+             0,
+             0
+            ]
+           }
+          }
+         ]
+        },
+        {
+         "is": "shell",
+         "size": [
+          0.37,
+          0.018
+         ],
+         "wall": 0.09,
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "at": [
+          -0.215,
+          0,
+          0
+         ],
+         "mat": "brass"
+        },
+        {
+         "is": "shell",
+         "size": [
+          0.37,
+          0.018
+         ],
+         "wall": 0.09,
+         "turn": [
+          0,
+          0,
+          90
+         ],
+         "at": [
+          0.215,
+          0,
+          0
+         ],
+         "mat": "brass"
+        },
+        {
+         "is": "fan",
+         "name": "turbine",
+         "size": 0.62,
+         "blades": 14,
+         "deep": 0.1,
+         "twist": 42,
+         "hub": 0.2,
+         "turn": [
+          0,
+          90,
+          0
+         ],
+         "at": [
+          -0.56,
+          0,
+          0
+         ],
+         "mat": "steel"
+        }
+       ]
+      },
+      {
+       "is": "box",
+       "name": "terminals",
+       "size": [
+        0.26,
+        0.12,
+        0.2
+       ],
+       "at": [
+        0,
+        0.45,
+        0
+       ],
+       "round": 0.03,
+       "mat": "plastic"
+      },
+      {
+       "is": "box",
+       "size": [
+        0.12,
+        0.05,
+        0.006
+       ],
+       "at": [
+        0,
+        0.45,
+        0.102
+       ],
+       "mat": "brass"
+      },
+      {
+       "is": "tube",
+       "path": [
+        [
+         0.12,
+         0.45,
+         0.05
+        ],
+        [
+         0.25,
+         0.47,
+         0.08
+        ],
+        [
+         0.29,
+         0.6,
+         0.09
+        ],
+        [
+         0.2,
+         0.68,
+         0.05
+        ],
+        [
+         0.08,
+         0.66,
+         0
+        ]
+       ],
+       "thick": 0.022,
+       "mat": "copper",
+       "flow": 1
+      },
+      {
+       "is": "tube",
+       "path": [
+        [
+         -0.12,
+         0.45,
+         0.05
+        ],
+        [
+         -0.25,
+         0.47,
+         0.08
+        ],
+        [
+         -0.29,
+         0.6,
+         0.09
+        ],
+        [
+         -0.2,
+         0.68,
+         0.05
+        ],
+        [
+         -0.08,
+         0.66,
+         0
+        ]
+       ],
+       "thick": 0.022,
+       "mat": "copper",
+       "flow": -1
+      }
+     ],
+     "fill": 1,
+     "run": 0.7,
+     "flow": 1
+    },
+    "lamp": {
+     "is": "build",
+     "at": [
+      0,
+      1.415,
+      0
+     ],
+     "parts": [
+      {
+       "is": "cylinder",
+       "size": [
+        0.26,
+        0.05
+       ],
+       "at": [
+        0,
+        -0.36,
+        0
+       ],
+       "mat": "plastic"
+      },
+      {
+       "is": "lathe",
+       "mat": "glass",
+       "color": "#FFF4D6",
+       "profile": [
+        [
+         0.07,
+         -0.12
+        ],
+        [
+         0.09,
+         -0.06
+        ],
+        [
+         0.2,
+         0.12
+        ],
+        [
+         0.2,
+         0.28
+        ],
+        [
+         0.12,
+         0.39
+        ],
+        [
+         0,
+         0.42
+        ]
+       ]
+      },
+      {
+       "is": "cylinder",
+       "size": [
+        0.15,
+        0.16
+       ],
+       "mat": "brass",
+       "at": [
+        0,
+        -0.2,
+        0
+       ]
+      },
+      {
+       "is": "shell",
+       "size": [
+        0.2,
+        0.1
+       ],
+       "wall": 0.03,
+       "mat": "ceramic",
+       "at": [
+        0,
+        -0.29,
+        0
+       ]
+      },
+      {
+       "is": "ring",
+       "size": 0.155,
+       "thick": 0.02,
+       "mat": "brass",
+       "at": [
+        0,
+        -0.15,
+        0
+       ],
+       "turn": [
+        90,
+        0,
+        0
+       ],
+       "repeat": {
+        "n": 4,
+        "step": [
+         0,
+         -0.035,
+         0
+        ]
+       }
+      },
+      {
+       "is": "tube",
+       "path": [
+        [
+         -0.05,
+         -0.1,
+         0
+        ],
+        [
+         -0.06,
+         0.1,
+         0
+        ],
+        [
+         -0.04,
+         0.2,
+         0
+        ],
+        [
+         -0.02,
+         0.16,
+         0
+        ],
+        [
+         0,
+         0.2,
+         0
+        ],
+        [
+         0.02,
+         0.16,
+         0
+        ],
+        [
+         0.04,
+         0.2,
+         0
+        ],
+        [
+         0.06,
+         0.1,
+         0
+        ],
+        [
+         0.05,
+         -0.1,
+         0
+        ]
+       ],
+       "thick": 0.009,
+       "mat": "glow",
+       "color": "#3A2A20",
+       "to": {
+        "color": "#FFC24A",
+        "light": 3
+       }
+      },
+      {
+       "is": "ball",
+       "size": 0.3,
+       "at": [
+        0,
+        0.2,
+        0
+       ],
+       "mat": "glow",
+       "color": "#FFD98A",
+       "clear": 1,
+       "to": {
+        "clear": 0.88
+       }
+      }
+     ],
+     "fill": 1
+    }
+   },
+   "beats": [
+    {
+     "say": "And still, nothing is touching the wire.",
+     "key": "nothing",
+     "see": "back in the machine: the magnets whirl past the copper and never touch it",
+     "cam": {
+      "look": [
+       0.02,
+       0.62,
+       0.1
+      ],
+      "size": 1.05,
+      "from": [
+       14,
+       12
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.06
+     },
+     "music": {
+      "level": 0.7,
+      "on": 0
+     },
+     "sfx": [
+      {
+       "play": "rumble",
+       "on": 0,
+       "dur": 2.4,
+       "gain": 0.45
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

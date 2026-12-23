@@ -268,9 +268,12 @@ def build(name, o):
     out = SHARED / 'cast' / f'{name}.glb'; G.save(out)
     print(f'{out}  {out.stat().st_size / 1e6:.1f} MB, {V[used, 1].max():.2f} m tall')
 
+CAST = {'man_suit': '--age 38 --skin middleage_caucasian_male --hair short04 --clothes male_elegantsuit01 --shoes shoes04 --face 21', 'worker': '--age 32 --skin young_african_male --hair short03 --clothes male_worksuit01 --shoes shoes03 --face 33', 'man_casual': '--age 27 --hair short02 --clothes male_casualsuit04 --shoes shoes01 --face 8',
+    'woman_suit': '--sex female --age 34 --skin young_caucasian_female --hair bob02 --clothes female_elegantsuit01 --shoes shoes02 --face 14', 'woman_casual': '--sex female --age 27 --skin young_african_female --hair ponytail01 --clothes female_casualsuit01 --shoes shoes01 --face 45', 'old_man': '--age 72 --skin old_caucasian_male --hair short01 --clothes male_casualsuit03 --shoes shoes04 --face 12'}   # ready people the guides name
+
 def options(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('name', nargs='?'); ap.add_argument('--setup', action='store_true'); ap.add_argument('--list', action='store_true'); ap.add_argument('--self-test', action='store_true')
+    ap.add_argument('name', nargs='?'); ap.add_argument('--setup', action='store_true'); ap.add_argument('--list', action='store_true'); ap.add_argument('--cast', action='store_true', help='make the six ready people'); ap.add_argument('--self-test', action='store_true')
     ap.add_argument('--sex', choices=['male', 'female'], default='male'); ap.add_argument('--age', type=float, default=28)
     for k in ('weight', 'muscle', 'height'): ap.add_argument('--' + k, type=float, default=.5)
     for k, d in (('skin', 'young_caucasian_male2'), ('hair', 'short02'), ('clothes', 'male_casualsuit04'), ('shoes', 'shoes02'), ('hat', 'none'), ('shirt', None), ('eyes', 'brownlight'), ('brows', 'eyebrow009')): ap.add_argument('--' + k, default=d)
@@ -285,6 +288,10 @@ if __name__ == '__main__':
         assert ramp(.25, [(0, 'a'), (.5, 'b'), (1, 'c')]) == {'a': .5, 'b': .5} and ramp(9, [(0, 'a'), (1, 'b')]) == {'b': 1}
         assert np.allclose(quat(np.eye(3)), [0, 0, 0, 1]); print('SELF-TEST OK'); sys.exit()
     if not (MH / 'sys/skins').is_dir(): sys.exit('run make_character.py --setup first')
+    if o.cast:
+        for n, a in CAST.items():
+            if not (SHARED / f'cast/{n}.glb').exists(): build(n, options([n, *a.split()]))
+        sys.exit()
     if o.list or not o.name:
         for k in ('skins', 'hair', 'clothes', 'eyebrows'): print(k + ':', ' '.join(sorted(p.name for p in (MH / 'sys' / k).iterdir() if p.is_dir())))
         print('eyes:', ' '.join(sorted(p.stem for p in (MH / 'sys/eyes/materials').glob('*.mhmat')))); sys.exit()

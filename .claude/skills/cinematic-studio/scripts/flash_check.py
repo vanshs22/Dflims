@@ -18,6 +18,7 @@ def problems(a, fps, known=()):
     for p, q in zip(cuts, cuts[1:]):
         if (q - p) / fps < .2 and d[p - 1] > 9 and d[q - 1] > 9: out.append((p / fps, f'a picture that lasts only {(q - p) / fps * 1000:.0f} ms'))
     marks = [min(n - 2, int(np.ceil(t * fps - 1e-6))) for t in known if t > .1]   # with the real cuts known, a sudden action inside a shot is not a cut
+    marks = [max(range(max(1, c - 2), min(n - 1, c + 3)), key=lambda i: d[i - 1]) for c in marks]   # a joined video can sit a frame or two late: take the change you can see
     for c in (marks or cuts):
         k = max(2, round(.34 * fps)); nxt = min([x for x in cuts if x > c] + [n]) - 1; e, g = min(c + k, nxt), min(c + 2 * k, nxt)
         if e - c < 2 or g - e < 2: continue
@@ -29,6 +30,7 @@ def self_test():
     r = np.random.default_rng(1); s = [np.kron(r.uniform(0, 255, (8, 6, 3)), np.ones((16, 12, 1))).astype(np.float32) for _ in range(4)]; roll = lambda im, n: [np.roll(im, i // 6, 1) for i in range(n)]
     good = np.array(roll(s[0], 40) + roll(s[1], 40)); assert problems(good, 30) == [], problems(good, 30)
     assert 'only' in problems(np.array(roll(s[0], 40) + [s[2]] * 3 + roll(s[1], 40)), 30)[0][1]
+    assert problems(good, 30, [39 / 30]) == [], problems(good, 30, [39 / 30])
     fade = [s[2] * (1 - i / 8) + s[1] * i / 8 for i in range(8)]; assert 'opens' in problems(np.array(roll(s[0], 40) + fade + roll(s[1], 40)), 30)[0][1]; print('SELF-TEST OK')
 
 if __name__ == '__main__':

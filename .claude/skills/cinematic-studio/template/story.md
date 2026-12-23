@@ -37,3 +37,11 @@ Fill this in before you change `film.json`. Each step is explained in the skill'
 
 ## 6. Ending
 - Last line, and how the last picture runs into the first: ...
+
+## 7. Shots (the director)
+| Line | What happens | Place and light | Camera: how near, from where | They feel |
+|---|---|---|---|---|
+| ... | ... | ... | ... | ... |
+
+- Things, people and places to build, with a photo or drawing looked at for each: ...
+- The one strong colour, and what it means: ...

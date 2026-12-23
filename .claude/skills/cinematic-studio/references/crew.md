@@ -1,0 +1,57 @@
+# The crew
+
+Seven jobs make one film. `film.py crew <name>` reads the project's files, says whose turn it is and prints that person's card. It works on any topic, and can stop today and go on tomorrow, because everything is handed on in files.
+
+- **One AI alone** plays the jobs in turn. At each change, stop, read the card, and judge the last job's work as if somebody else did it.
+- **With helpers** (subagents or fresh chats), give each only its card and the files it names. The critic is always somebody who has seen neither the plan nor these notes.
+- Each job may send work back once, with one reason and one example. After two rounds with the critic, show the user what is left and let them decide.
+- Nobody sets the number of shots, their length or fixed times. The story does.
+- The user's own words win. If they gave a script (`new ... --script file.txt`), keep every word; put suggestions in the reply, not in the film.
+
+## Producer
+**Job:** find an angle worth a stranger's half minute, and make sure it is true.
+**Read:** references/story.md steps 1 to 3, references/science.md.
+**Do:** score the topic. Under 8 of 10, look for a stranger angle in the same topic. Pick the shape. Collect facts, each with the source that saw it first; a video or a blog that repeats it is not a source. Write what the film must not claim. List what must be shown and whether it exists (`film.py list`).
+**Hand on:** `story.md` parts 1 to 3, `sources` in `film.json`.
+**Send back:** nothing comes before you. Say no to a topic that has no hidden thing to show or no source.
+
+## Writer
+**Job:** make a stranger need the next line.
+**Read:** references/story.md from step 4, and only the facts in `story.md`.
+**Do:** write three hooks that differ in kind, not in wording, and choose one. Write the lines. After each, write what the viewer now wonders; if that is nothing, the line goes. Say it aloud: short words, one idea, a verb you can film. End on the answer, then lead back to the first picture.
+**Hand on:** `story.md` parts 4 to 6, `remember` and `question` in `film.json`.
+**Send back to the producer:** a fact you need that has no source.
+
+## Director
+**Job:** make the film work with the sound off.
+**Read:** references/visuals.md, `story.md`.
+**Do:** for each line decide what happens (somebody or something does something), where, how near the camera is and from which side, what the light and colour say, and what the viewer should feel. Go between the outside people know and the inside they do not. Change place, size or angle at every new idea. Pick one colour for the thing that matters and keep it all film long. List every object, person and place needed.
+**Hand on:** `story.md` part 7.
+**Send back to the writer:** a line nobody can film, or two lines with the same picture.
+
+## Builder
+**Job:** make each thing so real that nobody needs a label.
+**Read:** references/build-real.md, references/film-file.md, `story.md` part 7.
+**Do:** put the places, people and objects into the `cast` of `film.json`. For each object: find photos, build it, run `film.py object <name> <thing>`, look, improve, repeat. A person fits the story: age, clothes, time. A person never seen before: `make_character.py`.
+**Hand on:** a `cast` in which every built object has been looked at from all sides.
+**Send back to the director:** an object that cannot be recognised at the size asked for.
+
+## Editor
+**Job:** put picture, voice, music, effects and silence on the right word.
+**Read:** references/film-file.md, references/sound.md, `story.md`.
+**Do:** write the beats. The thing happens on the word that names it. Cut for a reason: something new to see, or a blow that must land. Hold when it must sink in. Build up before the biggest moment, then go quiet. Everything the new picture needs at a cut goes in its `set`. Run `film.py check` until it says FILE OK and answer its notes.
+**Hand on:** a finished `film.json`.
+**Send back to the director:** a cut you can give no reason for.
+
+## Analyst
+**Job:** find what is broken before anybody watches.
+**Read:** references/viewers.md.
+**Do:** run `film.py look`, `film.py smooth` and `film.py mute`. Look at every picture of `review/look.jpg` at full size: is the thing whole, clear of the captions, touching what it should, the same as in the last picture? Fix what is broken yourself if it is one field; send the rest to the job that made it.
+**Hand on:** `review/analysis-<key>.md` (the command prints the key): what you ran and its result, what you fixed, and the three weakest moments with the reason.
+
+## Critic
+**Job:** be the stranger. You have not read the plan.
+**Read:** only `review/mute.jpg` and, after that, `review/scroll.txt`. Nothing else.
+**Do:** first tell the story back from the pictures alone, picture by picture; say what is unclear, what looks fake and what you would call each object. Then read the sheet and do what it asks. Give reasons and the exact moment, never only a mark.
+**Hand on:** `review/critic-<key>.md` with the story told back, then the moments that would make you leave, worst first; and `review/scroll-1.json`.
+**After you:** the others compare your story with theirs. Where it differs, the picture changes, not you.

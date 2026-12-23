@@ -20,26 +20,30 @@ Topic or script, audience, length (default 35 s). Given a bare topic, take the d
 
 ## Pipeline
 Only broken things stop the work: a wrong name, a missing file, an empty or covered picture, a picture that flashes, lost words, bad loudness. Everything about story, cuts and pace is a note to think about. **No tool sets the number of shots or their length; the story does.**
-| # | Stage | Read | Command | Move on when |
-|---|---|---|---|---|
-| 1 | Topic, facts, story | references/story.md, references/science.md | `film.py new <name> --shape <shape>`, then fill in the project's `story.md` | the topic scores 8 of 10 or you say why not; every claim has a source; three hooks written, one chosen |
-| 2 | Film file | references/visuals.md, references/sound.md, references/film-file.md | replace every line and picture of the starter `film.json`, `film.py check <name>` | FILE OK, and you have answered each note or have a reason to ignore it |
-| 3 | Reasons people leave | references/viewers.md | `film.py scroll <name>` | you know the weakest moment and have fixed it or defended it |
-| 4 | Pictures | references/film-file.md | `film.py look <name>` | FRAMING OK, and you **looked at every picture yourself** at full size |
-| 5 | Mute test | references/viewers.md | `film.py mute <name>` | a fresh reader who sees only `review/mute.jpg` tells the story back |
-| 5b | Smooth? | | `film.py smooth <name>`, then `film.py clip <name> <from> <to>` for the fastest moments | SMOOTH, or you looked at each named moment in the clip and it is meant to hit |
-| 6 | Preview | | `film.py preview <name>` | NOTHING BROKEN, you looked at `review/watch.jpg`, then **the user watched it with sound and said yes** |
-| 7 | Final | | `film.py final <name> --blur 4` | `scripts/qa.py` and `scripts/frame_check.py` pass on the MP4 |
+**`film.py crew <name>` says whose turn it is, what is missing and what that job must do.** Run it after every step. The cards are in references/crew.md.
 
-Scripts are in `SKILL/scripts/`. A paid GPU is only for stage 7, after a price and a yes.
-Before the first person: `make_character.py --setup`, then `fetch_assets.py bones` and `fetch_assets.py sfx`.
-For a shot the film file cannot do, use the older hand-written route: references/by-hand.md, references/engine.md, `storyboard_check.py`.
+| Job | Read | Commands | Hands on when |
+|---|---|---|---|
+| Producer | references/story.md 1-3, references/science.md | `film.py new <name> --shape <shape>` (`--script file.txt` if the user gave the words), `film.py list` | the topic scores 8 of 10 or you say why not; every claim has a source |
+| Writer | references/story.md 4 on | | three hooks, one chosen; every line leaves a question |
+| Director | references/visuals.md | | every line has something that happens, a place and a camera |
+| Builder | references/build-real.md, references/film-file.md | `film.py object <name> <thing>` | you looked at every object from all sides and a stranger could name it |
+| Editor | references/film-file.md, references/sound.md | `film.py check <name>` | FILE OK, and each note is answered or ignored for a reason |
+| Analyst | references/viewers.md | `film.py look`, `smooth`, `mute`, `scroll` | FRAMING OK, SMOOTH, and you **looked at every picture yourself** at full size |
+| Critic (fresh, has not seen the plan) | only `review/mute.jpg`, then `review/scroll.txt` | | the story told back from pictures is the story you meant |
+| then | | `film.py preview <name>` | NOTHING BROKEN, you looked at `review/watch.jpg`, and **the user watched it with sound and said yes** |
+| last | | `film.py final <name> --blur 4` | `scripts/qa.py` and `scripts/frame_check.py` pass on the MP4 |
+
+Scripts are in `SKILL/scripts/`. A paid GPU is only for the last step, after a price and a yes.
+If `film.py list` shows no people or no sounds: `make_character.py --setup`, `make_character.py --cast`, `fetch_assets.py bones`, `fetch_assets.py sfx`. Otherwise everything is ready.
+**No topic is out of reach**: machine, body, history, nature, money, space, an idea. What the ready parts cannot make, write as one three.js file (`custom`, references/build-real.md).
 
 If the mute test fails, change the picture, not the reader. Fix only the beat that failed, then look again.
 `scripts/flash_check.py <mp4> --cuts 1.6,2.9` finds a shot that opens on the old picture; `preview` runs it for you.
 
 ## Non-negotiables
 - Every narration line changes what the viewer sees. No narrator over a standing character.
+- Objects look like the real thing and work like it: true parts, true order, cause and effect moving together.
 - Objects that a character holds are attached to the hand, never floating.
 - Cut when the story has something new to show, hold when something must sink in. Never cut to a timer.
 - One idea per shot; meaning shown by colour, motion or scale, not by labels.
