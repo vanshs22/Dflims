@@ -180,7 +180,7 @@
       {
        "who": "gen",
        "act": "run",
-       "speed": 0.08,
+       "speed": 0.18,
        "on": "battery",
        "over": 0.6,
        "sfx": false
@@ -229,7 +229,7 @@
       {
        "who": "gen",
        "act": "run",
-       "speed": 0.12,
+       "speed": 0.25,
        "on": "magnets",
        "over": 0.8,
        "sfx": "mechanical-ratchet-light"
@@ -323,6 +323,58 @@
        "delay": 0.1,
        "over": 0.16,
        "sfx": "move-spring"
+      },
+      {
+       "who": "mag",
+       "act": "move",
+       "to": [
+        0,
+        0.9,
+        0
+       ],
+       "on": "push",
+       "delay": 0.45,
+       "over": 0.45,
+       "sfx": false
+      },
+      {
+       "who": "mag",
+       "act": "move",
+       "to": [
+        0,
+        0.66,
+        0
+       ],
+       "on": "push",
+       "delay": 0.9,
+       "over": 0.45,
+       "sfx": false
+      },
+      {
+       "who": "mag",
+       "act": "move",
+       "to": [
+        0,
+        0.9,
+        0
+       ],
+       "on": "push",
+       "delay": 1.35,
+       "over": 0.45,
+       "sfx": false
+      },
+      {
+       "who": "mag",
+       "act": "move",
+       "to": [
+        0,
+        0.68,
+        0
+       ],
+       "on": "push",
+       "delay": 1.8,
+       "over": 0.45,
+       "sfx": false
       }
      ],
      "hit": {
