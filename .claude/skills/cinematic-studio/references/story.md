@@ -89,6 +89,8 @@ After every line, write what the viewer now wonders. The next line should answer
 - After it, give the detail people repeat to a friend, and something to measure it by: a grain of rice.
 - Answer the question once, clearly. Then stop.
 
+One spoken clause, one thing that visibly changes: cut, fill, grow, break, move. A clause that only explains gets a cutaway or a `big` number, never a still picture. Before the reveal word, leave a small silence (`gap` 0.25 to 0.4) and a `riser`.
+
 ## 6. Ending
 Pick one. All of them stop within a line of the answer.
 - **The first picture again**, now that it means something else. The cheapest strong ending there is.

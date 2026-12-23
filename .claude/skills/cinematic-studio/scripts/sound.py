@@ -38,6 +38,8 @@ def crackle(d=.8, rate=34, **_):
         n = int(rng.uniform(.012, .03) * SR); tt = np.arange(n) / SR; f = rng.uniform(900, 3400); a = rng.uniform(.35, 1) ** 1.5; i = int(at * SR)
         y[i:i + n] += a * (np.sin(2 * np.pi * (f - f * 6 * tt) * tt) * np.exp(-tt * rng.uniform(160, 380)) + .8 * rng.standard_normal(n) * np.exp(-tt * 900)); at += rng.exponential(1 / rate) * (1 + .8 * at / d) + .004
     return unit(y)
+def riser(d=1.2, **_):
+    t = t_(d); return unit((band(noise(d), 600, 5000) + .4 * np.sin(2 * np.pi * np.cumsum(180 + 700 * (t / d) ** 2) / SR)) * (t / d) ** 2.4 * np.minimum(1, (d - t) / .02))
 HEAVY = ('blast', 'thump', 'thud', 'cinematic-drum-big', 'impact-heavy-soft')
 def shape(lines, drops, hits, dur):
     """decibels for the voice, one level per line, sliding in the pauses"""
@@ -47,7 +49,7 @@ def shape(lines, drops, hits, dur):
         x = 1.5 if any(a - .3 <= h < end for h in hits) else -2.0 if any(a <= d < end + .1 for d in drops) else 0.0
         t += [a, max(a, b)]; g += [x, x]
     return t, g
-MINE = dict(blast=blast, thump=thump, rip=rip, hiss=hiss, squash=squash, creak=creak, crackle=crackle)
+MINE = dict(blast=blast, thump=thump, rip=rip, hiss=hiss, squash=squash, creak=creak, crackle=crackle, riser=riser)
 
 def ff(x, chain):
     """run stereo or mono float audio through an ffmpeg filter chain"""
