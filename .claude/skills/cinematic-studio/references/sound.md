@@ -1,0 +1,52 @@
+# Sound
+
+Many people judge a film by its sound before they notice they are doing it. Four things share the space, in this order: **voice, silence, effects, music.** If a word is hard to hear, something else is too loud.
+
+This page is craft opinion. You cannot hear the result; `film.py watch` gives numbers, and the user's ears decide.
+
+## Voice
+- Short words before the big one, so it lands clean. A `gap` after a line lets a picture speak.
+- The first word starts almost at once (`lead` about 0.06), with the hook's sound under or just before it.
+
+## Music follows the story
+Do not let one tune run through from start to end. Decide where it changes:
+
+| Moment | Music |
+|---|---|
+| hook | already going, curious, low |
+| things get worse | `"music": {"level": 1.3, "on": "word"}`: it grows with the pressure |
+| just before the biggest moment | gone (`quiet`) |
+| after it | low (`level` 0.5) or another tune (`play`): the world has changed |
+| the answer and the ending | back, warmer |
+
+In `assets/music`: `sneaky-adventure` (curious, sly), `onion-capers` (playful), `envision` (wide, hopeful). More: `fetch_assets.py music`.
+
+## Silence is the strongest effect
+`"quiet": {"on": "word", "for": 0.6}` takes the music out. Use it once, before the moment the film is about. Twice makes both weaker.
+
+## Build a sound from layers
+One file rarely sounds real. A big moment has a body, a detail and a tail, and often a warning before it.
+
+| Moment | Before | On the word | After |
+|---|---|---|---|
+| something tears or breaks | `creak`, `riser-2s-strong`, then `quiet` | `blast` or `cinematic-slam-big` with `rip` | `hiss` |
+| something heavy lands | `faller-1s-soft` | `thump`, `impact-heavy-firm` | `bass-rumble-short` |
+| tension, waiting | `heartbeat`, `time-clock` | | cut it dead |
+| discovery, "that's why" | `reverse-whoosh-short` | `shimmer-medium-soft` or `sting-airy-short` | leave room |
+| something wrong or refused | | `mechanical-latch-heavy`, `notification-error-soft`, low | |
+| it fits, it opens | `mechanical-ratchet-light` | `mechanical-lock-heavy` | `sting-warm-short` |
+| comedy | a beat of nothing | `pop-small-in`, `squash`, `transform-stretch` | |
+| disgust, wet things | | `squash`, `gulp`, `crackle` | `bubbles` |
+| calm, healing | | `shimmer-medium-soft` | music up |
+| very large, space | `bass-sub-drop-medium` | `cinematic-drum-big` | nothing at all: space is silent |
+| a number climbing | | `data-countup-medium`, or the tick of `big` | `data-number-land` |
+
+`ls assets/sfx` in the project lists every file; `film.py check` refuses a name that does not exist. Layered sounds made here: blast thump rip hiss squash creak crackle inhale bubbles gulp sizzle thud rumble heartbeat.
+
+## Rules of thumb
+- Sound comes from things in the picture. A cut makes no sound of its own.
+- The noise and the picture hit on the same frame. `on` a word does that for both.
+- Give it a place with `"from": "man.neckfront"`.
+- Quiet things stay quiet. If all sounds are big, none is.
+- Leave a small gap in the effects under important words.
+- Two `hit`s in a film are plenty; the second should be smaller or stranger.

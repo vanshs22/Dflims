@@ -1,4 +1,6 @@
-# Direction: storyboard, camera, acting, style
+# By hand: only for a shot that film.json cannot do
+
+The normal route is `film.json` (references/film-file.md). Story, pictures and sound follow the same guides on both routes: story.md, visuals.md, sound.md. If anything here disagrees with them, they win. Module list: references/engine.md.
 
 ## storyboard.json
 ```json
@@ -25,7 +27,6 @@
 - One move per shot, already moving on the cut (`curve: eo`). No random zooms. `shake()` only on a hit.
 - Never the same size + angle twice in a row. Alternate outside, inside, macro.
 - The next shot keeps screen direction and subject position, or uses a transition that explains the jump.
-- New picture every 1-3.5 s in shorts, 3-8 s in documentaries.
 - Hard cut by default. `smash` for an impact; `zoomblur` or `dissolve` on a turn word, at most two per video. Never `flip`.
 - Keep the subject out of the caption band (about 72-84 % of height).
 
@@ -35,18 +36,6 @@
 - Anticipate, act, settle. Ease over 6-10 frames; nothing pops. Blink every 2-4 s; breathe when still.
 - Pick up: eyes, reach, fingers close, object moves with the hand, release. Weight shows in speed.
 - Feet planted unless walking. Film a raised arm from the side that keeps the face clear.
-
-## Style by topic (do not force one look)
-| Profile | For | World | Light and colour |
-|---|---|---|---|
-| glossy body | anatomy, health | studio void, glass body | sky blue, wet organs |
-| micro | cells, molecules | membrane macro, fog | purple/teal, rim light |
-| cosmic | space, physics | black, stars, huge scale | one hard sun, deep shadow |
-| mechanism | engines, devices | seamless grey, exploded view | product light, one accent colour |
-| history / story | people, places | simple set, few props | warm, motivated sources |
-| data | statistics, abstract | objects that are the data (stacks, crowds, flows) | flat bright, one accent |
-
-Colour is consistent inside a video: one colour means one thing (red danger, blue veins, yellow "this is the answer").
 
 ## Lessons from review (each one was a real bad frame)
 - Characters: limbs as one lathed surface with folds at joints and overlapping joint balls. Separate capsules read as a toy.
@@ -70,3 +59,6 @@ Colour is consistent inside a video: one colour means one thing (red danger, blu
 
 Every frame must depend on `t` only (no stored state), or seeking renders it wrong.
 
+## script.json
+`{ "title", "voice": "am_michael", "speed": 1.05, "lead": 0.3, "outro": 0.8, "gap": 0.24, "music": "bed", "sources": [], "lines": [{ "text", "caps": "1-3 word | cards", "gap" }] }`
+Numbers in `text` are written as spoken; `caps` may use digits.

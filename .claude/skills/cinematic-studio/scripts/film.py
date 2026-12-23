@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """One film file in, a finished short out. film.json says who, where and what happens on which word (references/film-file.md).
-  film.py new <name>        make work/studio/zackd/projects/<name> with a starter film.json
+  film.py new <name> --shape <shape>   make work/studio/zackd/projects/<name> with story.md to fill in and a starter film.json
+                            shapes: case belief what-if how-it-works journey true-event comparison
   film.py check <name>      every name, pose, word and camera in the file, plus notes on the story (seconds)
   film.py voice <name>      speak the script and time every word
   film.py scroll <name>     second-by-second sheet for ten test viewers -> review/scroll.txt; run again to collect their reasons
@@ -20,9 +21,24 @@ STUDIO = next((p / 'work/studio/zackd' for p in [ROOT, *ROOT.parents] if (p / 'w
 LAYERED = ('blast', 'thump', 'rip', 'hiss', 'squash', 'creak', 'crackle', 'inhale', 'bubbles', 'gulp', 'sizzle', 'thud', 'rumble', 'heartbeat', 'heartbeat_fast', 'swallow')   # made by sound.py and the engine's mixer
 WEAK = set('a an the his her its their your my our this that of to in on at by for from with and but so or as was is are it he she they who than'.split())
 FILLER = ('did you know', 'in this video', "let's dive", 'lets dive', 'welcome back', 'have you ever wondered', 'basically', 'fascinating', 'incredible', 'amazing')
+SHAPES = {'case': ('case', 'Strange case'), 'belief': ('how-it-works', 'Wrong belief'), 'what-if': ('what-if', 'What if'), 'how-it-works': ('how-it-works', 'How it works'), 'journey': ('case', 'Journey'), 'true-event': ('true-event', 'True event'), 'comparison': ('what-if', 'Comparison')}   # name: (nearest starter, its heading in story.md)
+STOP = WEAK | set('i me us them him what when where why how which if not no nor only just even every all one some any then there here do does did can could would will has have had been being than too very into onto over under up down out off about after before through while'.split())
+RISES = ('riser', 'heartbeat', 'creak', 'rumble', 'inhale', 'clock', 'drone')   # sounds that make people wait for something
 words = lambda s: re.findall(r"[a-z0-9']+", s.lower())
 beats = lambda F: [(i, j, b) for i, s in enumerate(F.get('scenes', [])) for j, b in enumerate(s.get('beats', []))]
 as_list = lambda x: x if isinstance(x, list) else [x] if x else []
+
+def ideas(s):
+    """the words that carry meaning, cut short so that "boil" and "boiling" match"""
+    return {w[:5] for w in words(s) if w not in STOP and len(w) > 2}
+
+def starter_lines():
+    return {b['say'] for f in (SKILL / 'template').glob('*.json') for _, _, b in beats(json.loads(f.read_text())) if b.get('say')}
+
+def sheet(name, shape):
+    """the one-page story.md of a new project, with the order of its shape taken from the guide"""
+    m = re.search(r'\*\*' + SHAPES[shape][1] + r'\.\*\* (.*?)\*(.+?)\*', (SKILL / 'references/story.md').read_text())
+    return (SKILL / 'template/story.md').read_text().replace('{name}', name).replace('{shape}', SHAPES[shape][1].lower()).replace('{order}', f'{m[1].strip()} Order: {m[2]}')
 
 def story_notes(F):
     """advice, never a gate: the story decides its own length, order, number of shots and rhythm. Each note says what to look at, not what to do"""
@@ -39,6 +55,20 @@ def story_notes(F):
         t = f'scene {i + 1} beat {j + 1}'
         if len(words(b.get('see', ''))) < 4: out.append(f'{t}: "see" is empty: what does someone with the sound off understand here?')
         if b.get('say') and not (b.get('do') or b.get('cam')): out.append(f'{t}: the picture does not change while this line is spoken; right for a held moment, dull otherwise')
+        elif b.get('say') and not (b.get('do') or b.get('big') or b.get('hit')): out.append(f'{t}: only the camera moves while this line is spoken; what does somebody or something DO here?')
+    if len(B) > 2:
+        key = ideas(F.get('remember', '')); first = B[0][2].get('say', ''); told = ideas(first) & key
+        if len(told) * 2 > len(key) > 0 or re.search(r"\b(because|that's why|the reason)\b", first.lower()): out.append('the first line gives the answer away: show the effect, keep the cause for later')
+        for (i, j, a), (k, l, b) in zip(B, B[1:]):
+            x, y = ideas(a.get('see', '')), ideas(b.get('see', ''))
+            if min(len(x), len(y)) > 2 and len(x & y) > .7 * min(len(x), len(y)): out.append(f'scene {i + 1} beat {j + 1} and scene {k + 1} beat {l + 1}: both pictures say the same thing; join them or show something new')
+        H = [(h.get('amount', 1) * h.get('gain', 1), n) for n, (_, _, b) in enumerate(B) for h in as_list(b.get('hit')) for h in [h if isinstance(h, dict) else {}] if n]
+        if not H: out.append('no "hit" after the first line: which moment is the biggest, and does anyone feel it?')
+        else:
+            n = max(H)[1]; near = [b for _, _, b in B[n - 1:n + 1]]
+            if not any(b.get('quiet') or 'music' in b or b.get('gap', 0) >= .3 or any(r in str(x.get('play', '')) for r in RISES for x in b.get('sfx', [])) for b in near): out.append(f'scene {B[n][0] + 1} beat {B[n][1] + 1}: the biggest moment arrives without a build-up; try "quiet", a riser or a held breath just before it')
+        end = ideas(' '.join(say[-max(2, len(say) // 3):]))
+        if key and len(end & (key | ideas(F.get('question', '')))) < 2: out.append('the last lines do not seem to answer the question; does a viewer leave knowing it?')
     return out
 
 def name_problems(F, shared=None):
@@ -131,7 +161,8 @@ def cuts_of(P): return json.loads(run(['node', 'tools/capture.mjs', 'eval', '__f
 def look(P, F):
     dur = json.loads((P / 'data/lines.json').read_text())['duration']; C = [0] + cuts_of(P) + [dur]; T = sorted({round(t, 2) for a, b in zip(C, C[1:]) for t in ((a + .1, b - .08) if b - a < 1.6 else (a + .1, (a + b) / 2, b - .08))})
     d = P / 'review/look'; shutil.rmtree(d, ignore_errors=True)
-    run(['node', 'tools/capture.mjs', 'frames', 'review/look', ','.join(map(str, T))], P, QS='&res=0.6')
+    from concurrent.futures import ThreadPoolExecutor; J = int(os.environ.get('JOBS', 3)); d.mkdir(parents=True)
+    with ThreadPoolExecutor(J) as pool: list(pool.map(lambda q: run(['node', 'tools/capture.mjs', 'frames', 'review/look', ','.join(map(str, q))], P, QS='&res=0.6'), [T[i::J] for i in range(J) if T[i::J]]))   # each browser takes every third picture
     rep = json.loads(run(['node', 'tools/capture.mjs', 'eval', '(' + json.dumps(T) + ').map(t => __film.report(t))'], P, QS='&res=0.1&aa=0')); bad = []
     for r in filter(None, rep):
         if r['shut']: bad.append(f"{r['t']}s: {r['look']} is inside the body, but the skin is closed; move the \"open\", \"close\" or the camera cut")
@@ -140,9 +171,10 @@ def look(P, F):
             if q['mm'] > 3 and q['how'] != 'hold': bad.append(f"{r['t']}s: {q['who']}'s hand misses its place by {q['mm']} mm; move the person closer")
         if abs(r['x']) > .75 or abs(r['y']) > .75: bad.append(f"{r['t']}s: {r['look']} is out of the frame")
     from PIL import Image, ImageDraw, ImageFilter, ImageStat
+    dark = {r['t'] for r in rep if r and r['world'] == 'space'}   # black round one thing is right in space
     for t in T:   # one plain surface fills the picture: the subject is behind something
         im = Image.open(d / f't{t:.2f}.jpg').convert('L').resize((90, 160)).crop((4, 4, 86, 104)); e = ImageStat.Stat(im.filter(ImageFilter.FIND_EDGES).crop((2, 2, 80, 98))).mean[0]
-        if e < 2.2: bad.append(f'{t}s: nearly empty picture, the subject is covered or missing')
+        if e < (.6 if t in dark else 2.2): bad.append(f'{t}s: nearly empty picture, the subject is covered or missing')
     fs = [d / f't{t:.2f}.jpg' for t in T]; cols = 6; S = Image.new('RGB', (cols * 300, (len(fs) + cols - 1) // cols * 533))
     for i, f in enumerate(fs):
         im = Image.open(f).resize((300, 533)); ImageDraw.Draw(im).text((6, 6), f'shot {sum(c <= T[i] + 1e-6 for c in C)}  {T[i]}s', fill='white', stroke_width=2, stroke_fill='black'); S.paste(im, (i % cols * 300, i // cols * 533))
@@ -211,7 +243,7 @@ def watch(P, F):
     import motion_check; notes += motion_check.jumps(motion_check.probe(P))
     notes += motion_problems(np.abs(np.diff(a, axis=0)).mean((1, 2)).tolist(), fps)
     if a[:fps].std() and np.abs(np.diff(a[:fps], axis=0)).mean() < .7: notes.append('the first second barely moves')
-    flat = [i / fps for i in range(0, len(a), fps // 3) if np.abs(np.diff(a[i], axis=0)).mean() < 1.1]
+    flat = [i / fps for i in range(0, len(a), fps // 3) if np.abs(np.diff(a[i], axis=0)).mean() < (.25 if next((r['world'] for r in rep if r['t'] >= i / fps), '') == 'space' else 1.1)]
     if flat: bad.append(f'nearly empty picture (one plain surface fills it) at {", ".join(f"{t:.1f}s" for t in flat[:6])}')
     shut = [r['t'] for r in rep if r['shut'] and not r['moving']]
     if shut: bad.append(f'only skin in the picture at {shut[0]}s: the camera looks inside a closed body')
@@ -230,11 +262,18 @@ def self_test():
     good = {'remember': 'a squeezed nerve goes quiet', 'object': 'the nerve as a cable', 'before': 'foot glows with feeling', 'after': 'foot goes grey and dead', 'sources': ['a', 'b'],
             'scenes': [{'cast': {'man': {'is': 'person', 'model': 'x'}}, 'beats': [{'say': 'If you cross your legs too long, your foot falls asleep.', 'see': 'a man sits, one foot turns grey', 'cam': {'look': 'man'}, 'sfx': [{'play': 'pop', 'on': 0}], 'do': [{'who': 'man', 'act': 'pose', 'to': 'sit', 'on': 'cross'}, {'who': 'man', 'act': 'face', 'to': 'pain'}, {'who': 'man', 'act': 'face', 'to': 'happy'}]}] +
              [{'say': 'But the nerve is squeezed flat here, and nothing gets through to the brain.', 'see': 'a nerve is squeezed under the knee', 'cam': {'look': 'man'}}] * 3}]}
-    good['question'] = 'why does it go numb'; assert story_notes(good) == [], story_notes(good); assert name_problems(good) == []
+    good['question'] = 'why does it go numb'; assert 'first second' not in ' '.join(story_notes(good)) and '"see"' not in ' '.join(story_notes(good)); assert name_problems(good) == []
     g2 = json.loads(json.dumps(good)); g2['scenes'][0]['beats'][0].update(do=[], sfx=[]); assert 'first second' in ' '.join(story_notes(g2))
     assert tally([{'second': None}] * 7 + [{'second': 12, 'why': 'slow', 'said': 'x', 'keep': 'y'}] * 3)[0].startswith('3 left, slow')
     assert motion_problems([2] * 60, 15) == [] and 'frozen' in motion_problems([2] * 14 + [.1] * 40, 15)[0] and 'rushes' in motion_problems([2] * 14 + [20] * 7 + [2] * 14, 15)[0] and motion_problems([2] * 14 + [90] + [2] * 14, 15) == []
     bad = json.loads(json.dumps(good)); bad['scenes'][0]['beats'][0]['do'][0]['on'] = 'banana'; assert 'banana' in name_problems(bad)[0]
+    said = lambda f: ' '.join(story_notes(f)); full = json.loads((SKILL / 'template/case.json').read_text()); assert story_notes(full) == [], story_notes(full); C = lambda: json.loads(json.dumps(full)); every = lambda f: [b for s in f['scenes'] for b in s['beats']]
+    f = C(); every(f)[0]['say'] = 'He held in a sneeze and the trapped air ripped a hole in his windpipe.'; assert 'gives the answer away' in said(f)
+    f = C(); [every(f)[3].pop(k, 0) for k in ('do', 'big', 'hit')]; assert 'only the camera moves' in said(f)
+    f = C(); every(f)[4]['see'] = every(f)[3]['see']; assert 'same thing' in said(f)
+    f = C(); [b.pop(k, 0) for b in every(f) for k in ('quiet', 'music', 'gap', 'sfx')]; assert 'without a build-up' in said(f)
+    f = C(); [b.update(say='Blue bananas dance.') for b in every(f)[-5:]]; assert 'do not seem to answer' in said(f)
+    assert all('{' not in sheet('x', k) and 'Order: ' in sheet('x', k) for k in SHAPES); assert all((SKILL / f'template/{v[0]}.json').exists() for v in SHAPES.values())
     bad['remember'] = ''; bad['scenes'][0]['beats'][1]['see'] = ''; p = ' '.join(story_notes(bad)); assert 'remember' in p and '"see"' in p
     assert chunks('If you sit, your foot falls asleep.') == 'If you sit, | your foot falls | *asleep.', chunks('If you sit, your foot falls asleep.'); assert '*rice.' in chunks('smaller than a grain of rice.', 'rice'); print('SELF-TEST OK')
 
@@ -245,11 +284,17 @@ if __name__ == '__main__':
     if not STUDIO: sys.exit('engine missing: run scripts/setup.py first')
     mode, name = a[:2]; P = STUDIO / 'projects' / name
     if mode == 'new':
-        subprocess.run([sys.executable, SKILL / 'scripts/new_video.py', name, '--studio', STUDIO], check=True); shutil.copy(SKILL / 'template/film.json', P / 'film.json'); sync(P); sys.exit()
+        shape = sys.argv[sys.argv.index('--shape') + 1] if '--shape' in sys.argv[:-1] else ''
+        if shape not in SHAPES: sys.exit('which shape? add --shape ' + ' | '.join(SHAPES) + ' (references/story.md, step 3)')
+        subprocess.run([sys.executable, SKILL / 'scripts/new_video.py', name, '--studio', STUDIO], check=True); shutil.copy(SKILL / f'template/{SHAPES[shape][0]}.json', P / 'film.json'); (P / 'story.md').write_text(sheet(name, shape)); sync(P); print(f'fill in {P}/story.md first, then replace every line and picture of film.json: the starter shows the form, not your story'); sys.exit()
     F = json.loads((P / 'film.json').read_text()); sync(P)
     bad = name_problems(F, STUDIO / 'assets/shared')
     if bad: print('\n'.join('- ' + b for b in bad)); sys.exit('FILM FILE BROKEN: these names do not exist')
-    if mode == 'check': print('\n'.join('- think about: ' + b for b in story_notes(F)) or 'NO NOTES')
+    if mode == 'check':
+        N = story_notes(F); old = starter_lines(); left = sum(b.get('say') in old for _, _, b in beats(F)); m = P / 'story.md'; gaps = m.read_text().count('...') if m.exists() else 0
+        if left: N.insert(0, f'{left} lines are still the starter\'s: write your own')
+        if gaps > 2: N.insert(0, f'story.md still has {gaps} open places: fill it in first')
+        print('\n'.join('- think about: ' + b for b in N) or 'NO NOTES')
     print('FILE OK'); write_script(P, F); t0 = time.time()
     spoken = json.dumps([[b.get('say'), b.get('gap')] for _, _, b in beats(F)] + [F.get('voice')]); stamp = P / 'data/spoken.txt'
     if mode == 'voice' or (mode != 'check' and (not stamp.exists() or stamp.read_text() != spoken)):

@@ -1,5 +1,6 @@
 // The film runner: turns film.json (who, where, what happens on which word) into shots. Nobody writes three.js to make a video.
 // Everything is a pure function of film time, so any frame can be rendered on its own. Format: references/film-file.md
+import { planet, lock, helmet } from './objects.js';
 import * as THREE from 'three';
 import { A } from './assets.js';
 import { T, L, Le, Wd } from './timing.js';
@@ -96,6 +97,7 @@ const act = (k) => over(k) - 0.04 * hump(k, 0, 0.42);
 const LATE = { nod: 0.08, turnHead: 0.08, elbow: 0.06, wrist: 0.1, hand: 0.16, curl: 0.2 };
 /** things made of several parts. Each returns { group, mats, update(amount, t) } */
 const MODELS = {
+  planet, lock, helmet,
   /** a block of skin, fat and muscle; "fill" pushes air in under the skin */
   skinblock: () => { const b = skinBlock(); return { group: b.group, mats: [], update: b.update }; },
   scalpel: () => { const g = new THREE.Group(), steel = new THREE.MeshPhysicalMaterial({ color: '#C9D2DA', metalness: 0.85, roughness: 0.28 }), s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.0065, 0.012, 0.006, 0.036); s.lineTo(-0.003, 0.036); s.lineTo(0, 0); const bl = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.0008, bevelSize: 0.0003, bevelThickness: 0.0003 }), steel), h = new THREE.Mesh(new THREE.CapsuleGeometry(0.0042, 0.1, 6, 16), steel); h.scale.z = 0.5; h.position.set(0.0015, 0.09, 0); g.add(bl, h); g.children.forEach((m) => (m.castShadow = true)); return { group: g, mats: [steel] }; },
@@ -157,7 +159,7 @@ export const VERBS = {
   thing: {
     move: [1, (a, e, t, d) => a.tr.pos.key(t, d, e.to)], turn: [0.8, (a, e, t, d) => a.tr.turn.key(t, d, e.to)], tilt: [0.8, (a, e, t, d) => a.tr.tilt.key(t, d, e.to)], show: [0.45, (a, e, t, d) => a.tr.show.key(t, d, 1)], hide: [0.35, (a, e, t, d) => a.tr.show.key(t, d, 0)],
     grow: [0.6, (a, e, t, d) => a.tr.size.key(t, d, e.to ?? 1.5)], colour: [0.6, (a, e, t, d) => { const c = colour(e.to); a.tr.tint.key(t, d, [c.r, c.g, c.b, e.amount ?? 0.85, e.glow ?? 0]); }],
-    fill: [1, (a, e, t, d) => a.tr.fill.key(t, d, e.amount ?? 1)], spin: [0.5, (a, e, t, d) => a.tr.spin.key(t, d, e.speed ?? 0.5)], shake: [0.2, (a, e, t, d) => { a.tr.shake.key(t, 0.1, e.amount ?? 1); a.tr.shake.key(t + (e.for ?? 0.6), 0.2, 0); }],
+    fill: [1, (a, e, t, d) => a.tr.fill.key(t, d, e.amount ?? 1)], fly: [0, (a, e, t) => { if (!a.c.orbit) throw new Error(`"fly" needs "orbit" on ${a.n}`); a.away = t; }], spin: [0.5, (a, e, t, d) => a.tr.spin.key(t, d, e.speed ?? 0.5)], shake: [0.2, (a, e, t, d) => { a.tr.shake.key(t, 0.1, e.amount ?? 1); a.tr.shake.key(t + (e.for ?? 0.6), 0.2, 0); }],
   },
 };
 const kindOf = (c) => (c.is === 'person' ? 'person' : FIBRES[c.is] ? 'fibre' : SPRAYS[c.is] ? 'spray' : c.is === 'organ' ? 'organ' : 'thing');
@@ -184,6 +186,7 @@ export function buildFilm(E, F) {
     const W = WORLDS[S.world?.is || 'studio'](S.world || {}), sc = W.scene, cast = {}, first = line, at0 = si === 0 ? 0 : L(line) - 0.06;
     W.key.shadow.mapSize.set(SHADOW, SHADOW); W.key.shadow.radius = 9; W.key.shadow.bias = -0.0003; W.key.shadow.normalBias = 0.01; W.key.shadow.intensity = S.shade ?? 0.62;
 
+    if (S.world?.light != null) sc.traverse((o) => { if (o.isLight) o.intensity *= S.world.light; }), sc.environmentIntensity *= S.world.light;   // "light": 0.3 = dusk, 0.1 = night
     for (const [n, c] of Object.entries(S.cast || {})) {
       const kind = kindOf(c), a = (cast[n] = { n, c, kind, tr: {} }), tr = (k, v) => (a.tr[k] = new Track(v)), p3 = (p) => (p && p.length === 2 ? [p[0], 0, p[1]] : p || [0, 0, 0]);
       if (kind === 'person') {
@@ -197,7 +200,7 @@ export function buildFilm(E, F) {
       else {
         a.obj = new THREE.Group(); a.spinner = new THREE.Group(); a.obj.add(a.spinner); sc.add(a.obj); a.mats = [];
         if (c.is === 'prop') { const m = A.models[`${si}:${n}`].scene; m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m), z = b.getSize(V()); if (c.height) m.scale.multiplyScalar(c.height / z.y); m.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(m), q = b2.getCenter(V()); m.position.sub(V(q.x, b2.min.y, q.z)); a.spinner.add(m); m.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material = o.material.clone(); a.mats.push(o.material); } }); a.mid = b2.getSize(V()).y / 2; }
-        else if (MODELS[c.is]) { a.M = MODELS[c.is](); a.spinner.add(a.M.group); a.mats = a.M.mats; const q = c.size || 1; a.M.group.scale.setScalar(q); a.mid = 0; }
+        else if (MODELS[c.is]) { a.M = MODELS[c.is](c); a.spinner.add(a.M.group); a.mats = a.M.mats; const q = c.size || 1; a.M.group.scale.setScalar(q); a.mid = 0; }
         else if (SHAPES[c.is]) { const m = new THREE.Mesh(SHAPES[c.is](), new THREE.MeshPhysicalMaterial({ color: colour(c.color || 'white'), roughness: 0.35, clearcoat: 0.6, vertexColors: c.is === 'pencil' })); m.castShadow = m.receiveShadow = true; m.scale.set(...(Array.isArray(c.size) ? c.size : [c.size || 0.3, c.size || 0.3, c.size || 0.3])); a.spinner.add(m); a.mats.push(m.material); a.mid = 0; }
         else throw new Error(`"${n}" is "${c.is}": use person, prop, organ, ${Object.keys(FIBRES)}, ${Object.keys(SPRAYS)}, ${Object.keys(SHAPES)}, ${Object.keys(MODELS)}`);
         for (const m of a.mats) m.userData = { c: m.color.clone(), e: m.emissive.clone() };
@@ -255,6 +258,7 @@ export function buildFilm(E, F) {
       window.__t = t;   // breathing and blinks read the time here
       for (const a of Object.values(cast)) if (a.kind === 'person' || a.kind === 'thing') {
         const p = a.tr.pos.at(t), tn = a.tr.turn.at(t) * Math.PI / 180; a.obj.position.set(...p); a.obj.rotation.set(0, tn, 0);
+        if (a.c.orbit) { const o = a.c.orbit, u = Math.min(t, a.away ?? 1e9) - at0, w = (o.speed ?? 0.05) * Math.PI * 2, th = (o.start ?? 0) * Math.PI / 180 + w * u, r = o.r ?? 1, k = Math.cos((o.lean ?? 60) * Math.PI / 180), m = Math.sin((o.lean ?? 60) * Math.PI / 180), s = Math.max(0, t - (a.away ?? 1e9)) * w * r, x = r * Math.cos(th) - s * Math.sin(th), y = r * Math.sin(th) + s * Math.cos(th); a.obj.position.set(p[0] + x, p[1] + y * k, p[2] - y * m); }   // "at" is the middle; after "fly" it goes straight on at the same speed
         if (a.kind === 'thing') { const k = a.tr.show.at(t) * a.tr.size.at(t), sh = a.tr.shake.at(t); a.obj.visible = k > 0.005; a.obj.scale.setScalar(a.M?.fade ? Math.max(0.6 + 0.4 * k, 1e-3) : Math.max(k, 1e-3)); a.obj.rotation.z = a.tr.tilt.at(t) * Math.PI / 180 + 0.03 * sh * Math.sin(t * 31); a.obj.position.x += 0.004 * sh * Math.sin(t * 37); a.spinner.rotation.y = a.tr.spin.k.length ? t * a.tr.spin.at(t) * Math.PI * 2 : 0; }
         a.obj.updateMatrixWorld(true);
       }
@@ -321,7 +325,7 @@ export function buildFilm(E, F) {
     probes.push((t) => { if (t < at0 || t >= sceneEnd()) return null; pose(t); const c = place(t), o = { t, h: c.h, camera: cam.position.toArray(), aim: cam.position.clone().add(cam.getWorldDirection(V()).multiplyScalar(c.dist)).toArray() }; for (const a of Object.values(cast)) for (const [n, f] of a.kind === 'person' ? ['head', 'handR', 'handL'].map((n) => [a.n + '.' + n, () => a.P.at(n)]) : a.kind === 'thing' && a.obj.visible && a.tr.show.at(t) > 0.5 ? [[a.n, find(a.n)]] : []) { const p = f().project(cam); if (Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1 && p.z < 1) o[n] = [p.x / 2 * 9 / 16, p.y / 2]; } return o; });
     // for film_check: is the thing the camera looks at really in view, big enough and not hidden behind a prop?
     report.push((t) => { if (t < at0 || (si < F.scenes.length - 1 && t >= L(line0(F, si + 1)) - 0.06)) return null; pose(t); const c = place(t), p = c.p.clone().project(cam), hidden = []; const ray = new THREE.Raycaster(cam.position, c.p.clone().sub(cam.position).normalize(), 0.01, c.dist * 0.96);
-      for (const a of Object.values(cast)) if (a.kind === 'thing' && a.obj.visible && !camKeys.some((k) => String(k.look).split('.')[0] === a.n && k.t <= t) && ray.intersectObject(a.obj, true).length) hidden.push(a.n); const k = [...camKeys].reverse().find((q) => q.t <= t) || camKeys[0]; const [who, part] = String(k.look).split('.'), body = cast[who], shut = /^(windpipe|windpipelow|throatback|nosein|mouthin|lungs|organ)/.test(part || '') && body?.P && body.P.U.uOpenR.value < 0.02; return { t, look: k.look, shut: !!shut, x: +p.x.toFixed(2), y: +p.y.toFixed(2), h: +c.h.toFixed(2), hidden, moving: t - k.t < k.dur, touch: Object.values(cast).filter((a) => a.kind === 'person').flatMap((a) => (a.P.contact || []).filter((q) => q.k > 0.97).map((q) => ({ who: a.n, how: q.how, mm: +(q.gap * 1000).toFixed(1), wide: +(q.width * 1000).toFixed(1) }))), d: +c.dist.toFixed(3), cam: cam.position.toArray().map((v) => +v.toFixed(3)) }; });
+      const k = [...camKeys].reverse().find((q) => q.t <= t) || camKeys[0]; const look = k.look; for (const a of Object.values(cast)) if (a.kind === 'thing' && a.obj.visible && !Array.isArray(look) && !String(a.c.stick || '').startsWith(String(look).split('.')[0] + '.') && !camKeys.some((k) => String(k.look).split('.')[0] === a.n && k.t <= t) && ray.intersectObject(a.obj, true).some((q) => !q.object.material.transparent)) hidden.push(a.n);  const [who, part] = String(k.look).split('.'), body = cast[who], shut = /^(windpipe|windpipelow|throatback|nosein|mouthin|lungs|organ)/.test(part || '') && body?.P && body.P.U.uOpenR.value < 0.02; return { t, world: S.world?.is || 'studio', look: k.look, shut: !!shut, x: +p.x.toFixed(2), y: +p.y.toFixed(2), h: +c.h.toFixed(2), hidden, moving: t - k.t < k.dur, touch: Object.values(cast).filter((a) => a.kind === 'person').flatMap((a) => (a.P.contact || []).filter((q) => q.k > 0.97).map((q) => ({ who: a.n, how: q.how, mm: +(q.gap * 1000).toFixed(1), wide: +(q.width * 1000).toFixed(1) }))), d: +c.dist.toFixed(3), cam: cam.position.toArray().map((v) => +v.toFixed(3)) }; });
   });
   allCuts.push(...shots.map((s) => s.at)); allCuts.sort((a, b) => a - b);
   /** motion blur must not mix two pictures: a sub-frame stays on its own side of a cut */

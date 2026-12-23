@@ -1,0 +1,463 @@
+{
+ "title": "The five pins between a stranger and your home",
+ "shape": "how-it-works",
+ "remember": "A key works by lifting five pins to exactly the right height.",
+ "question": "How can five little pins tell your key from any other?",
+ "sources": [
+  "HowStuffWorks, home.howstuffworks.com: how pin tumbler locks work, the shear line",
+  "Wikipedia, Pin tumbler lock: Linus Yale Jr. patented the flat serrated key version in 1861"
+ ],
+ "voice": {
+  "name": "am_michael",
+  "speed": 1.06,
+  "lead": 0.06,
+  "gap": 0.16,
+  "outro": 0.8
+ },
+ "music": "assets/music/sneaky-adventure.mp3",
+ "scenes": [
+  {
+   "world": {
+    "is": "studio",
+    "color": "#C8553D"
+   },
+   "cast": {
+    "lock": {
+     "is": "lock",
+     "at": [
+      0,
+      1,
+      0
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Five tiny pins are all that keep a stranger out of your home.",
+     "key": "Five",
+     "see": "inside a lock cut open: a key scrapes in and five spring-loaded pins jump on its teeth",
+     "cam": {
+      "look": [
+       0.16,
+       1.08,
+       0
+      ],
+      "size": 2.35,
+      "from": [
+       34,
+       14
+      ],
+      "push": 0.08
+     },
+     "do": [
+      {
+       "who": "lock",
+       "act": "fill",
+       "amount": 0.72,
+       "on": 0,
+       "over": 1.5,
+       "sfx": "mechanical-ratchet-light",
+       "gain": 0.6
+      },
+      {
+       "who": "lock",
+       "act": "fill",
+       "amount": 0,
+       "on": "keep",
+       "over": 0.6,
+       "sfx": false
+      }
+     ],
+     "sfx": [
+      {
+       "play": "mechanical-latch-heavy",
+       "on": "stranger",
+       "gain": 0.5
+      }
+     ]
+    },
+    {
+     "say": "Each one is cut in two. And if a cut isn't level with the edge, nothing turns.",
+     "key": "cut",
+     "see": "close on the pins: yellow below, red above, each sitting across the edge and jamming it",
+     "cam": [
+      {
+       "look": [
+        -0.04,
+        1.12,
+        0
+       ],
+       "size": 0.78,
+       "from": [
+        -8,
+        5
+       ],
+       "on": 0,
+       "cut": true,
+       "push": 0.05
+      },
+      {
+       "look": [
+        -0.2,
+        1.17,
+        0
+       ],
+       "size": 0.42,
+       "from": [
+        14,
+        4
+       ],
+       "on": "nothing",
+       "cut": true
+      }
+     ],
+     "do": [
+      {
+       "who": "lock",
+       "act": "shake",
+       "on": "nothing",
+       "amount": 1.4
+      }
+     ],
+     "sfx": [
+      {
+       "play": "mechanical-latch-light",
+       "on": "cut",
+       "gain": 0.5
+      },
+      {
+       "play": "impact-heavy-soft",
+       "on": "nothing",
+       "gain": 0.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "studio",
+    "color": "#C8553D"
+   },
+   "cast": {
+    "bad": {
+     "is": "lock",
+     "at": [
+      0,
+      1,
+      0
+     ],
+     "wrong": true
+    }
+   },
+   "beats": [
+    {
+     "say": "The wrong key lifts some too high. Others, not high enough.",
+     "key": "wrong",
+     "see": "another key slides in; the pins stop at different heights around a red line",
+     "cam": [
+      {
+       "look": [
+        0.16,
+        1.08,
+        0
+       ],
+       "size": 2.35,
+       "from": [
+        34,
+        14
+       ],
+       "push": 0.08
+      },
+      {
+       "look": [
+        -0.04,
+        1.17,
+        0
+       ],
+       "size": 0.95,
+       "from": [
+        6,
+        3
+       ],
+       "on": "others",
+       "cut": true,
+       "push": 0.05
+      }
+     ],
+     "do": [
+      {
+       "who": "bad",
+       "act": "fill",
+       "amount": 1,
+       "on": 0,
+       "over": 1.0,
+       "sfx": "mechanical-ratchet-heavy",
+       "gain": 0.55
+      }
+     ],
+     "sfx": [
+      {
+       "play": "notification-error-soft",
+       "on": "high",
+       "gain": 0.4
+      }
+     ],
+     "music": {
+      "level": 1.2,
+      "on": "others"
+     }
+    },
+    {
+     "say": "One bad pin is enough. It jams.",
+     "key": "jams",
+     "gap": 0.3,
+     "see": "the key twists and rattles but the barrel will not move",
+     "cam": {
+      "look": [
+       0.2,
+       1.05,
+       0
+      ],
+      "size": 1.9,
+      "from": [
+       40,
+       20
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.06
+     },
+     "do": [
+      {
+       "who": "bad",
+       "act": "fill",
+       "amount": 2,
+       "on": "enough",
+       "over": 0.2,
+       "sfx": false
+      },
+      {
+       "who": "bad",
+       "act": "fill",
+       "amount": 1,
+       "on": "jams",
+       "delay": 0.45,
+       "over": 0.2,
+       "sfx": false
+      }
+     ],
+     "sfx": [
+      {
+       "play": "mechanical-lock-light",
+       "on": "enough",
+       "gain": 0.6
+      },
+      {
+       "play": "mechanical-latch-heavy",
+       "on": "jams",
+       "gain": 0.8
+      }
+     ],
+     "quiet": {
+      "on": "jams",
+      "delay": 0.3,
+      "for": 0.7
+     }
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "studio",
+    "color": "#2E8B7A"
+   },
+   "cast": {
+    "lock": {
+     "is": "lock",
+     "at": [
+      0,
+      1,
+      0
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "But your key was cut for these five.",
+     "key": "your",
+     "see": "the right key slides in and the pins ride up and down its teeth",
+     "cam": {
+      "look": [
+       0.16,
+       1.08,
+       0
+      ],
+      "size": 2.35,
+      "from": [
+       34,
+       14
+      ],
+      "push": 0.08
+     },
+     "do": [
+      {
+       "who": "lock",
+       "act": "fill",
+       "amount": 0.9,
+       "on": 0,
+       "over": 1.5,
+       "sfx": "mechanical-ratchet-light",
+       "gain": 0.7
+      }
+     ]
+    },
+    {
+     "say": "Every cut lands on the same line.",
+     "key": "same",
+     "gap": 0.35,
+     "see": "the key goes home and all five cuts click onto one glowing green line",
+     "cam": {
+      "look": [
+       -0.04,
+       1.17,
+       0
+      ],
+      "size": 0.95,
+      "from": [
+       4,
+       3
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.12
+     },
+     "sfx": [
+      {
+       "play": "shimmer-medium-soft",
+       "on": "same",
+       "gain": 0.6
+      },
+      {
+       "play": "riser-1s-soft",
+       "on": 0,
+       "gain": 0.3
+      }
+     ],
+     "quiet": {
+      "on": "line",
+      "delay": 0.2,
+      "for": 0.5
+     },
+     "do": [
+      {
+       "who": "lock",
+       "act": "fill",
+       "amount": 1,
+       "on": "same",
+       "over": 0.35,
+       "sfx": "mechanical-latch-light",
+       "gain": 0.6
+      }
+     ]
+    },
+    {
+     "say": "And suddenly, nothing is in the way.",
+     "key": "nothing",
+     "see": "the barrel rolls round, taking the lower pins with it: open",
+     "cam": {
+      "look": [
+       0.16,
+       1.05,
+       0
+      ],
+      "size": 2.0,
+      "from": [
+       36,
+       22
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.05
+     },
+     "do": [
+      {
+       "who": "lock",
+       "act": "fill",
+       "amount": 2,
+       "on": "nothing",
+       "over": 0.7,
+       "sfx": "mechanical-lock-heavy",
+       "gain": 0.9
+      }
+     ],
+     "hit": {
+      "on": "nothing",
+      "play": "thump",
+      "gain": 0.5,
+      "amount": 0.4
+     },
+     "music": {
+      "level": 1.1,
+      "on": "way"
+     }
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "studio",
+    "color": "#C8553D"
+   },
+   "cast": {
+    "lock": {
+     "is": "lock",
+     "at": [
+      0,
+      1,
+      0
+     ],
+     "fill": 1
+    }
+   },
+   "beats": [
+    {
+     "say": "So your key isn't strong. It just knows five heights.",
+     "key": "five",
+     "see": "the key slides back out and the five pins drop, guarding the door again",
+     "cam": {
+      "look": [
+       0.16,
+       1.08,
+       0
+      ],
+      "size": 2.35,
+      "from": [
+       34,
+       14
+      ],
+      "push": 0.08
+     },
+     "do": [
+      {
+       "who": "lock",
+       "act": "fill",
+       "amount": 0,
+       "on": "just",
+       "over": 1.1,
+       "sfx": "mechanical-ratchet-heavy",
+       "gain": 0.55
+      }
+     ],
+     "sfx": [
+      {
+       "play": "mechanical-latch-heavy",
+       "on": "heights",
+       "gain": 0.6
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

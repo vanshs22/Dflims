@@ -1,75 +1,124 @@
 # Story
 
-People decide in one second and leave at the first dull moment. Write for a stranger with their thumb on the screen. Everything here is craft advice. Numbers are starting points: break one when the story is better for it, and say why.
+You are writing for a stranger with a thumb on the screen. They stay while they want to know something. That is the whole craft: make them want to know, make them want it more, then give it to them in a way they did not expect.
 
-## 1. Is the topic worth a film?
-Give 0, 1 or 2 for each. Under 8 of 10, look for a better topic or a better angle.
+Nothing here is a timer or a formula. The story decides its own length, order and cuts. Lines marked **[study]** rest on published research (list at the end). Everything else is craft opinion: break it when the story is better for it.
+
+Work through the steps in order and write the answers in the project's `story.md` before you touch `film.json`.
+
+## 1. Topic: is it worth a film?
+Give 0, 1 or 2 for each. Under 8 of 10, find a better angle first; the same topic often has one.
+
 | Question | 2 points when |
 |---|---|
 | Strange in one sentence? | a friend would say "wait, what?" |
 | True, with a primary source? | a paper, a report, the people who were there |
-| A hidden mechanism? | something nobody can see with their own eyes |
-| Shocking first frame without words? | the picture alone stops the thumb |
-| Could it happen to the viewer? | they have done the same thing this week |
+| Something hidden to show? | nobody can see it with their own eyes |
+| A first picture that works without words? | the picture alone stops the thumb |
+| Does it touch the viewer? | they have done it, owned it or feared it |
 
-Vary the shape between films (a case, a wrong belief, a "what if", a journey through something). A channel where every film has the same skeleton looks machine-made to people and to YouTube.
+Turn a topic into an angle by asking what is odd about it. "How locks work" is a topic. "Your key does nothing but lift five pins to exactly the right height" is an angle.
+
+The feeling matters. In a study of New York Times articles, stories that stirred people up (awe, anger, worry) were shared more, and sad ones less **[study 1]**. Decide which feeling this film leaves behind.
 
 ## 2. One question
-Write three lines before any script:
-- the question the first picture opens ("why does his neck crackle?")
-- the answer, in one sentence
-- the moment the answer lands, as late as it can be without feeling like a trick
+Write three lines before any script.
+- **Question** the first picture opens: "Why does his neck crackle?"
+- **Answer** in one sentence.
+- **Landing**: the moment the answer arrives. As late as it can be without feeling like a trick.
 
-Open that question in the first two seconds, let every line move towards the answer, answer it once, and stop soon after. A line that neither opens, raises nor answers it goes.
+A line that neither opens the question, makes it bigger, nor answers it goes out, however interesting it is. Interesting extras make people understand less, not more **[study 2]**.
 
-## 3. The strangest fact first
-Order by surprise, not by time. Start with the oddest moment of the real story, then "he'd been driving when..." to go back.
-A hook has three layers that work together, not three copies of the same thing:
-- **picture**: the odd thing already happening on frame 1, never someone standing, a title or a greeting
-- **words**: the odd fact, 16 words at most, without its cause
-- **sound or text**: the noise that thing makes, or two or three words on screen
+## 3. Shape: pick the one that fits, not the one you used last
+A channel where every film has the same skeleton looks machine-made. The examples show the shape; check every fact again before you use one.
 
-Write three hooks and read them aloud: effect without cause ("his neck crackled"), the whole claim ("one sneeze ripped a hole in his throat"), a warning ("never pinch your nose when you sneeze. This man did."). Keep the other two: they are the A/B test after posting.
+**Strange case.** Something odd happened to one real person. *Odd effect, back to the ordinary moment before, the mistake, the hidden damage, the first picture again and now it makes sense.*
+> When doctors touched this man's neck, it crackled. / He'd been driving when he felt a sneeze coming. / So he pinched his nose and clamped his mouth shut. / But the sneeze still fired...
 
-## 4. The turn
-- Join lines with "so", "but", "until". Where only "and then" fits, a line is missing or useless.
-- Before the biggest moment, take things away: music out, a held breath of silence. Then the biggest picture and the biggest sound together.
-- After it, give people the detail they will repeat to a friend, and something to measure it by (a grain of rice).
-- Bring the first picture back once its meaning has changed. It is the cheapest strong payoff there is.
-- End on a picture that runs into the first one. No advice, no moral.
+**Wrong belief.** Everyone "knows" it and it is false. *Show the belief working, break it with one picture, show what really happens, show why we were fooled.*
+> This feather is falling slower than this hammer. / Everyone says that's because it's lighter. / So take away the air. / They land together. / The hammer was never faster. The air was just holding the feather up.
 
-## 5. Words
-- One sentence, one picture, one verb you can film: rips, slams, swells, leaks.
-- Say the plain noun again ("the hole") after a change of picture.
-- Short sentences next to longer ones. Read it aloud: where you run out of breath, split.
-- Around 3 to 3.7 words a second feels lively and stays clear. Slower for awe or sadness.
-- True and sourced. No invented motive, time, number or feeling for a real person. Say "can climb to", not "climbed to", when that is what the source says.
+**What if.** One thing changes, then follow the consequences. *The change itself first, then nothing happens (tension), then each consequence bigger than the last, then the one nobody thought of.*
+> The Sun just vanished. And you have no idea. / For eight minutes, it's still a normal day... / Then the sky switches off.
 
-## 6. Pace follows the story
-A study of 180 films found that editing pace follows the story's structure (Cutting, 2016, Cognitive Research, doi 10.1186/s41235-016-0029-0). So there is no right number of cuts here. Ask of each shot:
-- What does this one show that the last did not? Nothing: join them.
-- Is the viewer done with it before it ends? Cut, or let something new happen in it.
-- Does something need to sink in, be read or be compared? Hold.
-- Same place, new cut: change the angle or the size clearly, or it looks like a mistake.
-- Cut on the action or just before the word that names the thing.
+**How it works.** An everyday thing does something clever. *The thing doing its trick, the problem it has to solve, the wrong key or the failure, the one part that makes it work, the trick again and now you can see inside it.*
+> This key doesn't push anything. / Inside the lock, five little pins are blocking the way. / The wrong key lifts them too far... or not far enough.
 
-`film.py watch` prints the length of every shot as information. Read it beside the script. Short runs should sit where things happen and long ones where they weigh.
+**Journey.** The camera travels with one small thing. *Start, a door it must pass, a danger, a choice, arrival. Each place looks different from the last.*
+> This drop is about to be swallowed. / It has a second to pass the wrong door. / A lid slams over the windpipe...
 
-## 7. Test it before drawing it
-`film.py scroll <name>` (references/viewers.md) gives reasons, not a score. Fix the line people left on, then ask someone fresh.
+**True event.** A person, a moment, a decision. *The worst second first, how they got there, what they tried, what saved or ruined them, what it left behind.*
+> His spacesuit just lost its air. / He has about fifteen seconds. / Nobody can get to him in time...
 
-# The older hand-written route
+**Comparison.** A number too large or small to feel. *Something you know, one step up, one step up, then a step that breaks the pattern.*
+> A million seconds ago was last week. / So when was a billion? / Not last year. Not ten years ago. / Almost thirty-two years.
 
-## script.json
-`{ "title", "voice": "am_michael", "speed": 1.05, "lead": 0.3, "outro": 0.8, "gap": 0.24, "music": "bed", "sources": [], "lines": [{ "text", "caps": "1-3 word | cards", "gap" }] }`
-One line = one cut. Numbers in `text` are written as spoken; `caps` may use digits.
+## 4. Hook: the first two seconds
+The odd thing is already happening on frame 1. Three layers, each doing its own job:
+- **Picture**: the effect, large, moving. Never someone standing, a title or a greeting.
+- **Words**: the odd fact, without its cause. As short as it can be.
+- **Sound**: the noise that thing makes, before or with the first word.
 
-## Score before storyboarding
-Write 3 different hooks and 2 different angles; keep the best. Score 1-5: hook (stops the scroll in 1 s), curiosity gap (a question stays open), escalation (each line raises the stakes or zooms in), surprise (one thing the viewer did not expect), payoff (answers line 1), filmability (every line is a picture). Rewrite anything under 4.
-Give the viewer a character to follow: same person at start and end, visibly changed by what happened inside.
+Say enough to make the gap clear and too little to close it. Across thousands of tested headlines, making a vague one more specific got more clicks, and making an already specific one still more specific got fewer **[study 3]**.
 
-## 10-20 second cut
-45-60 words, 6 lines. Order: question to the viewer, cause, consequence, twist ("But ..."), what someone else sees,
-payoff that reopens line 1. One idea per line. Cut every sentence that only names a term. Pace 2.2-3.2 words/s
-(`storyboard_check.py` measures it after the voice exists; slow or speed `speed` to fit).
+| Weak | Strong | Why |
+|---|---|---|
+| Did you know holding a sneeze is dangerous? | When doctors touched this man's neck, it crackled. | The weak one gives the answer and asks for nothing. The strong one is an effect with no cause |
+| Today we'll learn how a lock works. | This key doesn't push anything. | A promise of a lesson, against something that sounds wrong |
+| Something incredible happened to this astronaut. | His spacesuit just lost its air. | Vague praise, against a thing you can film |
+| What would happen if the Sun disappeared? | The Sun just vanished. And you have no idea. | A question about a thing, against being inside it |
+| Space is dangerous. In 1966 a NASA test went wrong. | He has about fifteen seconds. | Background first, against the clock already running |
 
+Write three hooks of different kinds: an effect without its cause, something that sounds wrong, a clock or a danger. Read them aloud. Use the best; keep the other two to test after posting.
+
+## 5. Sequence: what do they wonder now?
+After every line, write what the viewer now wonders. The next line should answer it a little and open something bigger. Where the honest answer is "nothing", the film is over or the line is dead.
+
+| Line | Now they wonder |
+|---|---|
+| This key doesn't push anything. | Then what does it do? |
+| Inside the lock, five little pins are blocking the way. | How does it get past them? |
+| The wrong key lifts some too high, and some not enough. | What does the right one do? |
+| The right key lifts all five to exactly the same line. | And then? |
+| And for one moment, nothing is in the way. | (it turns: the payoff) |
+
+- Join lines with "so", "but" or "until". Where only "and then" fits, something is missing.
+- Each step costs more than the last: closer, bigger, worse or stranger.
+- Put the turn where the viewer thinks they have understood. "But the sneeze still fired."
+- Before the largest moment, take things away: music out, one still picture, a held breath. Then the largest picture and sound together.
+- After it, give the detail people repeat to a friend, and something to measure it by: a grain of rice.
+- Answer the question once, clearly. Then stop.
+
+## 6. Ending
+Pick one. All of them stop within a line of the answer.
+- **The first picture again**, now that it means something else. The cheapest strong ending there is.
+- **The one detail that stays**: the strange, small, true thing.
+- **It is about you now**: "So next time, just let it out." One line, never a lecture.
+
+Whichever you use, the last picture should run into the first, so the replay feels meant.
+
+## 7. Words
+| Weak | Better | Why |
+|---|---|---|
+| The trachea subsequently sustained a perforation. | And his windpipe ripped open. | One verb you can film |
+| The hole was only two millimeters wide, which is smaller than a grain of rice. | The hole was smaller than a grain of rice. | One picture; the number can sit on screen |
+| This causes the pressure to increase significantly. | With no way out, the pressure climbs. | Cause and effect without the report voice |
+| He was terrified. | (his eyes go to the gauge) | No invented feelings for a real person. Show, or leave it out |
+| It is important to note that gravity is also affected. | And gravity goes too. | Cut the throat-clearing |
+
+- One sentence, one picture, one verb: rips, slams, swells, leaks, snaps.
+- Mix lengths. A long line, then a short one. Hits harder.
+- Say the plain noun again after a new picture ("the hole", not "it").
+- Read it aloud. Where you run out of breath, split. Around 3 to 3.7 words a second is lively and clear; slower for awe or fear.
+- Say "can climb to" when the source says can. Never invent a time, a motive, a number or a feeling for a real person.
+
+## 8. Read it as someone else
+Read only the lines, aloud, as a tired person who does not care. Mark where you would leave. Then `film.py check` (notes) and `film.py scroll` (reasons from fresh readers, references/viewers.md). Fix the line people left on.
+
+## Studies
+1. Berger and Milkman, 2012, *What Makes Online Content Viral?*, Journal of Marketing Research. Three months of New York Times articles. Sharing, not watching.
+2. Mayer, *Multimedia Learning*, coherence principle: leaving out extra material helped in 23 of 23 tests (2014 handbook). The same work supports saying a thing at the moment it is shown. Learning, not entertainment.
+3. Aubin Le Quéré and Matias, *When curiosity gaps backfire*, Scientific Reports. 8,977 headline experiments. Headlines, not videos.
+4. Cutting, 2016, Cognitive Research, doi 10.1186/s41235-016-0029-0: in 180 films, the pace of cutting follows the structure of the story.
+
+None of these studied shorts. YouTube reports how many people viewed a short against how many swiped it away, and publishes no target for it. Your own numbers after posting beat everything on this page.

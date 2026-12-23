@@ -1,4 +1,6 @@
-# Quality gates. All must pass, in order. A failed gate sends you back, not forward.
+# Quality gates for the hand-written route
+
+Films made from `film.json` use the table in SKILL.md instead. Here all must pass, in order. A failed gate sends you back, not forward.
 
 | Gate | Command | Must say |
 |---|---|---|

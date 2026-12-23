@@ -1,5 +1,6 @@
 {
  "title": "The neck that crackled",
+ "shape": "case",
  "remember": "He held in one sneeze and the trapped air ripped a hole in his windpipe.",
  "question": "why does a man's neck crackle like bubble wrap?",
  "sources": [
@@ -13,7 +14,7 @@
   "speed": 1.08,
   "lead": 0.06,
   "gap": 0.15,
-  "outro": 0.55
+  "outro": 1.0
  },
  "music": "assets/music/sneaky-adventure.mp3",
  "scenes": [
@@ -364,14 +365,6 @@
      "tilt": 8,
      "color": "#FFF6DF",
      "hidden": true
-    },
-    "block": {
-     "is": "skinblock",
-     "at": [
-      3,
-      1.2,
-      0
-     ]
     }
    },
    "beats": [
@@ -423,7 +416,7 @@
      "say": "With no way out, the pressure can climb to twenty times normal.",
      "key": "twenty",
      "gap": 0.42,
-     "see": "the air slams into the pinched nose and turns back; the windpipe strains and glows red under a huge 20x",
+     "see": "the air slams into the pinched nose and turns back; his real face goes red with strain; then the windpipe bulges while a gauge climbs from a normal sneeze to 20 times",
      "cam": [
       {
        "look": "man.nosein",
@@ -436,15 +429,40 @@
        "cut": true
       },
       {
+       "look": "man.mouth",
+       "size": 0.36,
+       "from": [
+        22,
+        -2
+       ],
+       "on": "pressure",
+       "cut": true,
+       "push": 0.12,
+       "set": [
+        {
+         "who": "man",
+         "act": "close"
+        }
+       ]
+      },
+      {
        "look": "man.windpipe",
        "size": 0.15,
        "from": [
         36,
         2
        ],
-       "on": "pressure",
+       "on": "climb",
        "cut": true,
-       "push": 0.05
+       "push": 0.05,
+       "set": [
+        {
+         "who": "man",
+         "act": "open",
+         "part": "body",
+         "size": 3
+        }
+       ]
       }
      ],
      "do": [
@@ -473,8 +491,38 @@
        "who": "pipe",
        "act": "bulge",
        "amount": 0.45,
+       "on": "climb",
+       "over": 1.5,
+       "sfx": false
+      },
+      {
+       "who": "man",
+       "act": "colour",
+       "part": "head",
+       "to": "#E0402E",
+       "amount": 0.42,
+       "on": "way",
+       "over": 1.0,
+       "sfx": false
+      },
+      {
+       "who": "man",
+       "act": "swell",
+       "part": "cheekL",
+       "amount": 0.013,
+       "size": 0.03,
        "on": "pressure",
-       "over": 1.9,
+       "over": 0.5,
+       "sfx": false
+      },
+      {
+       "who": "man",
+       "act": "swell",
+       "part": "cheekR",
+       "amount": 0.013,
+       "size": 0.03,
+       "on": "pressure",
+       "over": 0.5,
        "sfx": false
       }
      ],
@@ -485,9 +533,17 @@
       "amount": 0.7
      },
      "big": {
-      "text": "20×",
-      "on": "twenty",
-      "for": 1.25
+      "gauge": 20,
+      "text": "up to",
+      "base": "normal sneeze",
+      "on": "climb",
+      "over": 1.25,
+      "for": 2.0
+     },
+     "tag": {
+      "text": "Doctors’ estimate",
+      "on": "no",
+      "for": 1.1
      },
      "sfx": [
       {
@@ -581,12 +637,12 @@
      }
     },
     {
-     "say": "The hole was only two millimeters wide, smaller than a grain of rice.",
+     "say": "The hole was smaller than a grain of rice.",
      "key": "rice",
      "big": {
       "text": "2 mm",
-      "on": "two",
-      "for": 1.5,
+      "on": "hole",
+      "for": 1.3,
       "size": 190
      },
      "see": "a grain of rice next to the torn hole: the hole is smaller",
@@ -623,20 +679,20 @@
        "act": "show",
        "on": "smaller",
        "sfx": "pop-small-in",
-       "over": 0.2
+       "over": 0.25
       }
      ]
     },
     {
      "say": "But air slipped through it and spread under his skin, like bubble wrap.",
      "key": "bubble",
-     "see": "skin cut open like a cake: air bubbles squeeze in under the skin and lift it up",
+     "see": "air jets from the hole; then a window opens in his own neck: bubbles creep out from the windpipe and fill the space under his skin while his neck swells",
      "cam": [
       {
        "look": "man.windpipe",
        "size": 0.05,
        "from": [
-        58,
+        52,
         0
        ],
        "on": 0,
@@ -649,14 +705,62 @@
        ]
       },
       {
-       "look": "block",
-       "size": 0.17,
+       "look": "man.neckfront",
+       "size": 0.3,
        "from": [
-        26,
-        14
+        34,
+        2
        ],
        "on": "spread",
-       "cut": true
+       "cut": true,
+       "push": 0.05,
+       "shift": [
+        0.06,
+        -0.06
+       ],
+       "set": [
+        {
+         "who": "man",
+         "act": "close"
+        },
+        {
+         "who": "man",
+         "act": "open",
+         "part": "neckfront",
+         "size": 0.072,
+         "bones": false
+        },
+        {
+         "who": "man",
+         "act": "letgo"
+        },
+        {
+         "who": "man",
+         "act": "face",
+         "to": "shock"
+        },
+        {
+         "who": "man",
+         "act": "clear",
+         "part": "head"
+        },
+        {
+         "who": "man",
+         "act": "swell",
+         "part": "cheekL",
+         "amount": 0
+        },
+        {
+         "who": "man",
+         "act": "swell",
+         "part": "cheekR",
+         "amount": 0
+        },
+        {
+         "who": "lungs",
+         "act": "hide"
+        }
+       ]
       }
      ],
      "do": [
@@ -667,11 +771,10 @@
        "on": 0
       },
       {
-       "who": "block",
-       "act": "fill",
-       "amount": 1,
+       "who": "man",
+       "act": "bubbles",
        "on": "spread",
-       "over": 2.1,
+       "over": 1.9,
        "sfx": "bubbles",
        "gain": 0.45
       }
@@ -950,8 +1053,8 @@
     "man": {
      "is": "person",
      "model": "sam",
-     "pose": "drive_inhale",
-     "face": "tickle"
+     "pose": "drive",
+     "face": "neutral"
     },
     "blast": {
      "is": "droplets",
@@ -962,101 +1065,70 @@
       1
      ],
      "size": 0.005
-    },
-    "fog": {
-     "is": "fog",
-     "size": 0.6,
-     "at": [
-      0.2,
-      1.27,
-      0.74
-     ],
-     "hidden": true
     }
    },
    "beats": [
     {
-     "say": "All from one sneeze he wouldn't let out.",
-     "key": "sneeze",
-     "see": "in the car again he lets this sneeze go: it bursts out and fogs the windscreen, then his hand goes to his neck",
+     "say": "So next time, just let it out.",
+     "key": "let",
+     "see": "back in the car another sneeze builds: lids flutter, two breaths, and this time he lets it burst out; relief, then his hand goes to his neck",
      "cam": [
       {
-       "look": "man.head",
-       "size": 0.6,
+       "look": "man.nose",
+       "size": 0.42,
        "from": [
-        20,
-        3
+        22,
+        2
        ]
+      },
+      {
+       "look": "man.neck",
+       "size": 0.66,
+       "from": [
+        18,
+        3
+       ],
+       "on": "just",
+       "cut": true
       }
      ],
      "do": [
       {
        "who": "man",
-       "act": "pose",
-       "to": "drive_sneeze",
-       "on": "sneeze",
-       "over": 0.2
-      },
-      {
-       "who": "man",
-       "act": "face",
-       "to": "sneeze",
-       "on": "sneeze",
-       "over": 0.12
+       "act": "sneeze",
+       "on": "let",
+       "lead": 1.15
       },
       {
        "who": "blast",
        "act": "burst",
-       "on": "sneeze",
-       "over": 0.3
-      },
-      {
-       "who": "fog",
-       "act": "show",
-       "on": "sneeze",
-       "delay": 0.14,
-       "over": 0.25,
-       "sfx": false
-      },
-      {
-       "who": "man",
-       "act": "pose",
-       "to": "drive",
-       "on": "let",
-       "over": 0.5,
-       "sfx": false
-      },
-      {
-       "who": "man",
-       "act": "face",
-       "to": "alert",
        "on": "let",
        "over": 0.3
-      },
-      {
-       "who": "fog",
-       "act": "hide",
-       "on": "let",
-       "over": 0.7
       },
       {
        "who": "man",
        "act": "touch",
        "to": "man.neckfront",
-       "on": "let",
+       "on": "out",
+       "delay": 0.4,
        "over": 0.55
       }
      ],
      "hit": {
-      "on": "sneeze",
+      "on": "let",
       "play": "thump",
       "gain": 0.6,
-      "amount": 0.8
+      "amount": 0.7
      },
      "sfx": [
       {
+       "play": "inhale",
+       "on": "next",
+       "gain": 0.55
+      },
+      {
        "play": "whoosh-fast-hard",
-       "on": "sneeze",
+       "on": "let",
        "gain": 0.75
       }
      ]

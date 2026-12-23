@@ -1,0 +1,785 @@
+{
+ "title": "Fifteen seconds in a vacuum",
+ "shape": "true-event",
+ "remember": "In 1966 a man's spacesuit failed in a vacuum chamber, he felt his spit boil, and he went home for lunch.",
+ "question": "Does he live?",
+ "sources": [
+  "Guinness World Records, highest equivalent altitude exposure survived: hose disconnected, 87 seconds to repressurise, saliva boiling, no long-term effects",
+  "Engines of Our Ingenuity episode 2691, University of Houston: he woke quickly and went home for lunch"
+ ],
+ "voice": {
+  "name": "am_michael",
+  "speed": 1.04,
+  "lead": 0.06,
+  "gap": 0.16,
+  "outro": 0.8
+ },
+ "music": "assets/music/envision.mp3",
+ "scenes": [
+  {
+   "world": {
+    "is": "room",
+    "wall": "#7D8B94",
+    "floor": "#59636B",
+    "light": 0.75
+   },
+   "cast": {
+    "man": {
+     "is": "person",
+     "model": "h2",
+     "outfit": "#E8ECEF",
+     "pose": "stand",
+     "face": "shock",
+     "gloves": "#E8ECEF"
+    },
+    "glass": {
+     "is": "helmet",
+     "stick": "man.head",
+     "at": [
+      0,
+      0.02,
+      0.01
+     ]
+    },
+    "leak": {
+     "is": "puff",
+     "at": "man.chest",
+     "off": [
+      0.05,
+      -0.03,
+      0.15
+     ],
+     "dir": [
+      0.5,
+      0.15,
+      0.9
+     ],
+     "size": 0.02,
+     "speed": 1.2
+    },
+    "pack": {
+     "is": "box",
+     "color": "#5C6B78",
+     "size": [
+      0.17,
+      0.12,
+      0.05
+     ],
+     "stick": "man.chest",
+     "at": [
+      0,
+      -0.03,
+      0.11
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "His spacesuit just lost all its air.",
+     "key": "air",
+     "see": "a man in a bubble helmet stares down as white gas blasts out of his chest",
+     "cam": {
+      "look": "man.neck",
+      "size": 1.0,
+      "from": [
+       22,
+       0
+      ],
+      "push": 0.1
+     },
+     "do": [
+      {
+       "who": "man",
+       "act": "colour",
+       "part": "armL",
+       "to": "#DDE3E8",
+       "amount": 0.94,
+       "on": -0.2,
+       "over": 0,
+       "sfx": false
+      },
+      {
+       "who": "man",
+       "act": "colour",
+       "part": "armR",
+       "to": "#DDE3E8",
+       "amount": 0.94,
+       "on": -0.2,
+       "over": 0,
+       "sfx": false
+      },
+      {
+       "who": "leak",
+       "act": "stream",
+       "amount": 1,
+       "on": 0,
+       "over": 0.05
+      },
+      {
+       "who": "man",
+       "act": "pose",
+       "to": "brace",
+       "on": 0.05,
+       "over": 1.2
+      },
+      {
+       "who": "man",
+       "act": "look",
+       "to": [
+        0.25,
+        0.95,
+        1.0
+       ],
+       "on": 0.1,
+       "over": 0.3
+      }
+     ],
+     "sfx": [
+      {
+       "play": "hiss",
+       "on": 0,
+       "gain": 0.8,
+       "dur": 1.8
+      },
+      {
+       "play": "blast",
+       "on": 0.02,
+       "gain": 0.5
+      }
+     ],
+     "hit": {
+      "on": 0,
+      "play": false,
+      "amount": 0.8
+     }
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "room",
+    "wall": "#7D8B94",
+    "floor": "#59636B",
+    "light": 0.75
+   },
+   "cast": {
+    "man": {
+     "is": "person",
+     "model": "h2",
+     "outfit": "#E8ECEF",
+     "pose": "stand",
+     "face": "neutral",
+     "look": [
+      0.7,
+      1.6,
+      1.4
+     ],
+     "gloves": "#E8ECEF"
+    },
+    "glass": {
+     "is": "helmet",
+     "stick": "man.head",
+     "at": [
+      0,
+      0.02,
+      0.01
+     ]
+    },
+    "hose": {
+     "is": "cylinder",
+     "color": "#3E4A55",
+     "size": [
+      0.035,
+      0.5,
+      0.035
+     ],
+     "at": [
+      0.2,
+      1.17,
+      0.3
+     ],
+     "tilt": 62
+    },
+    "pack": {
+     "is": "box",
+     "color": "#5C6B78",
+     "size": [
+      0.17,
+      0.12,
+      0.05
+     ],
+     "stick": "man.chest",
+     "at": [
+      0,
+      -0.03,
+      0.11
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "It's nineteen sixty-six. Jim LeBlanc is testing it for NASA, in a room with almost no air.",
+     "key": "NASA",
+     "see": "a calm man in a white suit and glass helmet stands in a bare steel room, an air hose in his chest",
+     "cam": [
+      {
+       "look": "man.neck",
+       "size": 1.25,
+       "from": [
+        -20,
+        4
+       ],
+       "push": 0.05,
+       "shift": [
+        0,
+        -0.06
+       ]
+      },
+      {
+       "look": "man.eyes",
+       "size": 0.5,
+       "from": [
+        20,
+        3
+       ],
+       "on": "NASA",
+       "cut": true,
+       "push": 0.05
+      }
+     ],
+     "tag": {
+      "text": "Houston, December 1966",
+      "on": "nineteen",
+      "for": 2.4
+     },
+     "sfx": [
+      {
+       "play": "bass-rumble-medium",
+       "on": 0,
+       "gain": 0.3
+      }
+     ],
+     "do": [
+      {
+       "who": "man",
+       "act": "colour",
+       "part": "armL",
+       "to": "#DDE3E8",
+       "amount": 0.94,
+       "on": -0.2,
+       "over": 0,
+       "sfx": false
+      },
+      {
+       "who": "man",
+       "act": "colour",
+       "part": "armR",
+       "to": "#DDE3E8",
+       "amount": 0.94,
+       "on": -0.2,
+       "over": 0,
+       "sfx": false
+      }
+     ]
+    },
+    {
+     "say": "Then the hose comes loose.",
+     "key": "loose",
+     "gap": 0.4,
+     "see": "the hose snaps away from his chest",
+     "cam": {
+      "look": "man.chest",
+      "size": 0.85,
+      "from": [
+       30,
+       4
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.05
+     },
+     "do": [
+      {
+       "who": "hose",
+       "act": "move",
+       "to": [
+        0.62,
+        0.75,
+        0.6
+       ],
+       "on": "loose",
+       "over": 0.3,
+       "sfx": false
+      },
+      {
+       "who": "hose",
+       "act": "tilt",
+       "to": 120,
+       "on": "loose",
+       "over": 0.35
+      },
+      {
+       "who": "man",
+       "act": "face",
+       "to": "shock",
+       "on": "loose",
+       "over": 0.2
+      }
+     ],
+     "hit": {
+      "on": "loose",
+      "play": "thump",
+      "gain": 0.8,
+      "amount": 0.7
+     },
+     "sfx": [
+      {
+       "play": "hiss",
+       "on": "loose",
+       "gain": 0.8,
+       "dur": 1.2
+      }
+     ],
+     "quiet": {
+      "on": "loose",
+      "delay": 0.6,
+      "for": 0.8
+     }
+    },
+    {
+     "say": "With no air pressing on it, water boils at body heat.",
+     "key": "boils",
+     "see": "his face through the glass: eyes wide, small bubbles start at his lips",
+     "cam": {
+      "look": "man.mouth",
+      "size": 0.34,
+      "from": [
+       14,
+       0
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.1
+     },
+     "do": [
+      {
+       "who": "man",
+       "act": "face",
+       "to": "alert",
+       "on": "water",
+       "over": 0.3
+      },
+      {
+       "who": "glass",
+       "act": "fill",
+       "amount": 0.5,
+       "on": "boils",
+       "over": 1.0
+      }
+     ],
+     "sfx": [
+      {
+       "play": "heartbeat_fast",
+       "on": 0,
+       "gain": 0.6,
+       "dur": 2.6
+      }
+     ],
+     "music": {
+      "level": 1.2,
+      "on": "water"
+     }
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "room",
+    "wall": "#7D8B94",
+    "floor": "#59636B",
+    "light": 0.75
+   },
+   "cast": {
+    "man": {
+     "is": "person",
+     "model": "h2",
+     "outfit": "#E8ECEF",
+     "pose": "stand",
+     "face": "sneeze",
+     "gloves": "#E8ECEF"
+    },
+    "spit": {
+     "is": "bubbles",
+     "at": "man.mouth",
+     "dir": [
+      0,
+      0.5,
+      0.6
+     ],
+     "size": 0.0016,
+     "spread": 0.7,
+     "speed": 0.035,
+     "off": [
+      0,
+      -0.012,
+      -0.012
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "So the last thing he feels is the spit boiling on his tongue.",
+     "key": "spit",
+     "gap": 0.35,
+     "see": "very close on his open mouth: his tongue fizzes with bubbles",
+     "cam": {
+      "look": "man.mouth",
+      "size": 0.13,
+      "from": [
+       12,
+       -2
+      ],
+      "push": 0.12
+     },
+     "do": [
+      {
+       "who": "man",
+       "act": "colour",
+       "part": "armL",
+       "to": "#DDE3E8",
+       "amount": 0.94,
+       "on": -0.2,
+       "over": 0,
+       "sfx": false
+      },
+      {
+       "who": "man",
+       "act": "colour",
+       "part": "armR",
+       "to": "#DDE3E8",
+       "amount": 0.94,
+       "on": -0.2,
+       "over": 0,
+       "sfx": false
+      },
+      {
+       "who": "spit",
+       "act": "stream",
+       "amount": 1,
+       "on": 0,
+       "over": 0.2
+      }
+     ],
+     "sfx": [
+      {
+       "play": "bubbles",
+       "on": "spit",
+       "gain": 0.7
+      },
+      {
+       "play": "sizzle",
+       "on": "boiling",
+       "gain": 0.4
+      }
+     ],
+     "quiet": {
+      "on": "tongue",
+      "delay": 0.25,
+      "for": 1.1
+     }
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "room",
+    "wall": "#7D8B94",
+    "floor": "#59636B",
+    "light": 0.75
+   },
+   "cast": {
+    "man": {
+     "is": "person",
+     "model": "h2",
+     "outfit": "#E8ECEF",
+     "pose": "stand",
+     "face": "sleepy",
+     "gloves": "#E8ECEF"
+    },
+    "glass": {
+     "is": "helmet",
+     "stick": "man.head",
+     "at": [
+      0,
+      0.02,
+      0.01
+     ]
+    },
+    "pack": {
+     "is": "box",
+     "color": "#5C6B78",
+     "size": [
+      0.17,
+      0.12,
+      0.05
+     ],
+     "stick": "man.chest",
+     "at": [
+      0,
+      -0.03,
+      0.11
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "And he drops.",
+     "key": "drops",
+     "gap": 0.5,
+     "see": "his eyes close and he falls out of the picture; then his head lies on the steel floor",
+     "cam": [
+      {
+       "look": [
+        0,
+        1.45,
+        0
+       ],
+       "size": 1.1,
+       "from": [
+        -16,
+        3
+       ]
+      },
+      {
+       "look": "man.head",
+       "size": 0.85,
+       "from": [
+        40,
+        24
+       ],
+       "on": 0.75,
+       "cut": true,
+       "push": 0.12
+      }
+     ],
+     "do": [
+      {
+       "who": "man",
+       "act": "colour",
+       "part": "armL",
+       "to": "#DDE3E8",
+       "amount": 0.94,
+       "on": -0.2,
+       "over": 0,
+       "sfx": false
+      },
+      {
+       "who": "man",
+       "act": "colour",
+       "part": "armR",
+       "to": "#DDE3E8",
+       "amount": 0.94,
+       "on": -0.2,
+       "over": 0,
+       "sfx": false
+      },
+      {
+       "who": "man",
+       "act": "face",
+       "to": "asleep",
+       "on": 0,
+       "over": 0.2
+      },
+      {
+       "who": "man",
+       "act": "pose",
+       "to": "lie",
+       "on": "drops",
+       "over": 0.55
+      }
+     ],
+     "hit": {
+      "on": "drops",
+      "delay": 0.45,
+      "play": "thud",
+      "gain": 0.9,
+      "amount": 0.8
+     }
+    },
+    {
+     "say": "It takes eighty-seven seconds to get enough air back in.",
+     "key": "eighty",
+     "see": "he lies still while the seconds count",
+     "big": {
+      "count": [
+       1,
+       87
+      ],
+      "label": "",
+      "on": 0,
+      "over": 2.6,
+      "for": 3.0,
+      "tick": false,
+      "size": 210
+     },
+     "sfx": [
+      {
+       "play": "time-clock-fast",
+       "on": 0,
+       "gain": 0.4
+      },
+      {
+       "play": "hiss",
+       "on": "air",
+       "gain": 0.4,
+       "dur": 1.2
+      }
+     ]
+    },
+    {
+     "say": "Then he opens his eyes.",
+     "key": "opens",
+     "see": "close: his eyes open",
+     "cam": {
+      "look": "man.eyes",
+      "size": 0.34,
+      "from": [
+       55,
+       50
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.05
+     },
+     "do": [
+      {
+       "who": "man",
+       "act": "face",
+       "to": "alert",
+       "on": "opens",
+       "over": 0.18
+      }
+     ],
+     "sfx": [
+      {
+       "play": "inhale",
+       "on": "opens",
+       "gain": 0.8
+      },
+      {
+       "play": "sting-warm-short",
+       "on": "opens",
+       "gain": 0.4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "room",
+    "wall": "#7D8B94",
+    "floor": "#59636B",
+    "light": 0.75
+   },
+   "cast": {
+    "man": {
+     "is": "person",
+     "model": "h2",
+     "outfit": "#E8ECEF",
+     "pose": "stand",
+     "face": "happy",
+     "gloves": "#E8ECEF"
+    },
+    "glass": {
+     "is": "helmet",
+     "stick": "man.head",
+     "at": [
+      0,
+      0.02,
+      0.01
+     ]
+    },
+    "pack": {
+     "is": "box",
+     "color": "#5C6B78",
+     "size": [
+      0.17,
+      0.12,
+      0.05
+     ],
+     "stick": "man.chest",
+     "at": [
+      0,
+      -0.03,
+      0.11
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "He was fine. He went home for lunch.",
+     "key": "lunch",
+     "see": "standing again, he shrugs and grins inside his helmet",
+     "cam": {
+      "look": "man.neck",
+      "size": 0.95,
+      "from": [
+       24,
+       2
+      ],
+      "push": 0.05
+     },
+     "do": [
+      {
+       "who": "man",
+       "act": "colour",
+       "part": "armL",
+       "to": "#DDE3E8",
+       "amount": 0.94,
+       "on": -0.2,
+       "over": 0,
+       "sfx": false
+      },
+      {
+       "who": "man",
+       "act": "colour",
+       "part": "armR",
+       "to": "#DDE3E8",
+       "amount": 0.94,
+       "on": -0.2,
+       "over": 0,
+       "sfx": false
+      },
+      {
+       "who": "man",
+       "act": "pose",
+       "to": "shrug",
+       "on": "fine",
+       "over": 0.5
+      },
+      {
+       "who": "man",
+       "act": "face",
+       "to": "relief",
+       "on": "home",
+       "over": 0.4
+      }
+     ],
+     "music": {
+      "play": "assets/music/onion-capers.mp3",
+      "level": 1,
+      "on": 0
+     },
+     "sfx": [
+      {
+       "play": "pop-small-in",
+       "on": "lunch",
+       "gain": 0.4
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

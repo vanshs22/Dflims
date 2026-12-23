@@ -1,0 +1,666 @@
+{
+ "title": "The Sun just vanished",
+ "shape": "what-if",
+ "remember": "If the Sun vanished, nothing would change for eight minutes, not even Earth's orbit.",
+ "question": "What happens to us when the Sun is gone?",
+ "sources": [
+  "NRAO, public.nrao.edu: light and gravity both reach us after about 8 minutes 20 seconds",
+  "EarthSky, earthsky.org: without the Sun, Earth would go on in a straight line at about 30 km per second",
+  "IFLScience: surface temperatures would fall below zero within days"
+ ],
+ "voice": {
+  "name": "am_michael",
+  "speed": 1.06,
+  "lead": 0.06,
+  "gap": 0.16,
+  "outro": 0.8
+ },
+ "music": "assets/music/envision.mp3",
+ "scenes": [
+  {
+   "world": {
+    "is": "space"
+   },
+   "cast": {
+    "sun": {
+     "is": "planet",
+     "kind": "sun",
+     "at": [
+      0,
+      1,
+      0
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The Sun just vanished.",
+     "key": "vanished",
+     "see": "the Sun burns, then goes black in a blink",
+     "cam": {
+      "look": "sun",
+      "size": 2.1,
+      "from": [
+       8,
+       4
+      ],
+      "push": 0.12
+     },
+     "do": [
+      {
+       "who": "sun",
+       "act": "fill",
+       "amount": 1,
+       "on": "vanished",
+       "over": 0.14
+      }
+     ],
+     "sfx": [
+      {
+       "play": "bass-rumble-short",
+       "on": 0,
+       "gain": 0.5
+      },
+      {
+       "play": "bass-sub-drop-medium",
+       "on": "vanished",
+       "gain": 0.8
+      }
+     ],
+     "quiet": {
+      "on": "vanished",
+      "for": 1.0
+     }
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "studio",
+    "color": "#8FD0F2"
+   },
+   "cast": {
+    "person": {
+     "is": "person",
+     "model": "h3",
+     "pose": "stand",
+     "face": "happy",
+     "look": [
+      0.8,
+      2.3,
+      2
+     ],
+     "outfit": "#F4F1E8"
+    }
+   },
+   "beats": [
+    {
+     "say": "And you have no idea.",
+     "key": "idea",
+     "see": "someone stands in bright daylight, face to the warm sky, smiling",
+     "cam": {
+      "look": "person.neck",
+      "size": 0.95,
+      "from": [
+       20,
+       -4
+      ],
+      "push": 0.06
+     },
+     "do": [
+      {
+       "who": "person",
+       "act": "face",
+       "to": "relief",
+       "on": "no",
+       "over": 0.5
+      }
+     ]
+    },
+    {
+     "say": "For eight minutes and twenty seconds, it's still a normal day.",
+     "key": "normal",
+     "see": "the minutes count up over them while nothing at all changes",
+     "cam": {
+      "look": "person.eyes",
+      "size": 0.42,
+      "from": [
+       -14,
+       2
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.08
+     },
+     "do": [
+      {
+       "who": "person",
+       "act": "look",
+       "to": [
+        -0.7,
+        1.8,
+        1.6
+       ],
+       "on": "still",
+       "over": 0.5
+      }
+     ],
+     "big": {
+      "count": [
+       1,
+       8
+      ],
+      "label": "MINUTE",
+      "on": 0,
+      "over": 2.6,
+      "for": 3.4
+     },
+     "music": {
+      "level": 0.8,
+      "on": 0
+     }
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "space"
+   },
+   "cast": {
+    "sun": {
+     "is": "planet",
+     "kind": "sun",
+     "at": [
+      -0.12,
+      2.0,
+      0
+     ],
+     "size": 0.62,
+     "fill": 1
+    },
+    "earth": {
+     "is": "planet",
+     "kind": "earth",
+     "at": [
+      0.08,
+      0.78,
+      0
+     ],
+     "size": 0.62
+    },
+    "light": {
+     "is": "ball",
+     "color": "#FFE37A",
+     "size": 0.09,
+     "at": [
+      -0.1,
+      1.62,
+      0.1
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "Because the last light is still on its way.",
+     "key": "last",
+     "see": "beside the dead Sun, one bright spark crosses the dark towards a sunlit Earth",
+     "cam": {
+      "look": [
+       0,
+       1.28,
+       0
+      ],
+      "size": 2.3,
+      "from": [
+       0,
+       3
+      ],
+      "push": 0.03
+     },
+     "do": [
+      {
+       "who": "light",
+       "act": "colour",
+       "to": "#FFE37A",
+       "glow": 2.2,
+       "amount": 1,
+       "on": -0.1,
+       "over": 0
+      },
+      {
+       "who": "light",
+       "act": "move",
+       "to": [
+        0.05,
+        1.13,
+        0.25
+       ],
+       "on": 0,
+       "over": 2.1
+      }
+     ],
+     "sfx": [
+      {
+       "play": "riser-2s-soft",
+       "on": 0,
+       "gain": 0.35
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "space"
+   },
+   "cast": {
+    "sun": {
+     "is": "planet",
+     "kind": "sun",
+     "at": [
+      0,
+      1,
+      0
+     ],
+     "size": 0.42,
+     "fill": 1
+    },
+    "earth": {
+     "is": "planet",
+     "kind": "earth",
+     "at": [
+      0,
+      1,
+      0
+     ],
+     "size": 0.24,
+     "orbit": {
+      "r": 0.37,
+      "speed": 0.13,
+      "start": 170,
+      "lean": 58
+     }
+    }
+   },
+   "beats": [
+    {
+     "say": "Even stranger, Earth keeps circling a star that isn't there.",
+     "key": "circling",
+     "see": "Earth swings round a black, dead ball as if nothing had happened",
+     "cam": {
+      "look": "sun",
+      "size": 2.0,
+      "from": [
+       0,
+       10
+      ],
+      "push": 0.03
+     },
+     "do": [
+      {
+       "who": "sun",
+       "act": "hide",
+       "on": "isn't",
+       "over": 0.35,
+       "sfx": false
+      }
+     ],
+     "music": {
+      "level": 1.1,
+      "on": 0
+     },
+     "sfx": [
+      {
+       "play": "sting-airy-short",
+       "on": "isn't",
+       "gain": 0.35
+      }
+     ]
+    },
+    {
+     "say": "Gravity needs eight minutes to let go, too.",
+     "key": "Gravity",
+     "gap": 0.45,
+     "see": "Earth still circles the empty spot, close to us now",
+     "cam": {
+      "look": "earth",
+      "size": 0.75,
+      "from": [
+       20,
+       10
+      ],
+      "on": 0,
+      "cut": true
+     },
+     "sfx": [
+      {
+       "play": "riser-2s-strong",
+       "on": "minutes",
+       "gain": 0.4
+      }
+     ],
+     "quiet": {
+      "on": "too",
+      "delay": 0.1,
+      "for": 0.75
+     },
+     "do": [
+      {
+       "who": "earth",
+       "act": "spin",
+       "speed": 0.04,
+       "on": 0,
+       "over": 2.4,
+       "sfx": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "space"
+   },
+   "cast": {
+    "earth": {
+     "is": "planet",
+     "kind": "earth",
+     "at": [
+      0,
+      1,
+      0
+     ]
+    },
+    "moon": {
+     "is": "planet",
+     "kind": "moon",
+     "at": [
+      0.3,
+      1.72,
+      -0.3
+     ],
+     "size": 0.25
+    }
+   },
+   "beats": [
+    {
+     "say": "Then the sky switches off.",
+     "key": "off",
+     "see": "daylight leaves the whole Earth at once; only city lights are left",
+     "cam": {
+      "look": [
+       0,
+       1.12,
+       0
+      ],
+      "size": 2.0,
+      "from": [
+       6,
+       6
+      ],
+      "push": 0.04
+     },
+     "do": [
+      {
+       "who": "earth",
+       "act": "fill",
+       "amount": 1,
+       "on": "switches",
+       "over": 0.3
+      }
+     ],
+     "hit": {
+      "on": "switches",
+      "play": "cinematic-drum-big",
+      "gain": 0.9,
+      "amount": 0.5
+     },
+     "music": {
+      "level": 0.5,
+      "on": "off"
+     }
+    },
+    {
+     "say": "The Moon goes with it.",
+     "key": "Moon",
+     "see": "the Moon above the dark Earth goes black too",
+     "cam": {
+      "look": "moon",
+      "size": 0.62,
+      "from": [
+       -8,
+       2
+      ],
+      "on": 0,
+      "cut": true
+     },
+     "do": [
+      {
+       "who": "moon",
+       "act": "fill",
+       "amount": 1,
+       "on": "goes",
+       "over": 0.3
+      }
+     ],
+     "sfx": [
+      {
+       "play": "bass-808-short",
+       "on": "goes",
+       "gain": 0.6
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "space"
+   },
+   "cast": {
+    "earth": {
+     "is": "planet",
+     "kind": "earth",
+     "at": [
+      -0.12,
+      1.2,
+      0
+     ],
+     "size": 0.3,
+     "fill": 0.8,
+     "orbit": {
+      "r": 0.42,
+      "speed": 0.06,
+      "start": -105,
+      "lean": 25
+     }
+    }
+   },
+   "beats": [
+    {
+     "say": "And Earth slides away in a straight line, thirty kilometers every second.",
+     "key": "straight",
+     "see": "Earth curves once more, then shoots off straight into the dark",
+     "cam": {
+      "look": [
+       0,
+       1.15,
+       0
+      ],
+      "size": 2.5,
+      "from": [
+       0,
+       4
+      ]
+     },
+     "do": [
+      {
+       "who": "earth",
+       "act": "fly",
+       "on": "slides"
+      }
+     ],
+     "big": {
+      "text": "30 km/s",
+      "on": "thirty",
+      "for": 1.7,
+      "size": 150
+     },
+     "sfx": [
+      {
+       "play": "whoosh-slow-soft",
+       "on": "slides",
+       "gain": 0.5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "studio",
+    "color": "#16233A",
+    "light": 0.3
+   },
+   "cast": {
+    "person": {
+     "is": "person",
+     "model": "h3",
+     "pose": "stand",
+     "face": "shock",
+     "look": [
+      0.8,
+      2.3,
+      2
+     ],
+     "outfit": "#F4F1E8"
+    },
+    "breath": {
+     "is": "puff",
+     "at": "person.mouth",
+     "dir": [
+      0.1,
+      0.1,
+      1
+     ],
+     "size": 0.011
+    }
+   },
+   "beats": [
+    {
+     "say": "Within days, the ground starts to freeze.",
+     "key": "freeze",
+     "see": "the same person in the dark, lips blue, breath a white cloud",
+     "cam": {
+      "look": "person.neck",
+      "size": 0.8,
+      "from": [
+       20,
+       -4
+      ],
+      "push": 0.06
+     },
+     "do": [
+      {
+       "who": "person",
+       "act": "colour",
+       "part": "head",
+       "to": "#7FA8D8",
+       "amount": 0.4,
+       "on": 0,
+       "over": 1.6,
+       "sfx": false
+      },
+      {
+       "who": "breath",
+       "act": "burst",
+       "on": 0.3,
+       "over": 0.4
+      },
+      {
+       "who": "breath",
+       "act": "burst",
+       "on": "freeze",
+       "over": 0.4
+      }
+     ],
+     "sfx": [
+      {
+       "play": "inhale",
+       "on": 0.1,
+       "gain": 0.4
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "world": {
+    "is": "space"
+   },
+   "cast": {
+    "sun": {
+     "is": "planet",
+     "kind": "sun",
+     "at": [
+      0,
+      1,
+      0
+     ]
+    }
+   },
+   "beats": [
+    {
+     "say": "The worst part? It could have happened seven minutes ago.",
+     "key": "seven",
+     "gap": 0.2,
+     "see": "the Sun again, burning as if nothing were wrong; it flickers",
+     "cam": {
+      "look": "sun",
+      "size": 2.1,
+      "from": [
+       8,
+       4
+      ],
+      "push": 0.1
+     },
+     "do": [
+      {
+       "who": "sun",
+       "act": "fill",
+       "amount": 0.55,
+       "on": "seven",
+       "over": 0.07,
+       "sfx": false
+      },
+      {
+       "who": "sun",
+       "act": "fill",
+       "amount": 0,
+       "on": "seven",
+       "delay": 0.12,
+       "over": 0.12,
+       "sfx": false
+      }
+     ],
+     "music": {
+      "level": 0.9,
+      "on": 0
+     },
+     "sfx": [
+      {
+       "play": "bass-rumble-short",
+       "on": 0,
+       "gain": 0.4
+      },
+      {
+       "play": "digital-power-down",
+       "on": "seven",
+       "gain": 0.35
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,76 @@
+# Pictures
+
+With the sound off, the film should still tell its story. For each line ask: **what can I see happen?** Not "what is this line about?".
+
+## From a line to a picture
+| The line is about | Do not show | Show |
+|---|---|---|
+| a hidden cause | the person and an arrow | go inside: open the part, see the cause touch the thing it harms |
+| an amount | a number alone | a gauge climbing past the everyday value; a pile next to a pile |
+| a size | a label | the thing beside something from a kitchen: rice, a coin, a pencil tip |
+| time passing | "later" on screen | the same picture with one thing changed; a counter while a wound closes |
+| danger | a worried face | the gap getting smaller, the glass cracking, the light turning red |
+| before and after | two halves of a split screen | the same camera twice, one thing different |
+| something failing | an X | it tries, almost, and slips back |
+| something that did not happen | a "no" sign | the tool lifted, then put down |
+| relief | a smile | the breath goes out, shoulders drop, colour comes back |
+| an idea with no body (money, trust, risk) | text | an object that stands for it, and use the same object all film long |
+| a comparison | a chart | both things in one picture, at true scale, then the camera pulls back |
+
+A narrator talking over someone who stands still is the most common way these films die. If the line has no picture, the line is the problem.
+
+## One picture, one idea
+- The eye goes first to what moves, then to faces, then to the brightest or most different colour. Put the idea there and keep everything else still and dull.
+- Say it when it is seen. The word and its picture belong to the same moment.
+- Keep the subject clear of the captions, which sit at about 72 to 84 % of the height, and of the top tag.
+- Colour means one thing for the whole film. Red is danger, or red is his shirt, never both.
+- If you need an arrow to explain it, try a closer camera first.
+
+## Size and angle say something
+| Camera | It says |
+|---|---|
+| very close (`detail`, or metres such as 0.05) | this small thing matters; discomfort, wonder |
+| face and hands (`close`) | what does this do to someone? |
+| the whole figure (`medium`, `wide`) | where are we, what are they doing? |
+| very far (`huge`) | how small we are |
+| from below | it is powerful or about to fall on us |
+| from above | they are small, trapped, or it is a map |
+| `push` in slowly while it holds | something is about to happen |
+
+Change the size or the angle clearly at a cut, or it looks like a mistake. Go between outside and inside: the person, then what happens in them, then the person again. That way the viewer always knows where they are and why it matters.
+
+## Hold or cut?
+There is no right number of cuts and no right length. Ask:
+- What does this picture show that the last did not? Nothing: join them.
+- Has the viewer finished with it? Cut, or let something new happen in it.
+- Must it sink in, be read or be compared? Hold.
+- Cut on an action, or just before the word that names the new thing.
+- Short pictures belong where things happen fast. A long one is a way of saying "look at this".
+
+## Light and style by subject
+| Subject | World in `film.json` | Look |
+|---|---|---|
+| body, health | `studio`, `clinic`, then `body` with open skin | bright outside, deep warm red inside |
+| space, physics | `space` | black, one hard light, enormous difference in size |
+| machines, everyday things | `studio` with one strong colour, or `room` | clean, large, cut open so the inside shows; one accent colour for the part that matters |
+| history, people | `room`, `place` | few props, warm light, one odd true object |
+| numbers, ideas | `studio` | objects are the numbers: stacks, crowds, distances |
+
+## People
+- A person in the picture does something because of what they see: look, reach, recoil, check themselves.
+- Eyes go to the thing first. The head follows, then the hand.
+- A real, named person is shown with respect: no gore, no invented expression of guilt or stupidity.
+- Pain is a glow and danger is a colour. Blood and wounds make people leave.
+
+## Things that went wrong in our own films
+| What we made | What people saw | What fixed it |
+|---|---|---|
+| a windpipe with even white rings | a vacuum hose | uneven rings, wet pink wall, muscle beside it |
+| air under the skin as a separate block of cake | "is this a dessert?" | bubbles inside his own neck, face still in the picture |
+| a big yellow "20×" | twenty what? | a gauge climbing from "normal sneeze" |
+| three pictures of a tube in a row | the same picture | his straining face between them |
+| a hand near his nose | "why is he waving?" | fingers that touch and squash it |
+| a hidden prop shown at the cut | a flash of the old picture | put it in the cut's `set` |
+
+## Check yourself
+Cover the captions on `review/look.jpg`. For each picture say aloud what happens in it. If you say what it *is* ("a lock") rather than what *happens* ("the pin jams"), change it.
