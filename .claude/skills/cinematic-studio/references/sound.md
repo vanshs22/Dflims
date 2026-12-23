@@ -50,3 +50,7 @@ One file rarely sounds real. A big moment has a body, a detail and a tail, and o
 - Quiet things stay quiet. If all sounds are big, none is.
 - Leave a small gap in the effects under important words.
 - Two `hit`s in a film are plenty; the second should be smaller or stranger.
+
+## What the mixer does for you
+The voice drops 2 dB in a line that ends in a silence and rises 1.5 dB where a heavy sound lands. Music sits about 15 dB under the voice while it plays. Loudness is set to -14 LUFS with peaks under -1 dB.
+`film.py preview` prints the loudness range. A film with talking from start to end reaches 2 to 4. For more, the story needs more silence: `gap` after a line, `quiet` before the turn, a moment with no words at all. Never turn the voice down for it; clear words win.

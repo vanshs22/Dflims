@@ -38,6 +38,15 @@ def crackle(d=.8, rate=34, **_):
         n = int(rng.uniform(.012, .03) * SR); tt = np.arange(n) / SR; f = rng.uniform(900, 3400); a = rng.uniform(.35, 1) ** 1.5; i = int(at * SR)
         y[i:i + n] += a * (np.sin(2 * np.pi * (f - f * 6 * tt) * tt) * np.exp(-tt * rng.uniform(160, 380)) + .8 * rng.standard_normal(n) * np.exp(-tt * 900)); at += rng.exponential(1 / rate) * (1 + .8 * at / d) + .004
     return unit(y)
+HEAVY = ('blast', 'thump', 'thud', 'cinematic-drum-big', 'impact-heavy-soft')
+def shape(lines, drops, hits, dur):
+    """decibels for the voice, one level per line, sliding in the pauses"""
+    t, g = [0.0], [0.0]
+    for i, l in enumerate(lines):
+        a, b = l['start'], l['end']; end = lines[i + 1]['start'] if i + 1 < len(lines) else dur
+        x = 1.5 if any(a - .3 <= h < end for h in hits) else -2.0 if any(a <= d < end + .1 for d in drops) else 0.0
+        t += [a, max(a, b)]; g += [x, x]
+    return t, g
 MINE = dict(blast=blast, thump=thump, rip=rip, hiss=hiss, squash=squash, creak=creak, crackle=crackle)
 
 def ff(x, chain):
@@ -61,16 +70,18 @@ def master(x, goal=-14.0, top=-1.0):
 def main(P):
     sp = importlib.util.spec_from_file_location('mix', P / 'tools/mix.py'); M = importlib.util.module_from_spec(sp); sp.loader.exec_module(M); M.SFX_DIR = str(P / 'assets/sfx')
     cj = json.loads((P / 'data/cues.json').read_text()); script = json.loads((P / 'script.json').read_text()); lines = json.loads((P / 'data/lines.json').read_text())['lines']; dur = float(cj['duration']); N = int(dur * SR) + SR // 10; M.DUR, M.N = dur, N; cues = cj['cues']
-    v = M.load_audio(P / 'data/narration.wav').mean(1); v = ff(v, 'highpass=f=80,acompressor=threshold=-22dB:ratio=3:attack=6:release=90:makeup=4,equalizer=f=4000:t=q:w=1:g=2.5,deesser=i=0.35')[:, 0]; pk = np.sqrt(np.mean(v[np.abs(v) > .01] ** 2)) * db(9.5); v = ff(v, f'alimiter=level=false:limit={min(1, pk):.4f}:attack=2:release=40')[:, 0]; voice = np.zeros(N); n = min(N, len(v)); voice[:n] = v[:n]
+    v = M.load_audio(P / 'data/narration.wav').mean(1); v = ff(v, 'highpass=f=80,acompressor=threshold=-22dB:ratio=2:attack=6:release=90:makeup=4,equalizer=f=4000:t=q:w=1:g=2.5,deesser=i=0.35')[:, 0]; pk = np.sqrt(np.mean(v[np.abs(v) > .01] ** 2)) * db(9.5); v = ff(v, f'alimiter=level=false:limit={min(1, pk):.4f}:attack=2:release=40')[:, 0]; voice = np.zeros(N); n = min(N, len(v)); voice[:n] = v[:n]
     talk = np.zeros(N, bool)
     for l in lines: talk[int(l['start'] * SR):int(l['end'] * SR)] = True
     voice *= db(-19) / np.sqrt(np.mean(voice[talk] ** 2)); vpk = np.percentile(np.abs(voice[talk]), 99.9)
+    drops = [c['t'] for c in cues if c['type'] == 'drop']; hits = [c['t'] for c in cues if c['type'] in HEAVY and c['t'] > 1.5]   # the voice follows the story: a little closer and lower before a silence, stronger where it lands
+    voice *= db(np.interp(np.arange(N) / SR, *shape(lines, drops, hits, dur)))
     # music: a file or built-in bed; a cue can change the tune or the level, so the score follows the story
     music = np.zeros((N, 2)); tunes = [dict(t=0.0, play=script.get('music'), level=1.0)] + sorted((c for c in cues if c['type'] == 'music'), key=lambda c: c['t']); bank = {}; now = dict(tunes[0])
     for i, c in enumerate(tunes):
         now = {**now, **{k: c[k] for k in ('play', 'level') if c.get(k) is not None}}; a, b = c['t'], tunes[i + 1]['t'] if i + 1 < len(tunes) else dur + .1
         if not now['play'] or now['play'] == 'none' or b <= a: continue
-        if now['play'] not in bank: m = M.make_music(now['play'], P, None); bank[now['play']] = m / (np.sqrt(np.mean(m ** 2)) + 1e-9) * db(-19 - 14)
+        if now['play'] not in bank: m = M.make_music(now['play'], P, None); bank[now['play']] = m / (np.sqrt(np.mean(m[:N] ** 2)) + 1e-9) * db(-19 - 12.2)
         s, r = np.arange(N) / SR, .18; g = np.interp(s, [a - r, a, b - r, b], [0, 1, 1, 0]) if i else np.interp(s, [b - r, b], [1, 0]); music += bank[now['play']][:N] * (g * now['level'])[:, None]
     lev = signal.lfilter([1 - .9996], [1, -.9996], np.abs(voice)); music *= (1 - .3 * np.clip(lev / (np.percentile(lev[talk], 50) + 1e-9), 0, 1))[:, None]; music[:, 1] = .75 * music[:, 1] + .25 * np.roll(music[:, 1], int(.011 * SR))   # 3 dB lower while someone speaks; a little width
     fx = np.zeros((N, 2)); big = []; room = signal.butter(1, 3200, 'low', fs=SR, output='sos')
@@ -79,12 +90,12 @@ def main(P):
         i = int(c['t'] * SR)
         if c['type'] == 'drop':
             e = np.interp(np.arange(N), [i - SR // 12, i, i + int(c.get('dur', 1.2) * SR), i + int((c.get('dur', 1.2) + .12) * SR)], [1, .02, .02, 1]); music *= e[:, None]; continue
-        if c['type'] in MINE: x = MINE[c['type']](**({'d': c['dur']} if c.get('dur') else {})) * vpk * 1.5 * c.get('gain', .5) / .8
+        if c['type'] in MINE: x = MINE[c['type']](**({'d': c['dur']} if c.get('dur') else {})) * vpk * 1.8 * c.get('gain', .5) / .8
         else:
             x = M.render_fx(c)
             if x is None: print('unknown sound, skipped:', c['type']); continue
-            x = x * .8
-        if c['type'] == 'blast': big.append(c['t'])
+            x = x * (1.7 if c['type'] in HEAVY else .8)
+        if c['type'] in HEAVY and c.get('gain', .5) >= .7: big.append(c['t'])
         n = min(len(x), N - i)
         if n > 0 and i >= 0:
             p = (c.get('pan', 0) + 1) * np.pi / 4; L, R = np.cos(p) * 1.414, np.sin(p) * 1.414; fx[i:i + n, 0] += x[:n] * L; fx[i:i + n, 1] += x[:n] * R
@@ -95,6 +106,7 @@ def main(P):
     (P / 'data/sound.json').write_text(json.dumps(rep)); print(f"sound: {rep['lufs']:.1f} LUFS, range {rep['range']:.1f}, true peak {rep['peak']:.1f} dB, music {rep['music_under']} dB under the voice, biggest hits {[b['over'] for b in rep['big']]} dB over speech, {len(cues)} cues")
 
 def self_test():
+    q = shape([dict(start=0, end=1), dict(start=2, end=3), dict(start=4, end=5)], [3.0], [4.5], 6); assert q == ([0.0, 0, 1, 2, 3, 4, 5], [0.0, 0.0, 0.0, -2.0, -2.0, 1.5, 1.5]), q
     for n, f in MINE.items(): x = f(); assert np.isfinite(x).all() and .9 < np.abs(x).max() <= 1.001, n
     y = master(np.stack([creak(3) + blast(3), creak(3)], 1) * .02); m = measure(y); assert abs(m['lufs'] + 14) < 1 and m['peak'] <= -.8, m; print('SELF-TEST OK')
 
