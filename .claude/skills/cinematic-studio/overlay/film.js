@@ -15,7 +15,10 @@ import { car, clinic, body as insideBody, skinBlock } from './worlds.js';
 
 /** three.js objects of a film's own: things/<file>.js in its project folder. export default (c, kit) => ({ group, mats?, update?(fill, t, turned, flow, phase), part?(name) }). c = its entry in the cast, kit = { THREE, look, build } */
 const OWN = {};
-export async function loadThings(F) { for (const { c } of castOf(F)) if (c.is === 'custom' && !OWN[c.file]) OWN[c.file] = (await import(new URL(`things/${c.file}.js`, location.href).href)).default; }
+export async function loadThings(F) {
+  const all = castOf(F).filter(({ c }) => c.is === 'ready'); if (all.length) { const R = await (await fetch(new URL('./ready.json', import.meta.url))).json(); for (const { c } of all) { if (!R[c.model]) throw new Error(`ready object "${c.model}"? Use ${Object.keys(R)}`); Object.assign(c, { is: 'build', parts: R[c.model].parts }); } }
+  for (const { c } of castOf(F)) if (c.is === 'custom' && !OWN[c.file]) OWN[c.file] = (await import(new URL(`things/${c.file}.js`, location.href).href)).default;
+}
 function custom(c) {
   const o = OWN[c.file](c, { THREE, look: surfaceLook, build }); if (!o?.group?.isObject3D) throw new Error(`things/${c.file}.js must return { group }`);
   if (!o.mats) { const m = new Set(); o.group.traverse((q) => { if (q.isMesh) for (const x of [].concat(q.material)) if (x.color && x.emissive) m.add(x); }); o.mats = [...m]; }
@@ -197,8 +200,8 @@ const lowParts = (a) => partsIn(a).filter(([, b]) => (b.max.y + b.min.y) / 2 < -
 /** one thing by itself: its size, and parts that touch nothing */
 function describe(a) {
   const P = partsIn(a), all = new THREE.Box3(); P.forEach(([, b]) => all.union(b)); const z = all.getSize(V()), e = Math.max(z.x, z.y, z.z) * 0.006, B = P.map(([, b]) => b.clone().expandByScalar(e)), G = P.map((_, i) => i), top = (i) => (G[i] === i ? i : (G[i] = top(G[i])));
-  for (let i = 0; i < B.length; i++) for (let j = 0; j < i; j++) if (B[i].intersectsBox(B[j])) G[top(i)] = top(j); const n = {}; P.forEach((_, i) => { n[top(i)] = (n[top(i)] || 0) + 1; }); const main = Object.keys(n).sort((x, y) => n[y] - n[x])[0];
-  return { size: z.toArray().map((v) => +v.toFixed(2)), parts: P.length, from: all.min.toArray().map((v) => +v.toFixed(2)), loose: P.filter(([, b], i) => String(top(i)) !== main && b.min.y > 0.01).map(([k, b]) => [k, ...b.getCenter(V()).toArray().map((v) => +v.toFixed(2))]), low: lowParts(a) };
+  for (let i = 0; i < B.length; i++) for (let j = 0; j < i; j++) if (B[i].intersectsBox(B[j])) G[top(i)] = top(j); const n = {}; P.forEach((_, i) => { n[top(i)] = (n[top(i)] || 0) + 1; }); const main = Object.keys(n).sort((x, y) => n[y] - n[x])[0], stands = new Set(P.flatMap(([, b], i) => b.min.y < Math.max(all.min.y, 0) + 0.01 ? [top(i)] : []));
+  return { size: z.toArray().map((v) => +v.toFixed(2)), parts: P.length, from: all.min.toArray().map((v) => +v.toFixed(2)), loose: P.filter((_, i) => String(top(i)) !== main && !stands.has(top(i))).map(([k, b]) => [k, ...b.getCenter(V()).toArray().map((v) => +v.toFixed(2))]), low: lowParts(a) };
 }
 export function buildFilm(E, F) {
   const shots = [], cues = [], report = [], probes = [], alone = {}, allHits = [], allCuts = []; let line = 0;
@@ -221,7 +224,7 @@ export function buildFilm(E, F) {
       else {
         a.obj = new THREE.Group(); a.spinner = new THREE.Group(); a.obj.add(a.spinner); sc.add(a.obj); a.mats = [];
         if (c.is === 'prop') { const m = A.models[`${si}:${n}`].scene; m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m), z = b.getSize(V()); if (c.height) m.scale.multiplyScalar(c.height / z.y); m.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(m), q = b2.getCenter(V()); m.position.sub(V(q.x, b2.min.y, q.z)); a.spinner.add(m); m.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material = o.material.clone(); a.mats.push(o.material); } }); a.mid = b2.getSize(V()).y / 2; }
-        else if (MODELS[c.is]) { a.M = MODELS[c.is](c); a.spinner.add(a.M.group); a.mats = a.M.mats; const q = Array.isArray(c.size) ? 1 : c.size || 1; a.M.group.scale.setScalar(q); a.mid = 0; }
+        else if (MODELS[c.is]) { a.M = MODELS[c.is](c); a.mats = a.M.mats; const q = Array.isArray(c.size) ? 1 : c.size || 1; a.M.group.scale.setScalar(q); a.M.group.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(a.M.group); a.mid = b.min.y > -0.02 && c.is !== 'crowd' && c.is !== 'water' ? (b.min.y + b.max.y) / 2 : 0; a.spinner.add(a.M.group); }   // made standing on its own zero: the camera looks at its middle, not at its feet
         else if (SHAPES[c.is]) { const m = new THREE.Mesh(SHAPES[c.is](), c.mat ? surfaceLook(c.mat, colour(c.color || 'white')) : new THREE.MeshPhysicalMaterial({ color: colour(c.color || 'white'), roughness: 0.35, clearcoat: 0.6, vertexColors: c.is === 'pencil' })); m.castShadow = m.receiveShadow = c.mat !== 'glass'; m.userData.noAO = c.mat === 'glass'; m.scale.set(...(Array.isArray(c.size) ? c.size : [c.size || 0.3, c.size || 0.3, c.size || 0.3])); a.spinner.add(m); a.mats.push(m.material); a.mid = 0; }
         else throw new Error(`"${n}" is "${c.is}": use person, prop, organ, ${Object.keys(FIBRES)}, ${Object.keys(SPRAYS)}, ${Object.keys(SHAPES)}, ${Object.keys(MODELS)}`);
         for (const m of a.mats) m.userData = { c: m.color.clone(), e: m.emissive.clone() };

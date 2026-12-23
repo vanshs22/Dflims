@@ -55,13 +55,23 @@ def turn(P, F):
     if w := open_('1', '2', '3') + ([] if len(F.get('sources', [])) > 1 and F.get('sources') not in [json.loads(f.read_text()).get('sources') for f in (SKILL / 'template').glob('*.json')] else ['"sources" in film.json: two or more of this film\'s own']): return 'Producer', w
     if w := open_('4', '5', '6'): return 'Writer', w
     if w := open_('7'): return 'Director', w
-    built = {n: c for s in F.get('scenes', []) for n, c in s.get('cast', {}).items() if c.get('is') in ('build', 'custom')}; seen = lambda n, c: (q := P / f'review/object-{n}.txt').exists() and q.read_text() == key_of_thing(c)
+    built = {n: c for s in F.get('scenes', []) for n, c in s.get('cast', {}).items() if c.get('is') in ('build', 'custom') and 'is_' not in c}; seen = lambda n, c: (q := P / f'review/object-{n}.txt').exists() and q.read_text() == key_of_thing(c)
     if not any(own) and not any(n not in {x for f in (SKILL / 'template').glob('*.json') for s in json.loads(f.read_text())['scenes'] for x in s.get('cast', {})} for s in F.get('scenes', []) for n in s.get('cast', {})): return 'Builder', ['the cast is still the starter\'s']
     if w := [f'{n}: not looked at since it changed (film.py object {P.name} {n})' for n, c in built.items() if not seen(n, c)]: return 'Builder', w
     if w := ([f'{own.count(False)} lines are still the starter\'s'] if not all(own) else []) + name_problems(F) + field_problems(F): return 'Editor', w
     if not (P / f'review/analysis-{k}.md').exists(): return 'Analyst', [f'review/analysis-{k}.md']
     if not (P / f'review/critic-{k}.md').exists(): return 'Critic', [f'review/critic-{k}.md']
     n = len(list((P / 'review').glob('critic-*.md'))); return 'Done', [f'the critic has seen {n} version{"s" * (n > 1)}. ' + ('Compare the story told back with yours. Fix what several people name, or go on to film.py preview.' if n < 2 else 'Stop changing: make film.py preview and let the user decide what is left.')]
+
+def unpack(F):
+    """{"is": "ready", "model": "bread"} is a finished object from overlay/ready.json"""
+    R = json.loads((SKILL / 'overlay/ready.json').read_text()); bad = []
+    for s in F.get('scenes', []):
+        for n, c in s.get('cast', {}).items():
+            if c.get('is') != 'ready': continue
+            if c.get('model') in R: c.update(is_='ready', **{'is': 'build', 'parts': R[c['model']]['parts']})
+            else: bad.append(f'{n}: no ready object "{c.get("model")}". There are: {", ".join(R)}')
+    return bad
 
 def crew(P, F):
     who, w = turn(P, F); cards = dict(re.findall(r'^## (\w+)\n(.*?)(?=^## |\Z)', (SKILL / 'references/crew.md').read_text(), re.S | re.M))
@@ -169,7 +179,7 @@ BLUR = '''    const RATE = +(new URLSearchParams(location.search).get('fps') || 
     OP.draw = BLUR < 2 ? draw : (t) => { const n = window.__blur ? window.__blur(t, RATE, BLUR) : BLUR; if (n < 2) return draw(t); window.__capT = t; for (let i = 0; i < n; i++) { const u = t + (i / n - 0.5) * 0.5 / RATE; draw(window.__sameShot ? window.__sameShot(t, u) : u); XX.globalAlpha = 1 / (i + 1); XX.drawImage(cv, 0, 0); } MAIN.setTransform(1, 0, 0, 1, 0, 0); MAIN.globalAlpha = 1; MAIN.drawImage(acc, 0, 0); window.__capT = undefined; };'''
 
 def sync(P):
-    for f in (SKILL / 'overlay').glob('*.js'): shutil.copy(f, P / 'src/core' / f.name)
+    for f in [*(SKILL / 'overlay').glob('*.js'), SKILL / 'overlay/ready.json']: shutil.copy(f, P / 'src/core' / f.name)
     shutil.copy(SKILL / 'template/shots.js', P / 'src/shots.js'); m = P / 'src/main.js'; t = m.read_text()   # motion blur: only where something moves fast, never across a cut, as long as half a picture
     m.write_text(re.sub(r'(    const RATE = .*\n)?    OP\.draw = BLUR < 2.*', lambda _: BLUR, t).replace(' drawCaption(t);', ' drawCaption(window.__capT ?? t);'))   # words stay sharp
     m = P / 'src/core/moods.js'; t = m.read_text()
@@ -213,6 +223,7 @@ def show_all():
     """everything a film file can name, read from the folders and the engine itself"""
     S = STUDIO / 'assets/shared'; names = lambda d, g: sorted(p.stem if p.is_file() else p.name for p in (S / d).glob(g)); s = (SKILL / 'overlay/film.js').read_text(); o = (SKILL / 'overlay/objects.js').read_text(); n = (SKILL / 'overlay/lands.js').read_text(); keys = lambda t, a, b: re.findall(r'^  (\w+): ', t[t.index(a):t.index(b, t.index(a))], re.M)
     row = lambda k, v: print(f'{k}: {" ".join(v)}'); row('people', names('cast', '*.glb')); row('props on disk (more: fetch_assets.py props <word>)', names('props', '*')); row('skies on disk (more: fetch_assets.py skies <word>)', names('hdri', '*.hdr')); row('music', [f'assets/music/{p.name}' for p in sorted((S / 'music').glob('*'))])
+    print('finished objects, {"is": "ready", "model": ...}:'); [print(f'  {k}: {v["about"]}') for k, v in json.loads((SKILL / 'overlay/ready.json').read_text()).items()]
     row('worlds', ['studio', 'room', 'place', 'micro', 'space', 'car', 'clinic', 'body'] + re.findall(r'\w+', n[n.index('LANDS = {') + 9:n.index('};', n.index('LANDS = {'))])); row('sprays', keys((SKILL / 'overlay/spray.js').read_text(), 'SPRAYS = {', '\n};')); row('ready objects', ['planet', 'lock', 'helmet', 'water', 'crowd', 'skinblock', 'scalpel', 'fog']); row('parts for "build"', keys(o, 'const FORMS = {', '\n};')); row('"mat"', ['glass', 'glow'] + re.findall(r'(\w+): \[', o[o.index('const LOOKS'):o.index('\n};', o.index('const LOOKS'))]))
     kinds = {}; [kinds.setdefault(x.split('-')[0], []).append(x) for x in names('sfx', '*.wav')]; print('sounds:'); [print('  ' + ' '.join(v)) for v in kinds.values()]; print('  made by the mixer: ' + ' '.join(LAYERED))
 
@@ -364,6 +375,7 @@ def self_test():
     with tempfile.TemporaryDirectory() as d:   # the crew: an empty, a half-done and a finished project
         d = Path(d); (d / 'review').mkdir(); assert turn(d, full)[0] == 'Producer'; T = lambda n: '\n'.join(f'## {i}. x\n- a: {"..." if i > n else "done"}' for i in range(1, 8)); mine = C(); mine['sources'] = ['a', 'b']
         for n, who in ((2, 'Producer'), (3, 'Writer'), (6, 'Director'), (7, 'Builder')): (d / 'story.md').write_text(T(n)); assert turn(d, mine)[0] == who, (n, turn(d, mine))
+        q = {'scenes': [{'cast': {'a': {'is': 'ready', 'model': 'bread'}, 'b': {'is': 'ready', 'model': 'nothing'}}}]}; assert 'nothing' in unpack(q)[0] and q['scenes'][0]['cast']['a']['parts'], 'ready objects'
         mine['scenes'][0]['cast']['pump'] = {'is': 'build', 'parts': [{'is': 'ball'}]}; assert 'pump' in turn(d, mine)[1][0]; (d / 'review/object-pump.txt').write_text(key_of_thing(mine['scenes'][0]['cast']['pump'])); assert turn(d, mine)[0] == 'Editor'
         for i, b in enumerate(every(mine)): b.pop('do', 0); b.pop('sfx', 0); b.pop('hit', 0); b.pop('big', 0); b.pop('quiet', 0); b.pop('cam', 0); b.update(say=f'Line number {i} is mine.')
         for s in mine['scenes']: s['beats'][0]['cam'] = {'look': [0, 1, 0]}
@@ -384,9 +396,10 @@ if __name__ == '__main__':
         subprocess.run([sys.executable, SKILL / 'scripts/new_video.py', name, '--studio', STUDIO], check=True); shutil.copy(SKILL / f'template/{SHAPES[shape][0]}.json', P / 'film.json'); (P / 'story.md').write_text(sheet(name, shape)); sync(P); g = sys.argv[sys.argv.index('--script') + 1] if '--script' in sys.argv[:-1] else None
         if g: shutil.copy(g, P / 'script-given.txt')
         print(f'fill in {P}/story.md first, then replace every line and picture of film.json: the starter shows the form, not your story. film.py crew {name} says who does what next'); sys.exit()
-    F = json.loads((P / 'film.json').read_text()); F['_dir'] = name; sync(P)
+    if not (P / 'film.json').exists(): sys.exit(f'there is no project "{name}" yet. Make it: film.py new {name} --shape ' + ' | '.join(SHAPES) + ' (which one: references/story.md, step 3)')
+    F = json.loads((P / 'film.json').read_text()); F['_dir'] = name; sync(P); none = unpack(F)
     if mode == 'crew': crew(P, F); sys.exit()
-    bad = name_problems(F, STUDIO / 'assets/shared') + field_problems(F)
+    bad = none + (name_problems(F, STUDIO / 'assets/shared') + field_problems(F) if not none else [])
     if bad: print('\n'.join('- ' + b for b in bad)); sys.exit('FILM FILE BROKEN: these names do not exist')
     if mode == 'object':
         if len(a) < 3: sys.exit('which object? film.py object <name> <thing>')

@@ -19,6 +19,7 @@ One `film.json` describes the whole short. `scripts/film.py` checks it, speaks i
   - `planet`: kind (earth moon mars jupiter sun), size (1 = 1 m across), at. `fill` 1 puts its light out; the Earth then shows its city lights. `orbit` {r, speed (rounds a second), start and lean in degrees} makes it circle `at`; the act `fly` lets it go in a straight line.
   - `lock`: a cut-open pin lock. `fill` 0 no key, 1 key in, 2 turned. `"wrong": true` cuts the key wrong: the pins miss the line and it glows red.
   - `helmet`: a glass bubble helmet, `stick: "man.head"`; `fill` mists it.
+  - `ready`: a finished object, `"model": "printing-press"`. `film.py list` says which there are, how large, and what `fill`, `run` and `flow` do to each. `at` is the spot on the floor. Look here first.
   - `build`: any other object, made of parts. See "Build an object" below. Do this for every object the story is about: a bare `box` on screen looks like a white board, not a window. How to make it look real: references/build-real.md.
   - Shapes and parts take `mat`: plain paint plastic rubber paper wood wet ceramic concrete, metal steel brushed iron chrome copper brass gold rust, glass glow.
 - `beats`: one line of speech and one picture each.
@@ -66,6 +67,7 @@ A wrong name stops the run with the list of right ones. `film.py list` prints ev
 | `shell` | a housing or pipe: `size` [across, high], `wall`, `open` |
 | `coil` `spring` | `size` [across, high], or [wide, high, deep] for a square coil; `turns`, `layers`, `thick` |
 | `gear` `fan` | face the camera: `size` across, `teeth`, `hole`; `blades`, `twist`, `hub`, `wide` (slim blades, as on a wind turbine); both `deep` |
+| `label` | `text`, `size` (height), `color`: a letter or word painted on, faces the camera. For what the real thing carries too: N and S on a magnet, a brand-free plate, a gauge scale. Never to explain a bad picture |
 | `group` | `parts` that stay together; `spin`, `axis`: they turn when the object is told to `run` |
 | `ring` | `size` across, `thick`; it faces the camera, `turn` [90, 0, 0] lays it flat |
 | `lathe` | `profile` [[radius, height], ...] from bottom to top: bottle, bulb, bowl, wheel, rocket; `open` |

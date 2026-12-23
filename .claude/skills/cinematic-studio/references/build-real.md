@@ -2,13 +2,14 @@
 
 A stranger must name the object from one picture, without a label. Build every object the story is about; borrow the rest (`fetch_assets.py props <word>` for free furniture, tools, plants, rocks).
 
-Three ways, easiest first:
+Four ways, easiest first:
+0. **A finished object**: `film.py list` names them (generator, lamp, wind turbine, printing press, cash, coins, bank, bread, scales, clock, candle, book, ...). `{"is": "ready", "model": "bread", "at": [0, 0, 0]}`. They stand on their own zero, so `at` is the spot on the floor. `size` 2 makes one twice as large.
 1. **`build` in `film.json`**: parts with sizes and materials. Right for machines, tools, buildings, packages, food, instruments.
 2. **A free model**: `fetch_assets.py prop <name>`, then `{"is": "prop", "model": "<name>", "height": 0.9}`.
 3. **Your own three.js**: `things/<name>.js` in the project folder, then `{"is": "custom", "file": "<name>"}`. For anything the parts cannot make: a cut-open mountain, a cell, a creature, a chart made of objects. If three.js can draw it, the film can use it, with the same `move`, `turn`, `fill`, `run`, `colour` and camera.
 
 ## Steps
-1. **Look at the real thing.** Find two photos and one cut-away drawing or a manual. Write down in `story.md`: its true parts, their order, their size against each other, colours, and what moves. Never invent an inside. Do not copy one maker's exact model or logo.
+1. **Look at the real thing.** Find two photos and one cut-away drawing or a manual. No way to see pictures? Read a page that describes the parts, then write the three things a child would draw to show it; those must be large and in front. Write down in `story.md`: its true parts, their order, their size against each other, colours, and what moves. Never invent an inside. Do not copy one maker's exact model or logo.
 2. **Large to small.** Main body first, then the parts everybody knows it by, then what holds it (feet, base, bracket, wall), then bolts, seams, cables, edges.
 3. **Look**: `film.py object <name> <thing>` shows it from all sides, open and running, in a few seconds. Compare it with the photo. Repeat until a stranger would name it.
 4. **Then the inside.** The part the story is about gets the only strong colour. Everything round it stays grey, dark or quiet.
@@ -21,6 +22,7 @@ Three ways, easiest first:
 | everything the same plastic | three to five materials: cast `iron`, turned `steel`, `copper`, `rubber`, `paint` |
 | bright colours everywhere | dull colours, one accent |
 | hangs in the air | feet on the floor, cables that go somewhere |
+| dark, shiny metal: a black hole | dark bodies are `paint`; `steel`, `chrome` and `brass` stay light |
 | metal on a plain background | `workshop`: metal shows what is around it, so give it lamps and windows |
 | no idea of size | a hand, a person or a known object beside it |
 | perfect and empty | ribs, a plate, a cable box, a seam, a second small part nobody asks about |
@@ -57,4 +59,4 @@ export default (c, { THREE, look }) => {
 Everything must follow from the numbers given to `update`: no clocks, no random numbers that change, nothing remembered from the last picture. Any picture can be drawn alone.
 
 ## A whole machine to learn from
-`examples/generator.json` holds a generator with housing, ribs, bolts, bearings, iron core, copper coils, magnets on a shaft, a turbine wheel, cables and a lamp. Read its parts, then look at it: copy it into a project as `film.json` and run `film.py object <name> gen`.
+`overlay/ready.json` holds every finished object as a list of parts: copy one that is close to yours into `film.json` as a `build` and change it. That is quicker and better than an empty page. The largest is the `generator`, with housing, ribs, bolts, bearings, iron core, copper coils, magnets on a shaft, a turbine wheel, cables and a lamp. `examples/generator.json` is the whole film made with it.

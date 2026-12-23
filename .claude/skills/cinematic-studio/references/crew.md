@@ -32,8 +32,9 @@ Seven jobs make one film. `film.py crew <name>` reads the project's files, says 
 ## Builder
 **Job:** make each thing so real that nobody needs a label.
 **Read:** references/build-real.md, references/film-file.md, `story.md` part 7.
-**Do:** put the places, people and objects into the `cast` of `film.json`. For each object: find photos, build it, run `film.py object <name> <thing>`, look, improve, repeat. A person fits the story: age, clothes, time. A person never seen before: `make_character.py`.
+**Do:** put the places, people and objects into the `cast` of `film.json`. First `film.py list`: is it, or something close to it, there already? For every other object: find photos, build it, run `film.py object <name> <thing>`, look, improve, repeat. A person fits the story: age, clothes, time. A person never seen before: `make_character.py`.
 **Hand on:** a `cast` in which every built object has been looked at from all sides.
+**Not good enough yet?** The first try never is. Compare, change the largest wrong thing, look again, at least twice. Then go on: a film with one plain object is better than no film. Say in the analysis which one it is.
 **Send back to the director:** an object that cannot be recognised at the size asked for.
 
 ## Editor

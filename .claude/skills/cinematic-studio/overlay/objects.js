@@ -89,6 +89,7 @@ export function look(name = 'plain', color, flow = 0) {
   if (name === 'glow') return new THREE.MeshPhysicalMaterial({ color: color || '#FFC24A', emissive: color || '#FFC24A', emissiveIntensity: 1.1, roughness: 0.6 });
   const q = LOOKS[name]; if (!q) throw new Error(`mat "${name}"? Use glass, glow, ${Object.keys(LOOKS)}`);
   const m = new THREE.MeshPhysicalMaterial({ color: color || q[0], roughness: q[1], metalness: q[2], clearcoat: q[3], clearcoatRoughness: 0.22, envMapIntensity: q[2] > 0.5 ? 1.35 : 1 }), U = m.userData.U = { uGrain: { value: q[4] }, uLines: { value: q[5] }, uBeads: { value: flow }, uPhase: { value: 0 }, uFlow: { value: 0 } };
+  if (q[2] > 0.55) { const h = m.color.getHSL({}).l; if (h < 0.28) m.metalness *= Math.max(0.3, h / 0.28); }   // dark metal shows only dark reflections: a black hole. Treat it as painted
   if (!q[4] && !q[5] && !flow) return m;
   m.customProgramCacheKey = () => 'surface-1'; m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj; varying float vAlong;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position; vAlong = uv.x;');
@@ -99,10 +100,12 @@ export function look(name = 'plain', color, flow = 0) {
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (uFlow > 0.001) { float b = fract(vAlong * uBeads - uPhase); totalEmissiveRadiance += vec3(1.0, 0.86, 0.32) * uFlow * (0.02 + 1.7 * exp(-pow((b - 0.5) * 9.0, 2.0))); }');
   }; return m;
 }
+/** three's helper takes points nearer than 1 cm for one point, which gives small round things flat sides: do it 100 times larger */
+const creased = (g, a) => toCreasedNormals(g.scale(100, 100, 100), a).scale(0.01, 0.01, 0.01);
 const outline = (P, w, h, r, x = 0, y = 0) => { const a = w / 2, b = h / 2, q = Math.min(r, a, b), k = 0.4477 * q; P.moveTo(x - a + q, y - b); P.lineTo(x + a - q, y - b); P.bezierCurveTo(x + a - k, y - b, x + a, y - b + k, x + a, y - b + q); P.lineTo(x + a, y + b - q); P.bezierCurveTo(x + a, y + b - k, x + a - k, y + b, x + a - q, y + b); P.lineTo(x - a + q, y + b); P.bezierCurveTo(x - a + k, y + b, x - a, y + b - k, x - a, y + b - q); P.lineTo(x - a, y - b + q); P.bezierCurveTo(x - a, y - b + k, x - a + k, y - b, x - a + q, y - b); return P; };
 /** turn an outline [[radius, height], ...] round the upright axis. "open": degrees cut out at the front, with solid cut faces */
 function turned(pts, open = 0, seg = 96, sharp = true) {
-  const v = pts.map((p) => new THREE.Vector2(...p)), o = open * Math.PI / 180; let g = new THREE.LatheGeometry(v, seg, o / 2, Math.PI * 2 - o); if (sharp) g = toCreasedNormals(g, 0.7); if (!o) return g;
+  const v = pts.map((p) => new THREE.Vector2(...p)), o = open * Math.PI / 180; let g = new THREE.LatheGeometry(v, seg, o / 2, Math.PI * 2 - o); if (sharp) g = creased(g, 0.7); if (!o) return g;
   const face = (phi, flip) => { let f = new THREE.ShapeGeometry(new THREE.Shape(v)); f = f.toNonIndexed().rotateY(phi - Math.PI / 2); if (flip) { f.scale(1, 1, 1); } f.computeVertexNormals(); return f; };
   return mergeGeometries([g.index ? g.toNonIndexed() : g, face(o / 2), face(Math.PI * 2 - o / 2, true)]);
 }
@@ -138,14 +141,17 @@ const FORMS = {
     const R = size / 2, m = size / (teeth + 2), r = R - 2.2 * m, s = new THREE.Shape(), st = Math.PI * 2 / teeth; for (let i = 0; i < teeth; i++) for (const [k, q] of [[-0.27, r], [-0.13, R], [0.13, R], [0.27, r]]) { const a = (i + k) * st; s[i || k > -0.27 ? 'lineTo' : 'moveTo'](q * Math.cos(a), q * Math.sin(a)); }
     s.closePath(); s.holes.push(new THREE.Path().absarc(0, 0, hole / 2, 0, Math.PI * 2, true)); const b = Math.min(0.006, m * 0.15); return new THREE.ExtrudeGeometry(s, { depth: deep - 2 * b, bevelSize: b, bevelThickness: b, bevelSegments: 2, curveSegments: 40 }).translate(0, 0, -deep / 2 + b);
   },
+  /** a word or letter painted on, facing you: "text", "size" its height, "color" */
+  label: ({ size = 0.08, text = 'N' }) => new THREE.PlaneGeometry(size * 0.72 * Math.max(1, String(text).length), size * 1.1),
   /** a propeller, fan or turbine wheel facing you: size across, "blades", "deep", "twist" degrees; "wide": slim blades this wide at the root, as on a wind turbine */
   fan: ({ size = 0.5, blades = 7, deep = 0.08, twist = 35, hub = 0.12, wide }) => {
     const G = [new THREE.CylinderGeometry(hub / 2, hub / 2, deep * 1.2, 48).rotateX(Math.PI / 2).toNonIndexed()], L = size / 2 - hub * 0.4, w = wide ?? Math.min(0.95 * Math.PI * size / 2 / blades, size * 0.3);
     for (let i = 0; i < blades; i++) { const g = new THREE.BoxGeometry(w, L, 0.012, 8, 16, 1), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const v = V().fromBufferAttribute(p, j), k = clamp(v.y / L + 0.5), a = twist * Math.PI / 180 * (1.25 - 0.5 * k), x = v.x * (wide ? 1 - 0.72 * k : 0.55 + 0.45 * Math.sqrt(k)), z = v.z + 0.12 * (x * x) / w; p.setXYZ(j, x * Math.cos(a) - z * Math.sin(a), v.y + size / 2 - L / 2, x * Math.sin(a) + z * Math.cos(a)); } g.rotateZ(i * Math.PI * 2 / blades); G.push(g.toNonIndexed()); }
-    const g = mergeGeometries(G); return toCreasedNormals(g, 0.6);
+    const g = mergeGeometries(G); return creased(g, 0.6);
   },
 };
-const FIELDS = 'is name at size turn color mat round holes top sides open wall thick profile path turns layers teeth hole deep blades twist hub wide fog clear light flow to repeat parts spin axis'.split(' '), TO = 'at turn color fog clear light scale'.split(' '), AXIS = { x: V(1, 0, 0), y: V(0, 1, 0), z: V(0, 0, 1) };
+const painted = (text, color = '#FFFFFF') => { const c = document.createElement('canvas'), n = Math.max(1, String(text).length); c.width = Math.min(2048, 184 * n); c.height = 282 * c.width / (184 * n); const x = c.getContext('2d'); x.font = `900 ${c.height * 0.88}px Inter`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(text, c.width / 2, c.height * 0.54, c.width * 0.96); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return new THREE.MeshPhysicalMaterial({ color, map: t, transparent: true, alphaTest: 0.35, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 }); };
+const FIELDS = 'text is name at size turn color mat round holes top sides open wall thick profile path turns layers teeth hole deep blades twist hub wide fog clear light flow to repeat parts spin axis'.split(' '), TO = 'at turn color fog clear light scale'.split(' '), AXIS = { x: V(1, 0, 0), y: V(0, 1, 0), z: V(0, 0, 1) };
 /** parts: [{ is, at, size, turn: [x, y, z] degrees, color, mat, ..., to: {at, turn, color, fog, clear, scale} }]. "fill" 1 brings every part to its "to"; with "to": [first, second] "fill" 2 goes on to the second.
  *  { is: "group", parts, spin: 1, axis: "x" }: parts that turn together when the object is told to "run"; spin -2 = twice as fast the other way */
 export function build({ parts } = {}) {
@@ -156,12 +162,12 @@ export function build({ parts } = {}) {
     let o, m = null; const glass = p.mat === 'glass';
     if (p.is === 'group') { o = new THREE.Group(); const inner = new THREE.Group(); o.add(inner); if (p.spin) spins.push([inner, AXIS[p.axis || 'y'], p.spin]); for (const q of p.parts || []) add(q, inner); }
     else {
-      const geo = FORMS[p.is](p), len = p.flow ? (geo.parameters?.path?.getLength() ?? 1) : 0; m = look(p.mat, p.color, p.flow ? Math.max(1, Math.round(len / 0.13)) : 0); o = new THREE.Mesh(geo, m); if (p.is === 'lathe' || p.is === 'fan' || p.open) m.side = THREE.DoubleSide;
+      if (Array.isArray(p.size) && p.size.length === 1) p = { ...p, size: p.size[0] }; const geo = FORMS[p.is](p); geo.computeBoundingBox(); if (!(geo.boundingBox.getSize(V()).length() > 0)) throw new Error(`part ${p.name || p.is}: "size" ${JSON.stringify(p.size)} does not fit a ${p.is}. ${/ball|box/.test(p.is) ? 'Use one number or [wide, high, deep]' : /ring|gear|fan|label/.test(p.is) ? 'Use one number' : 'Use [across, high]'}`); const len = p.flow ? (geo.parameters?.path?.getLength() ?? 1) : 0; m = p.is === 'label' ? painted(p.text, p.color) : look(p.mat, p.color, p.flow ? Math.max(1, Math.round(len / 0.13)) : 0); o = new THREE.Mesh(geo, m); if (p.is === 'lathe' || p.is === 'fan' || p.open) m.side = THREE.DoubleSide;
       o.castShadow = o.receiveShadow = !glass; if (glass) { o.userData.noAO = true; o.renderOrder = 6; } mats.push(m); if (p.flow) wires.push([m.userData.U, p.flow === true ? 1 : p.flow]);
     }
     o.position.set(...(p.at || [0, 0, 0])); o.rotation.set(...rad(p.turn)); into.add(o);
     const s = [{ at: p.at || [0, 0, 0], turn: rad(p.turn), c: m?.color.clone(), fog: p.fog || 0, clear: p.clear || 0, light: p.light || 0, scale: 1 }]; for (const q of [].concat(p.to || [])) { const l = s[s.length - 1]; s.push({ at: q.at || l.at, turn: q.turn ? rad(q.turn) : l.turn, c: q.color ? new THREE.Color(q.color) : l.c, fog: q.fog ?? l.fog, clear: q.clear ?? l.clear, light: q.light ?? l.light, scale: q.scale ?? l.scale }); }
-    let lamp = null; if (s.some((q) => q.light)) o.add(lamp = new THREE.PointLight(s[s.length - 1].c, 0, 7, 1.7));   // it lights what is near
+    let lamp = null; if (s.some((q) => q.light)) o.add(lamp = new THREE.PointLight(s[s.length - 1].c.clone().lerp(new THREE.Color('#FFFFFF'), 0.55), 0, 7, 1.7));   // it lights what is near
     P.push({ o, m, s, lamp, glass, glow: p.mat === 'glow', name: p.name, is: p.is });
   };
   for (const p of parts) add(p, g);
