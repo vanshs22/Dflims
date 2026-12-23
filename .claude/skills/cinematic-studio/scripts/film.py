@@ -178,7 +178,7 @@ def chunks(line, key=None):
 def write_script(P, F):
     L = [{'text': b['say'], 'caps': chunks(b['say'], b.get('key')), **({'gap': b['gap']} if 'gap' in b else {})} for _, _, b in beats(F) if b.get('say')]
     v = F.get('voice', {})
-    (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'am_michael'), 'speed': v.get('speed', 1.05), 'lead': v.get('lead', 0.1), 'outro': v.get('outro', 0.05 if F.get('loop') else 0.4), 'loop': bool(F.get('loop')), 'gap': v.get('gap', 0.16),
+    (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'am_michael'), 'speed': v.get('speed', 1.05), 'lead': v.get('lead', 0.1), 'outro': 0.05 if F.get('loop') else v.get('outro', 0.4), 'loop': bool(F.get('loop')), 'gap': v.get('gap', 0.16),
         'music': F.get('music', 'bed_documentary'), 'lines': L}, indent=1))
 
 BLUR = '''    const RATE = +(new URLSearchParams(location.search).get('fps') || 30);
@@ -349,7 +349,8 @@ def look(P, F):
     fs = [d / f't{t:.2f}.jpg' for t in T]; cols = 6; S = Image.new('RGB', (cols * 300, (len(fs) + cols - 1) // cols * 533))
     for i, f in enumerate(fs):
         im = Image.open(f).resize((300, 533)); ImageDraw.Draw(im).text((6, 6), f'shot {sum(c <= T[i] + 1e-6 for c in C)}  {T[i]}s', fill='white', stroke_width=2, stroke_fill='black'); S.paste(im, (i % cols * 300, i // cols * 533))
-    S.save(P / 'review/look.jpg', quality=90); bad += repeats(P, F, C) + (loop_check(P, F, dur) if F.get('loop') else [])
+    S.save(P / 'review/look.jpg', quality=90); bad += loop_check(P, F, dur) if F.get('loop') else []
+    for x in repeats(P, F, C): print('look at:', x)   # advice only: a story may want a repeat
     print(P / 'review/look.jpg'); print('\n'.join('- ' + b for b in bad) or 'FRAMING OK'); return bad
 
 KINDS = {'ideal': 3, 'nearby': 3, 'casual': 2, 'skeptic': 1, 'fan': 1}

@@ -44,7 +44,7 @@ Seven jobs make one film. `film.py crew <name>` reads the project's files, says 
 **Job:** put picture, voice, music, effects and silence on the right word.
 **Read:** references/film-file.md, references/sound.md, `story.md`.
 **Do:** write the beats. The thing happens on the word that names it. Cut for a reason: something new to see, or a blow that must land. Hold when it must sink in. Build up before the biggest moment, then go quiet. Everything the new picture needs at a cut goes in its `set`. Run `film.py check` until it says FILE OK and answer its notes.
-**No picture twice:** `film.py look` names shots that show the same view. Change side, height or distance.
+**No picture twice:** `film.py look` names shots that show the same view; keep one only when the story means it. Change side, height or distance.
 **Hand on:** a finished `film.json`.
 **Send back to the director:** a cut you can give no reason for.
 
