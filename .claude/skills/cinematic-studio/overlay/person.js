@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { sculptHair } from './hair.js';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heroMan } from './hero.js';
-import { face } from './moods.js';
+import { face, MOODS } from './moods.js';
 import { organMat, BODY_PARTS } from './anatomy_body.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0);
@@ -247,8 +247,8 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
   // ── posing ──
   const rotW = (b, q) => { b.updateWorldMatrix(true, false); const c = b.getWorldQuaternion(new THREE.Quaternion()), p = b.parent.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.copy(p.invert().multiply(q.clone().multiply(c))); b.updateMatrixWorld(true); };
   const turn = (b, from, to) => rotW(b, new THREE.Quaternion().setFromUnitVectors(from.normalize(), to.normalize()));
-  const reach = (up, lo, end, T, hint) => {
-    const s = wp(up), e = wp(lo), w = wp(end), a = s.distanceTo(e), b = e.distanceTo(w), to = T.clone().sub(s), c = THREE.MathUtils.clamp(to.length(), Math.abs(a - b) + 1e-3, (a + b) * 0.9985), d = to.normalize();
+  const reach = (up, lo, end, T, hint, soft = 0) => {   // soft: an arm that is nearly straight gives way slowly, or the elbow jumps as it locks
+    const s = wp(up), e = wp(lo), w = wp(end), a = s.distanceTo(e), b = e.distanceTo(w), to = T.clone().sub(s), far = (a + b) * (1 - soft), len = to.length(), c = THREE.MathUtils.clamp(soft && len > far ? far + (a + b) * soft * (1 - Math.exp((far - len) / ((a + b) * soft))) : len, Math.abs(a - b) + 1e-3, (a + b) * 0.9985), d = to.normalize();
     const n = hint.clone().sub(s); n.sub(d.clone().multiplyScalar(n.dot(d))).normalize(); const x = (a * a - b * b + c * c) / (2 * c), h = Math.sqrt(Math.max(0, a * a - x * x));
     const E = s.clone().addScaledVector(d, x).addScaledVector(n, h); turn(up, e.sub(s), E.clone().sub(s)); const e2 = wp(lo); turn(lo, wp(end).sub(e2), s.clone().addScaledVector(d, c).sub(e2));
   };
@@ -260,9 +260,10 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
     has: (n) => n in marks,
     at(n, out = V()) { const m = marks[n]; if (!m) throw new Error(`no place "${n}" on a person. Places: ${Object.keys(marks).join(' ')}`); m.b.updateWorldMatrix(true, false); return m.b.localToWorld(out.copy(m.p)); },
     /** P = pose numbers (see POSES), f = { name, k }, t = film time */
-    pose(P, f, t, look, touch) {
+    pose(P, f, t, look, touch, eyes = [0, 0], slowF = f) {   // slowF: the same face a little behind, for the head: a mouth may snap, a skull may not
       const r = B('root'); for (const k in H.bones) H.bones[k].position.copy(H.bones[k].userData.pos0);
-      face(H, f, 0.95, t, { arms: 1, head: [P.nod + (look ? look[1] : 0), P.turnHead + (look ? look[0] : 0), 0], look: [0, 0] });
+      const lag = (k) => { const o = [0, 0, 0]; for (const [m, q] of [[slowF, 0.95], [f, -0.95]]) { const e = typeof m === 'string' ? { [m]: 1 } : m; for (const n in e) (MOODS[n]?.[k] || o).forEach((v, i) => (o[i] += v * e[n] * q)); } return o; }, hl = lag('head');
+      face(H, f, 0.95, t, { arms: 1, head: [hl[0] + P.nod + (look ? look[1] : 0), hl[1] + P.turnHead + (look ? look[0] : 0), hl[2]], neck: lag('neck'), spine: lag('spine'), look: eyes });
       for (const e of ['L', 'R']) { const l = B('orbicularis03.' + e) || B('orbicularis03' + e); if (l && f !== 'asleep' && f !== 'sleepy' && f !== 'crash') l.rotation.x -= 0.07; }   // this cast's lids rest a little low
       group.updateMatrixWorld(true);
       const qg = group.getWorldQuaternion(new THREE.Quaternion()), W = (a) => V(a[0] * S, a[1] * S, a[2] * S).applyMatrix4(group.matrixWorld), dir = (a) => V(...a).applyQuaternion(qg);
@@ -274,7 +275,7 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
       for (const s of ['L', 'R']) {
         reach(B('upperleg01' + s), B('lowerleg01' + s), B('foot' + s), W(P.ankle[s]), W(P.knee[s]));
         const f0 = B('foot' + s); turn(f0, wp(B('toe3-1' + s)).sub(wp(f0)), dir(P.toe[s]));
-        reach(B('upperarm01' + s), B('lowerarm01' + s), B('wrist' + s), W(P.wrist[s]), W(P.elbow[s]));
+        reach(B('upperarm01' + s), B('lowerarm01' + s), B('wrist' + s), W(P.wrist[s]), W(P.elbow[s]), 0.05);
         const w0 = B('wrist' + s); turn(w0, wp(B('finger3-1' + s)).sub(wp(w0)), dir(P.hand[s]));
       }
       const F0 = {}; for (const e of ['L', 'R']) for (let f = 1; f <= 5; f++) for (let j = 1; j <= 3; j++) { const b = B(`finger${f}-${j}${e}`); if (b) F0[`${f}${j}${e}`] = b.quaternion.clone(); }

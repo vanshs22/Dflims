@@ -99,8 +99,8 @@ const wave = (t, a, b) => Math.sin(t * a) * 0.6 + Math.sin(t * b + 1.7) * 0.4;
 export function life(bone, group, t) {
   const add = (name, x, y, z = 0) => { const b = bone(name); if (b) { b.rotation.x += x; b.rotation.y += y; b.rotation.z += z; } };
   const breath = Math.sin(t * 1.55);
-  add('spine03', -0.012 * breath, 0.006 * wave(t, 0.5, 0.23));
-  add('head', 0.016 * wave(t, 0.73, 0.31) + 0.006 * breath, 0.022 * wave(t, 0.47, 0.19), 0.01 * wave(t, 0.37, 0.61));
+  add('spine03', -0.02 * breath, 0.006 * wave(t, 0.5, 0.23));
+  add('head', 0.022 * wave(t, 0.73, 0.31) + 0.012 * breath, 0.034 * wave(t, 0.47, 0.19), 0.01 * wave(t, 0.37, 0.61));
   const dart = Math.floor(t / 0.9), h = (n) => { const v = Math.sin(n * 91.7) * 43758.5453; return v - Math.floor(v) - 0.5; };
   for (const s of ['L', 'R']) add(`eye.${s}`, h(dart + 3) * 0.025, h(dart) * 0.045);
   group.updateMatrixWorld(true);

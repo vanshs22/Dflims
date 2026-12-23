@@ -10,6 +10,7 @@ export const FIBRES = {
   airway: { color: '#8FE3D0', spark: '#E4FFF8', radius: 0.012, density: 3, dir: 1, rough: 0.4 },
 };
 const hash = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+const slow = (a, x) => { const n = Math.floor(x), u = x - n, k = u * u * (3 - 2 * u); return hash(a, n) * (1 - k) + hash(a, n + 1) * k; };   // the same, gliding from one value to the next
 const bump = (x, w) => Math.exp(-(x * x) / (w * w));
 
 export function fibre(kind, { radius, color } = {}) {
@@ -28,7 +29,7 @@ export function fibre(kind, { radius, color } = {}) {
   };
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = true;
   // air cannot be seen, so soft white streaks carry it: a round bright head and a fading tail show which way it goes
-  const NA = 72, comet = new THREE.LatheGeometry([[0, -1], [0.35, -0.2], [0.8, 0.45], [1, 0.75], [0.75, 0.93], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 10), heads = D.arrows && new THREE.InstancedMesh(comet, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { uC: { value: new THREE.Color('#ffffff') } },
+  const NA = 44, comet = new THREE.LatheGeometry([[0, -1], [0.35, -0.2], [0.8, 0.45], [1, 0.75], [0.75, 0.93], [0, 1]].map(([x, y]) => new THREE.Vector2(x, y)), 10), heads = D.arrows && new THREE.InstancedMesh(comet, new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { uC: { value: new THREE.Color('#ffffff') } },
     vertexShader: 'varying float vY; varying float vF; void main(){ vY = position.y * 0.5 + 0.5; vec4 p = modelViewMatrix * instanceMatrix * vec4(position, 1.0); vec3 n = normalize(mat3(modelViewMatrix) * mat3(instanceMatrix) * normal); vF = abs(n.z); gl_Position = projectionMatrix * p; }',
     fragmentShader: 'uniform vec3 uC; varying float vY; varying float vF; void main(){ gl_FragColor = vec4(uC, 0.9 * pow(vY, 1.7) * smoothstep(0.0, 0.7, vF)); }' }), NA);
   if (heads) { heads.frustumCulled = false; heads.renderOrder = 20; heads.castShadow = false; heads.userData.noAO = true; mesh.add(heads); }
@@ -49,11 +50,11 @@ export function fibre(kind, { radius, color } = {}) {
       if (s.at) { const ls = curve.getLengths(), f = s.at * (ls.length - 1), i0 = Math.floor(f); s = { ...s, at: (ls[i0] + ((ls[i0 + 1] ?? ls[i0]) - ls[i0]) * (f - i0)) / L }; }   // even steps along the tube
       base.set(s.color || D.color); sp.set(D.spark); Nn.set(0, 0, 1); U.uTear.value.w = 0;
       if (heads) {
-        heads.visible = s.flow > 0.02; const sign = s.back ? -1 : 1, off = s.phase * 0.05;
+        heads.visible = s.flow > 0.02; const sign = s.back ? -1 : 1, off = s.phase * 0.035, half = Math.max(R * 0.45, Math.abs(s.rate ?? 2) * 0.035 * 0.055);   // a streak is as long as the way it goes in about three pictures: shorter ones flicker
         for (let i = 0; i < NA; i++) {
-          const x = (((i / NA * L + 0.03 * hash(i, 4) + off * (0.75 + 0.5 * hash(i, 5))) % L) + L) % L, on = hash(i, 6) < Math.min(1, 0.25 + 0.75 * s.flow), k = on ? Math.min(1, x / 0.012, (L - x) / 0.012) * Math.min(1, s.flow * 1.4) * (s.show ?? 1) : 0; if (k <= 0) { heads.setMatrixAt(i, M.makeScale(0, 0, 0)); continue; }
+          const x = (((i / NA * L + 0.03 * hash(i, 4) + off * (0.75 + 0.5 * hash(i, 5))) % L) + L) % L, on = hash(i, 6) < Math.min(1, 0.25 + 0.75 * s.flow), k = on ? Math.min(1, x / (half * 1.6), (L - x) / (half * 1.6)) * Math.min(1, s.flow * 1.4) * (s.show ?? 1) : 0; if (k <= 0) { heads.setMatrixAt(i, M.makeScale(0, 0, 0)); continue; }
           curve.getPointAt(Math.min(1, x / L), p); curve.getTangentAt(Math.min(1, x / L), T); Bn.set(0, 0, 1).cross(T).normalize(); q.crossVectors(T, Bn); const an = hash(i, 1) * 6.283, r = R * 0.72 * Math.sqrt(hash(i, 2)); p.addScaledVector(Bn, r * Math.cos(an)).addScaledVector(q, r * Math.sin(an));
-          Q.setFromUnitVectors(up, T.multiplyScalar(sign)); const w = R * (0.055 + 0.05 * hash(i, 3)) * k; heads.setMatrixAt(i, M.compose(p, Q, one.set(w, w * (6 + 5 * Math.min(1, Math.abs(s.rate ?? 2) / 4)), w))); }
+          Q.setFromUnitVectors(up, T.multiplyScalar(sign)); const w = R * (0.055 + 0.05 * hash(i, 3)) * k; heads.setMatrixAt(i, M.compose(p, Q, one.set(w, half * k * (0.7 + 0.6 * hash(i, 7)), w))); }
         heads.instanceMatrix.needsUpdate = true; heads.material.uniforms.uC.value.set(s.color && kind === 'air' ? s.color : '#ffffff');
       }
       let torn = false;
@@ -61,10 +62,10 @@ export function fibre(kind, { radius, color } = {}) {
         const u = i / RINGS; curve.getPointAt(u, p); curve.getTangentAt(u, T); Nn.sub(q.copy(T).multiplyScalar(Nn.dot(T))).normalize(); Bn.crossVectors(T, Nn);
         const near = bump((u - s.at) * L, 0.03) * s.squeeze, past = D.dir < 0 ? THREE.MathUtils.smoothstep(s.at - u, -0.01, 0.02) : THREE.MathUtils.smoothstep(u - s.at, -0.01, 0.02), cut = past * s.squeeze;
         const f = (((u * L * D.density - D.dir * s.phase) % 1) + 1) % 1, pulse = bump(f - 0.5, 0.1) * s.flow * (1 - cut);
-        const k = Math.floor(u * L * 45), storm = s.wild * Math.max(0, hash(k, Math.floor(t * 15)) - 0.45) * 1.8, jam = s.squeeze * s.flow * bump((u - s.at - D.dir * -0.028) * L * 1.0, 0.03);
+        const k = Math.floor(u * L * 45), storm = s.wild * Math.max(0, slow(k, t * 9) - 0.45) * 1.8, jam = s.squeeze * s.flow * bump((u - s.at - D.dir * -0.028) * L * 1.0, 0.03);
         const big = (s.bulge || 0) * bump((u - s.at) * L, 0.024), ring = D.rings ? THREE.MathUtils.smoothstep(Math.sin(u * L * 2 * Math.PI / 0.0048), -0.25, 0.45) : 0;
         const wob = s.wild * 0.0035, a = R * (1 + (D.rings ? 0.14 : kind === 'air' ? 0.3 : 0.55) * pulse + 0.7 * storm) * (1 - 0.6 * near) * (1 + 0.85 * big) * (1 + 0.075 * ring) * (s.show ?? 1), fl = 1 - 0.7 * near;
-        p.x += wob * (hash(k, Math.floor(t * 20)) - 0.5); p.y += wob * (hash(k + 9, Math.floor(t * 20)) - 0.5);
+        p.x += wob * (slow(k, t * 11) - 0.5); p.y += wob * (slow(k + 9, t * 11) - 0.5);
         c.copy(base).lerp(dead, 0.8 * Math.max(cut, D.arrows ? 0 : s.dead || 0)).lerp(cart, 0.8 * ring).lerp(hot, Math.min(1, near * 1.2 + 0.75 * big));
         if (s.tear > 0 && !torn && u >= s.at) { torn = true; q.copy(s.side).addScaledVector(T, -s.side.dot(T)).normalize(); U.uTear.value.set(p.x + q.x * a, p.y + q.y * a, p.z + q.z * a, s.tear); U.uAxis.value.copy(T); }
         const gk = (D.rings ? 0.06 : kind === 'air' ? 0.9 : 2.4) * pulse + 3.0 * storm;

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Does the figure actually animate? Reads joint positions from the scene, no pixels, no rendering.
-Usage: motion_check.py <project> (needs shots that set window.__fig, see examples/blackhole) | --self-test"""
+"""Does the figure actually animate, and does everything move without jumps? Reads joint positions from the scene, no pixels, no rendering.
+Usage: motion_check.py <project> (needs shots that set window.__fig, see examples/blackhole) | --self-test
+Films made from film.json: film.py smooth <name> (uses probe and jumps below)."""
 import json, os, subprocess, sys
 from pathlib import Path
 import numpy as np
@@ -34,6 +35,29 @@ def sample(project):
     if r.returncode or not r.stdout.strip().startswith('['): sys.exit('could not sample the scene:\n' + (r.stderr or r.stdout)[-800:])
     return json.loads(r.stdout)
 
+def probe(P, fps=60):
+    """where the camera, heads, hands and things are, 60 times a second, in picture heights"""
+    import film
+    return json.loads(json.loads(film.run(['node', 'tools/capture.mjs', 'eval', f"(()=>{{const p=[];for(let t=0;t<OP.duration();t+=1/{fps})p.push(__film.probe(t));return JSON.stringify({{p,cuts:__film.cuts(),hits:__film.hits()}})}})()"], P, QS='&res=0.1&aa=0')))
+
+def jumps(d, fps=60, limit=0.9):
+    """speed that changes by more than `limit` picture heights a second from one 1/60 s to the next, away from cuts and planned hits. Real moves gather speed"""
+    P, out = d['p'], {}
+    for a, b, c in zip(P, P[1:], P[2:]):
+        if not (a and b and c) or any(abs(b['t'] - q) < 2.5 / fps for q in d['cuts']) or any(-.03 < b['t'] - q < .2 for q in d['hits']): continue
+        for k in (set(a) & set(b) & set(c)) - {'t', 'h'}:
+            A, B, C = (np.array(x[k]) for x in (a, b, c)); j = np.linalg.norm(C - 2 * B + A) * fps / (b['h'] if k in ('camera', 'aim') else 1)
+            if j > limit: out.setdefault((k, int(b['t'] * 2)), []).append((j, b['t']))
+    return [f'{max(v)[1]:.2f}s: {k} jumps instead of gathering speed ({max(v)[0]:.1f}); give the move more time ("over") or start it earlier' for (k, _), v in sorted(out.items(), key=lambda x: x[1][0][1])]
+
+OLD_ACT = "(k)=>{k=clamp(k);return io(k)-0.045*Math.sin(Math.PI*clamp(k/0.3))*(k<0.3?1:0)+0.055*Math.sin(Math.PI*clamp((k-0.68)/0.32))}"   # up to December 2026: jumped at its start, a third in, two thirds in and at its end
+
+def curve_jump(js):
+    """largest sudden change of speed in a 0..1 movement curve, read from film.js itself"""
+    src = (Path(__file__).resolve().parent.parent / 'overlay/film.js').read_text(); lines = [l for l in src.splitlines() if l.startswith(('const io =', 'const hump =', 'const over =', 'const act ='))]
+    code = 'const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));' + '\n'.join(lines) + f"\nconst f={js},v=[];for(let i=-20;i<1020;i++)v.push((f((i+1)/1000)-f(i/1000))*1000);console.log(Math.max(...v.slice(1).map((x,i)=>Math.abs(x-v[i]))),f(1))"
+    return [float(x) for x in subprocess.run(['node', '-e', code], capture_output=True, text=True, check=True).stdout.split()]
+
 def self_test():
     def run(f, g): return check([{'id': 'S', 'still': False, 'pts': [[f(i), 0.5]], 'ang': [g(i)]} for i in range(20)])
     assert any('cut off' in e for e in run(lambda i: 0.96 + i * 0.02, lambda i: 0.2 * np.sin(i)))
@@ -41,6 +65,10 @@ def self_test():
     assert any('holds still' in e for e in run(lambda i: 0.5, lambda i: 0.2 * np.sin(i)))
     assert any('camera only' in e for e in run(lambda i: 0.3 + i * 0.02, lambda i: 0.0))
     assert any('snaps' in e for e in run(lambda i: 0.3 + i * 0.02, lambda i: 3.0 * (i % 2)))
+    for name in ('io', 'over', 'act'): j, end = curve_jump(name); assert j < .05 and abs(end - 1) < 1e-6, (name, j, end)
+    assert curve_jump(OLD_ACT)[0] > .3
+    walk = lambda f, **k: jumps({'p': [{'t': i / 60, 'h': 1, 'hand': [f(i / 60), 0]} for i in range(120)], 'cuts': [], 'hits': [], **k})
+    assert walk(lambda t: .3 * np.sin(3 * t)) == [] and 'hand jumps' in walk(lambda t: 2 * max(0, t - 1))[0] and walk(lambda t: 2 * max(0, t - 1), cuts=[1.0]) == [] and walk(lambda t: 2 * max(0, t - 1), hits=[1.0]) == []
     print('self-test OK')
 
 if __name__ == '__main__':

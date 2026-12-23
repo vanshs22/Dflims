@@ -7,8 +7,10 @@
   film.py look <name>       one picture per beat -> review/look.jpg, plus framing problems
   film.py mute <name>       the film as wordless pictures -> review/mute.jpg, for someone who has not read the script
   film.py preview <name>    quick low-detail video with real voice, music and sounds -> renders/preview.mp4
+  film.py clip <name> <from> <to>   only these seconds, like the preview (add --fps 60)
+  film.py smooth <name>     every sudden jump in the speed of the camera, heads, hands and things (no pictures drawn, under a minute)
   film.py watch <name>      measure the preview: broken cuts, covered or missing subjects, rhythm, sound -> review/watch.jpg
-  film.py final <name>      full quality -> renders/final.mp4 (add --blur 4 for motion blur: 4x slower)
+  film.py final <name>      full quality -> renders/final.mp4 (add --blur 4 for motion blur where things move fast)
 """
 import hashlib, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
@@ -82,10 +84,15 @@ def write_script(P, F):
     (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'am_michael'), 'speed': v.get('speed', 1.05), 'lead': v.get('lead', 0.1), 'outro': v.get('outro', 0.4), 'gap': v.get('gap', 0.16),
         'music': F.get('music', 'bed_documentary'), 'lines': L}, indent=1))
 
+BLUR = '''    const RATE = +(new URLSearchParams(location.search).get('fps') || 30);
+    OP.draw = BLUR < 2 ? draw : (t) => { const n = window.__blur ? window.__blur(t, RATE, BLUR) : BLUR; if (n < 2) return draw(t); window.__capT = t; for (let i = 0; i < n; i++) { const u = t + (i / n - 0.5) * 0.5 / RATE; draw(window.__sameShot ? window.__sameShot(t, u) : u); XX.globalAlpha = 1 / (i + 1); XX.drawImage(cv, 0, 0); } MAIN.setTransform(1, 0, 0, 1, 0, 0); MAIN.globalAlpha = 1; MAIN.drawImage(acc, 0, 0); window.__capT = undefined; };'''
+
 def sync(P):
     for f in (SKILL / 'overlay').glob('*.js'): shutil.copy(f, P / 'src/core' / f.name)
-    shutil.copy(SKILL / 'template/shots.js', P / 'src/shots.js'); m = P / 'src/main.js'; t = m.read_text(); a = 'draw(t + (i / BLUR - 0.5) * 0.5 / 30)'
-    if a in t: m.write_text(t.replace(a, 'const u = t + (i / BLUR - 0.5) * 0.5 / 30; draw(window.__sameShot ? window.__sameShot(t, u) : u)'))   # motion blur stays inside its own shot
+    shutil.copy(SKILL / 'template/shots.js', P / 'src/shots.js'); m = P / 'src/main.js'; t = m.read_text()   # motion blur: only where something moves fast, never across a cut, as long as half a picture
+    m.write_text(re.sub(r'(    const RATE = .*\n)?    OP\.draw = BLUR < 2.*', lambda _: BLUR, t).replace(' drawCaption(t);', ' drawCaption(window.__capT ?? t);'))   # words stay sharp
+    m = P / 'src/core/moods.js'; t = m.read_text()
+    if 'MOODS' not in t: m.write_text(t.replace('t * f * 2.7', 't * f * 0.43') + '\nexport { P as MOODS };\n')   # a tremble no picture rate can show only flickers
 
 def run(cmd, P, **env):
     e = {**os.environ, **env}
@@ -95,18 +102,20 @@ def run(cmd, P, **env):
     if r.returncode or 'boot failed' in r.stderr: raise SystemExit((r.stdout + r.stderr)[-1800:])
     return r.stdout
 
-def film_video(P, out, qs, fps, draft):
+PREVIEW = '&res=0.45&aa=2&shadow=1024&blur=3'
+
+def film_video(P, out, qs, fps, draft, a=0, b=None):
     """render in parallel slices (one browser each), then join them with the sound"""
-    dur = json.loads((P / 'data/lines.json').read_text())['duration']; n = max(1, int(os.environ.get('JOBS', 2))); frames = round(dur * fps); cut = [round(i * frames / n) / fps for i in range(n + 1)]
-    env = {**os.environ, 'QS': qs, 'FPS': str(fps)}; env.setdefault('CHROME', os.path.realpath('/opt/pw-browsers/chromium'))
+    dur = json.loads((P / 'data/lines.json').read_text())['duration']; n = max(1, int(os.environ.get('JOBS', 2))); b = min(b or dur, dur); f0, frames = round(a * fps), round((b - a) * fps); cut = [(f0 + round(i * frames / n)) / fps for i in range(n + 1)]
+    env = {**os.environ, 'QS': f'{qs}&fps={fps}', 'FPS': str(fps)}; env.setdefault('CHROME', os.path.realpath('/opt/pw-browsers/chromium'))
     if env.get('GPU') != '1': env['SOFTWARE_GL'] = '1'
-    tmp = P / 'renders/parts'; tmp.mkdir(parents=True, exist_ok=True); parts = [tmp / f'p{i}.mp4' for i in range(n)]
+    tmp = P / f"renders/parts-{Path(out).stem}"; tmp.mkdir(parents=True, exist_ok=True); parts = [tmp / f'p{i}.mp4' for i in range(n)]
     ps = [subprocess.Popen(['node', 'tools/capture.mjs', 'video', str(parts[i]), str(cut[i]), str(cut[i + 1])] + (['--draft'] if draft else []), cwd=P, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for i in range(n)]
     logs = [p.communicate()[0] for p in ps]
     for p, l in zip(ps, logs):
         if p.returncode: raise SystemExit(l[-1500:])
     (tmp / 'list.txt').write_text(''.join(f"file '{p}'\n" for p in parts))
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', tmp / 'list.txt', '-i', P / 'data/mix.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', tmp / 'list.txt', '-ss', str(cut[0]), '-i', P / 'data/mix.wav', '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', out], check=True)
 
 def sound(P): run(['node', 'tools/capture.mjs', 'cues'], P, QS='&res=0.1&aa=0'); print(run([sys.executable, SKILL / 'scripts/sound.py', '.'], P).strip())
 
@@ -192,13 +201,14 @@ def motion_problems(d, fps):
 
 def watch(P, F):
     import numpy as np
-    (P / 'review').mkdir(exist_ok=True); V = P / 'renders/preview.mp4'; L = json.loads((P / 'data/lines.json').read_text()); bad, notes = [], []; fps = 15
+    (P / 'review').mkdir(exist_ok=True); V = P / 'renders/preview.mp4'; L = json.loads((P / 'data/lines.json').read_text()); bad, notes = [], []; fps = 15   # the measures below are tuned to this
     a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', V, '-vf', f'fps={fps},scale=90:160,format=gray', '-f', 'rawvideo', '-'], capture_output=True, check=True).stdout, np.uint8).reshape(-1, 160, 90).astype(float)
     T = [round(i / 5, 2) for i in range(int(L['duration'] * 5))]; rep = [r for r in json.loads(run(['node', 'tools/capture.mjs', 'eval', '(' + json.dumps(T) + ').map(t => __film.report(t))'], P, QS='&res=0.1&aa=0')) if r]
     cuts = cuts_of(P); sys.path.insert(0, str(SKILL / 'scripts')); import flash_check
     bad += [f'{t:.2f}s: {w}' for t, w in flash_check.problems(*flash_check.frames(V), cuts)]
     C = [0] + cuts + [L['duration']]; S = [round(b - a, 1) for a, b in zip(C, C[1:])]; gaps = [(round(a['end'], 1), round(b['start'] - a['end'], 2)) for a, b in zip(L['lines'], L['lines'][1:]) if b['start'] - a['end'] > .3]
     print(f"rhythm: {len(S)} shots, seconds each: {' '.join(map(str, S))}; pauses over 0.3 s: {gaps or 'none'}. Read it next to the story: short where things happen, long where something should sink in")
+    import motion_check; notes += motion_check.jumps(motion_check.probe(P))
     notes += motion_problems(np.abs(np.diff(a, axis=0)).mean((1, 2)).tolist(), fps)
     if a[:fps].std() and np.abs(np.diff(a[:fps], axis=0)).mean() < .7: notes.append('the first second barely moves')
     flat = [i / fps for i in range(0, len(a), fps // 3) if np.abs(np.diff(a[i], axis=0)).mean() < 1.1]
@@ -248,7 +258,11 @@ if __name__ == '__main__':
     if mode == 'scroll': sys.exit(0 if scroll(P, F) else 1)
     if mode == 'look' and look(P, F): sys.exit(1)
     if mode == 'mute': mute(P)
-    if mode == 'preview': sound(P); film_video(P, P / 'renders/preview.mp4', '&res=0.4&aa=0&shadow=1024', 15, True); print(P / 'renders/preview.mp4', f'{time.time() - t0:.0f}s')
+    if mode == 'smooth':
+        sys.path.insert(0, str(SKILL / 'scripts')); import motion_check; j = motion_check.jumps(motion_check.probe(P)); print('\n'.join('- look at: ' + x for x in j) or 'SMOOTH')
+    if mode == 'clip':
+        x, y = float(a[2]), float(a[3]); fps = int(sys.argv[sys.argv.index('--fps') + 1]) if '--fps' in sys.argv else 30; o = P / f'renders/clip-{x:g}-{y:g}-{fps}.mp4'; sound(P); film_video(P, o, PREVIEW, fps, False, x, y); print(o, f'{time.time() - t0:.0f}s')
+    if mode == 'preview': sound(P); film_video(P, P / 'renders/preview.mp4', PREVIEW, 30, False); print(P / 'renders/preview.mp4', f'{time.time() - t0:.0f}s')
     if mode in ('preview', 'watch') and watch(P, F): sys.exit(1)
     if mode == 'final':
         b = sys.argv[sys.argv.index('--blur') + 1] if '--blur' in sys.argv else '1'

@@ -80,12 +80,20 @@ const lerpN = (a, b, k) => (Array.isArray(a) ? a.map((v, i) => v + (b[i] - v) * 
 class Track {
   constructor(v) { this.v0 = v; this.k = []; }
   key(t, dur, v) { this.k.push({ t, dur, v }); this.k.sort((a, b) => a.t - b.t); }
-  at(t, mix = lerpN, get = (x) => x, ease = io) { let c = get(this.v0); for (const k of this.k) { if (t < k.t) break; c = mix(c, get(k.v), k.dur > 0 ? ease((t - k.t) / k.dur) : 1); } return c; }
-  /** the names in play at time t: from → to and how far */
-  names(t) { let a = this.v0, b = this.v0, k = 1; for (const q of this.k) { if (t < q.t) break; a = b; b = q.v; k = q.dur > 0 ? io((t - q.t) / q.dur) : 1; } return { a, b, k }; }
+  /** late 0..1: this part starts later inside each move and still arrives on time */
+  at(t, mix = lerpN, get = (x) => x, ease = io, late = 0) { let c = get(this.v0); for (const k of this.k) { if (t < k.t) break; c = mix(c, get(k.v), k.dur > 0 ? ease(((t - k.t) / k.dur - late) / (1 - late)) : 1); } return c; }
+  /** the names in play at time t and how much of each, 1 in all. A move that starts before the last one is over takes over from where that one is */
+  mix(t, ease = io, least = 0) { let c = [[this.v0, 1]]; for (const q of this.k) { if (t < q.t) break; const x = q.dur > 0 ? ease((t - q.t) / Math.max(least, q.dur)) : 1; c = [...c.map(([v, w]) => [v, w * (1 - x)]), [q.v, x]].filter((o) => o[1] > 1e-6); } return c; }
+  now(t) { let v = this.v0; for (const q of this.k) if (q.t <= t) v = q.v; return v; }
 }
-/** a little wind-up, then past the mark and back: how a body really moves */
-const act = (k) => { k = clamp(k); return io(k) - 0.045 * Math.sin(Math.PI * clamp(k / 0.3)) * (k < 0.3 ? 1 : 0) + 0.055 * Math.sin(Math.PI * clamp((k - 0.68) / 0.32)); };
+// a hump that starts and ends with no speed and no jolt: every curve below is smooth all the way, or a move looks like a stutter
+const hump = (k, a, b) => Math.sin(Math.PI * clamp((k - a) / (b - a))) ** 3;
+/** past the mark and back: skin, lumps */
+const over = (k) => io(k / 0.85) + 0.05 * hump(k, 0.5, 1);
+/** a little wind-up first as well: how a body really moves */
+const act = (k) => over(k) - 0.04 * hump(k, 0, 0.42);
+/** what follows what: hips and chest lead, then the head, elbows, wrists, hands, fingers */
+const LATE = { nod: 0.08, turnHead: 0.08, elbow: 0.06, wrist: 0.1, hand: 0.16, curl: 0.2 };
 /** things made of several parts. Each returns { group, mats, update(amount, t) } */
 const MODELS = {
   /** a block of skin, fat and muscle; "fill" pushes air in under the skin */
@@ -158,7 +166,7 @@ function drawBig(q, t) {
 }
 
 export function buildFilm(E, F) {
-  const shots = [], cues = [], report = [], allCuts = []; let line = 0;
+  const shots = [], cues = [], report = [], probes = [], allHits = [], allCuts = []; let line = 0;
   const cam = new THREE.PerspectiveCamera(30, 1080 / 1920, 0.02, 200);
   scenesOf(F).forEach((S, si) => {
     const W = WORLDS[S.world?.is || 'studio'](S.world || {}), sc = W.scene, cast = {}, first = line, at0 = si === 0 ? 0 : L(line) - 0.06;
@@ -215,7 +223,7 @@ export function buildFilm(E, F) {
         if (c.set && !c.cut && !first) throw new Error(`${id}: "set" belongs to a camera with "cut": true`); for (const e of c.set || []) doIt(e, t, true); });
       for (const e of b.do || []) doIt(e, when(e));
       for (const s of b.sfx || []) cues.push(heard({ t: when(s), type: s.play, gain: s.gain ?? 0.5, ...(s.dur ? { dur: s.dur } : {}), ...(s.pan != null ? { pan: s.pan } : {}) }, s.from && s.pan == null ? find(s.from) : null));
-      if (b.hit) { const q = typeof b.hit === 'string' ? { on: b.hit } : b.hit, t = when(q); hits.push({ t, k: q.amount ?? 1 }); if (q.play !== false) cues.push({ t, type: q.play || 'blast', gain: q.gain ?? 0.8 }); }   // the camera jolts and a heavy sound lands
+      if (b.hit) { const q = typeof b.hit === 'string' ? { on: b.hit } : b.hit, t = when(q); hits.push({ t, k: q.amount ?? 1 }); allHits.push(t); if (q.play !== false) cues.push({ t, type: q.play || 'blast', gain: q.gain ?? 0.8 }); }   // the camera jolts and a heavy sound lands
       if (b.tag) { const q = typeof b.tag === 'string' ? { text: b.tag } : b.tag, t = when(q); tags.push({ t, e: t + (q.for ?? 2.6), text: q.text }); }   // a small note at the top: the source, a size, a date
       for (const q of [].concat(b.big || [])) { const t = when(q); bigs.push({ ...q, t, e: t + (q.for ?? 1.6) }); if (q.count) for (let i = q.count[0]; i <= q.count[1] && q.tick !== false; i++) cues.push({ t: t + (i - q.count[0]) / Math.max(1, q.count[1] - q.count[0] + 1) * (q.over ?? 1.5), type: 'mechanical-switch-light', gain: 0.3 }); }   // a number or a counter written large
       for (const q of [].concat(b.music || [])) cues.push({ t: when(q), type: 'music', level: q.level ?? 1, ...(q.play ? { play: q.play } : {}) });   // the score follows the story
@@ -230,31 +238,44 @@ export function buildFilm(E, F) {
 
     /** a place on the skin, moved out with any swelling there */
     const onSkin = (name, t) => { const q = find(name)(), [n, p] = String(name).split('.'), o = cast[n]; if (o?.kind !== 'person') return q; for (const [w, s] of Object.entries(o.sw)) { const c = o.P.at(w), k = s.k.at(t), d = c.distanceTo(o.P.at(p || 'body')); if (Math.abs(k) < 1e-4) continue; const out = c.clone().sub(o.P.at(/^neck/.test(w) ? 'neck' : 'head')); out.y = 0; q.addScaledVector(out.normalize(), k * Math.exp(-(d * d) / (s.size * s.size))); } return q; };
-    const pose = (t) => {
-      W.tick?.(t);
+    // where everybody and everything stands at time t (no colours, tubes or sprays)
+    const stand = (t) => {
+      window.__t = t;   // breathing and blinks read the time here
       for (const a of Object.values(cast)) if (a.kind === 'person' || a.kind === 'thing') {
         const p = a.tr.pos.at(t), tn = a.tr.turn.at(t) * Math.PI / 180; a.obj.position.set(...p); a.obj.rotation.set(0, tn, 0);
-        if (a.kind === 'thing') { const k = a.tr.show.at(t) * a.tr.size.at(t), sh = a.tr.shake.at(t); a.obj.visible = k > 0.005; a.obj.scale.setScalar(a.M?.fade ? Math.max(0.6 + 0.4 * k, 1e-3) : Math.max(k, 1e-3)); if (a.M?.fade) a.M.fade.opacity = 0.4 * clamp(k); if (a.M?.update) a.M.update(a.tr.fill.at(t), t); a.obj.rotation.z = a.tr.tilt.at(t) * Math.PI / 180 + 0.03 * sh * Math.sin(t * 55); a.obj.position.x += 0.004 * sh * Math.sin(t * 71); a.spinner.rotation.y = a.tr.spin.k.length ? t * a.tr.spin.at(t) * Math.PI * 2 : 0;
-          const q = a.tr.tint.at(t); for (const m of a.mats) { m.color.copy(m.userData.c).lerp(new THREE.Color(q[0], q[1], q[2]), q[3]); m.emissive.copy(m.userData.e).add(new THREE.Color(q[0] * q[4], q[1] * q[4], q[2] * q[4])); } }
+        if (a.kind === 'thing') { const k = a.tr.show.at(t) * a.tr.size.at(t), sh = a.tr.shake.at(t); a.obj.visible = k > 0.005; a.obj.scale.setScalar(a.M?.fade ? Math.max(0.6 + 0.4 * k, 1e-3) : Math.max(k, 1e-3)); a.obj.rotation.z = a.tr.tilt.at(t) * Math.PI / 180 + 0.03 * sh * Math.sin(t * 31); a.obj.position.x += 0.004 * sh * Math.sin(t * 37); a.spinner.rotation.y = a.tr.spin.k.length ? t * a.tr.spin.at(t) * Math.PI * 2 : 0; }
         a.obj.updateMatrixWorld(true);
       }
       for (const a of Object.values(cast)) if (a.kind === 'person') {
-        const d = sample(a.dist, t), get = (n) => (typeof POSES[n] === 'function' ? POSES[n](d) : POSES[n]), P = a.tr.pose.at(t, mixPose, get, act), f = a.tr.face.names(t);
-        a.obj.rotation.x = P.tilt; const lk = a.tr.look.names(t), lookTo = (q) => { if (!q) return [0, 0]; const h = a.P.at('head'), v = a.obj.worldToLocal(find(q)()).sub(a.obj.worldToLocal(h)); return [clamp(Math.atan2(v.x, v.z), -1.1, 1.1), clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.5, 0.75)]; };
-        a.P.pose(P, f.a === f.b ? f.b : { [f.a]: 1 - f.k + 1e-4, [f.b]: f.k + 1e-4 }, t, lerpN(lookTo(lk.a), lookTo(lk.b), lk.k), ['R', 'L'].map((hand) => { const q = a.tr['touch' + hand].names(t), to = q.b || q.a; return to && { hand, how: to.how, sides: () => ['wingL', 'wingR'].map((w) => cast[to.to.split('.')[0]].P.at(w)), at: () => { const o = onSkin(to.to, t); if (to.how === 'press') { const h = a.P.at('shoulder' + hand).setY(o.y); o.addScaledVector(o.clone().sub(h).normalize(), 0.0045 * Math.sin(t * 9) - 0.002); } return o; }, k: (q.a ? 1 - q.k : 0) + (q.b ? q.k : 0) }; }).filter(Boolean));
-        Object.entries(a.sw).forEach(([p, w], i) => a.P.swell(i, a.P.at(p), w.size, w.k.at(t, lerpN, (x) => x, act), /^neck|^windpipe/.test(p) ? 1 : 0)); a.P.swell(4, V(), 1, 0); { const q = a.pops.find((x) => t >= x.t && t < x.e), n = Math.floor(t / 0.11), r = (k) => { const v = Math.sin(n * 91.7 + k * 47.3) * 43758.5453; return v - Math.floor(v) - 0.5; }, u = (t / 0.11) % 1; if (q) a.P.swell(5, a.P.at(q.part).add(V(0.055 * r(1), 0.012 + 0.03 * r(2), 0).applyQuaternion(a.obj.quaternion)), 0.0075, 0.0052 * q.k * Math.sin(Math.PI * u), 1); else a.P.swell(5, V(), 1, 0); }
+        const d = sample(a.dist, t), get = (n) => (typeof POSES[n] === 'function' ? POSES[n](d) : POSES[n]), P = { ...a.tr.pose.at(t, mixPose, get, act) }; for (const k in LATE) P[k] = a.tr.pose.at(t, mixPose, (n) => get(n)[k], act, LATE[k]);
+        a.obj.rotation.x = P.tilt; const h = a.P.at('head'), h0 = a.obj.worldToLocal(h.clone()), lookTo = (q) => { if (!q) return [0, 0]; const v = a.obj.worldToLocal(find(q)()).sub(h0); return [clamp(Math.atan2(v.x, v.z), -1.1, 1.1), clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.5, 0.75)]; };
+        const turnTo = (ease) => a.tr.look.mix(t, ease).reduce((o, [q, w]) => lookTo(q).map((v, i) => o[i] + v * w), [0, 0]), look = turnTo(io), eyes = turnTo((x) => io(x * 2.2)).map((v, i) => clamp(v - look[i], -0.45, 0.45));   // the eyes get there first
+        const touch = ['R', 'L'].flatMap((hand) => { let sum = 0; const m = a.tr['touch' + hand].mix(t); m.sort((x, y) => (x[0] ? 1 : 0) - (y[0] ? 1 : 0)); return m.map(([to, w]) => { sum += w; return to && { hand, how: to.how, k: w / sum, sides: () => ['wingL', 'wingR'].map((q) => cast[to.to.split('.')[0]].P.at(q)), at: () => { const o = onSkin(to.to, t); if (to.how === 'press') { const h = a.P.at('shoulder' + hand).setY(o.y); o.addScaledVector(o.clone().sub(h).normalize(), 0.0045 * Math.sin(t * 9) - 0.002); } return o; } }; }).filter(Boolean); });
+        const faces = (least) => a.tr.face.mix(t, io, least).reduce((o, [n, w]) => ({ ...o, [n]: (o[n] || 0) + w }), {});
+        a.P.pose(P, faces(0), t, look, touch, eyes, faces(0.45));
+      }
+      for (const a of Object.values(cast)) if (a.kind === 'thing' && a.c.stick) { a.obj.position.add(find(a.c.stick)()); a.obj.updateMatrixWorld(true); }   // rides on a place on someone; its own "at" is the distance from there
+    };
+    const pose = (t) => {
+      steady(t); W.tick?.(t); stand(t);
+      for (const a of Object.values(cast)) if (a.kind === 'thing') {
+        if (a.M?.fade) a.M.fade.opacity = 0.4 * clamp(a.tr.show.at(t) * a.tr.size.at(t)); if (a.M?.update) a.M.update(a.tr.fill.at(t), t);
+        const q = a.tr.tint.at(t); for (const m of a.mats) { m.color.copy(m.userData.c).lerp(new THREE.Color(q[0], q[1], q[2]), q[3]); m.emissive.copy(m.userData.e).add(new THREE.Color(q[0] * q[4], q[1] * q[4], q[2] * q[4])); }
+      }
+      for (const a of Object.values(cast)) if (a.kind === 'person') {
+        Object.entries(a.sw).forEach(([p, w], i) => a.P.swell(i, a.P.at(p), w.size, w.k.at(t, lerpN, (x) => x, over), /^neck|^windpipe/.test(p) ? 1 : 0)); { const q = a.pops.find((x) => t >= x.t && t < x.e), D = 0.3;   // two lumps take turns: one swells while the other sinks
+          for (const s of [0, 1]) { const x = t / D + s / 2, n = Math.floor(x) * 2 + s, r = (k) => { const v = Math.sin(n * 91.7 + k * 47.3) * 43758.5453; return v - Math.floor(v) - 0.5; }; if (q) a.P.swell(4 + s, a.P.at(q.part).add(V(0.055 * r(1), 0.012 + 0.03 * r(2), 0).applyQuaternion(a.obj.quaternion)), 0.0075, 0.0052 * q.k * Math.sin(Math.PI * (x % 1)) ** 2 * clamp((q.e - t) / 0.1), 1); else a.P.swell(4 + s, V(), 1, 0); } }
         for (const r of REGIONS) { const q = a.tr['tint.' + r].at(t); a.P.tint(r, { r: q[0], g: q[1], b: q[2] }, q[3], q[4]); }
-        a.P.open(a.P.at(a.tr.openAt.names(t).b), a.tr.open.at(t), a.tr.mask.at(t), a.tr.bones.at(t));
+        a.P.open(a.P.at(a.tr.openAt.now(t)), a.tr.open.at(t), a.tr.mask.at(t), a.tr.bones.at(t));
         if (a.c.gloves) a.P.gloves(COLORS[a.c.gloves] || a.c.gloves, 0.135);
         const k = a.tr.pins.at(t); a.pins.forEach((m) => (m.visible = k > 0.01)); if (k > 0.01) { const M = new THREE.Matrix4(), q = new THREE.Quaternion(), pts = a.P.skin(a.pinPart, a.NP, 3); a.pins.forEach((m) => { m.count = Math.min(a.NP, pts.length); });
           pts.forEach((s, i) => { const h = Math.sin(i * 12.9898) * 43758.5453, r = h - Math.floor(h), ph = (t * (1.7 + r * 1.6) + r * 7) % 1, out = ph < 0.15 ? 0.03 * (1 - ph / 0.15) ** 2 : ph < 0.75 ? 0 : 0.03 * io((ph - 0.75) / 0.25), on = i / pts.length < k ? clamp((s.n.y + 0.25) * 6) : 0; q.setFromUnitVectors(V(0, 1, 0), s.n); M.compose(s.p.clone().addScaledVector(s.n, out - 0.008), q, V(on, on, on)); a.pins.forEach((m) => m.setMatrixAt(i, M)); }); a.pins.forEach((m) => (m.instanceMatrix.needsUpdate = true)); }
       }
       // skin gives way under a finger: pinched nostrils close, a pressed place dents
-      for (const a of Object.values(cast)) if (a.kind === 'person') for (const hand of ['R', 'L']) { const q = a.tr['touch' + hand].names(t), to = q.b || q.a; if (!to) continue; const k = clamp(((q.a ? 1 - q.k : 0) + (q.b ? q.k : 0) - 0.8) / 0.2), [n, p] = to.to.split('.'), o = cast[n]; if (k <= 0 || o?.kind !== 'person') continue;
+      for (const a of Object.values(cast)) if (a.kind === 'person') for (const hand of ['R', 'L']) for (const [to, w] of a.tr['touch' + hand].mix(t)) { if (!to) continue; const k = clamp((w - 0.8) / 0.2), [n, p] = to.to.split('.'), o = cast[n]; if (k <= 0 || o?.kind !== 'person') continue;
         if (to.how === 'pinch') { o.P.swell(4, o.P.at('nostrilL'), 0.011, -0.0042 * k); o.P.swell(5, o.P.at('nostrilR'), 0.011, -0.0042 * k); } else if (to.how === 'press') o.P.swell(4, o.P.at(p || 'body'), 0.016, -0.007 * k * (0.75 + 0.25 * Math.sin(t * 7))); }
       for (const a of Object.values(cast)) if (a.kind === 'organ') { const k = a.tr.show.at(t), bt = a.tr.beat.at(t), w = Math.sin(t * a.rate * Math.PI * 2), q = a.tr.tint.at(t), m = a.O.mat; a.O.g.visible = k > 0.01 && a_open(cast[a.c.of], t) && cast[a.c.of].tr.mask.at(t)[a.O.region] > 0.5; a.O.g.scale.copy(a.O.g.userData.s0).multiplyScalar(k * a.tr.size.at(t) * (1 + 0.06 * bt * w)); m.color.copy(m.userData.c0).lerp(new THREE.Color(q[0], q[1], q[2]), q[3]); m.emissive.copy(m.userData.e0).multiplyScalar(m.userData.i0).add(new THREE.Color(q[0], q[1], q[2]).multiplyScalar(q[4])); m.emissiveIntensity = 1; a.O.g.updateMatrixWorld(true); }
       for (const a of Object.values(cast)) if (a.kind === 'spray') { const o = find(a.c.at)(), of = cast[String(a.c.at).split('.')[0]], q = a.tr.tint.at(t), d = a.c.to ? find(a.c.to)().sub(o) : V(...(a.c.dir || [0, 0, 1])).applyQuaternion(of && of.obj ? of.obj.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion()); if (a.c.off) o.add(V(...a.c.off)); a.S.update(o, d.normalize(), (x) => (x < 0 ? 0 : a.tr.rate.at(x)), t, new THREE.Color(q[0], q[1], q[2]), Math.max(-1e9, ...a.since.filter((x) => x <= t))); }
-      for (const a of Object.values(cast)) if (a.kind === 'thing' && a.c.stick) { a.obj.position.add(find(a.c.stick)()); a.obj.updateMatrixWorld(true); }   // rides on a place on someone; its own "at" is the distance from there
       for (const a of Object.values(cast)) if (a.kind === 'fibre') {
         const P = cast[a.c.of].P, pts = a.c.path.map((n) => P.at(n)), si2 = a.c.path.indexOf(a.sq), curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), len = curve.getLengths(400), tot = len[400], uAt = (i) => i / (pts.length - 1);
         const s = { rate: a.tr.rate.at(t), jet: clamp(a.tr.tear.at(t) * 400) * (a.c.jet ?? 1), back: a.tr.rate.at(t) < 0, phase: sample(a.ph, t), flow: a.tr.flow.at(t), dead: 1 - clamp(a.tr.flow.at(t)), wild: a.tr.wild.at(t), squeeze: a.tr.squeeze.at(t), at: uAt(Math.max(0, si2)), show: a.tr.show.at(t), size: a.tr.size.at(t), bulge: a.tr.bulge.at(t), tear: a.tr.tear.at(t), side: V(...a.side).normalize().applyQuaternion(cast[a.c.of].obj.getWorldQuaternion(new THREE.Quaternion())) }, tq = a.tr.tint.at(t); if (tq[3] > 0.01) s.color = '#' + new THREE.Color(a.F.D.color).lerp(new THREE.Color(tq[0], tq[1], tq[2]), tq[3]).getHexString(); a.F.update(pts, s, t); for (const l of a.lungs) l.f.update([P.at('lung' + l.q), P.at('lungs').lerp(P.at('lung' + l.q), 0.3), P.at('lungs').lerp(P.at('windpipelow'), 0.12), P.at('lungs').lerp(P.at('windpipelow'), 0.4)], { ...s, flow: 0, squeeze: 0, tear: 0, bulge: 0 }, t);
@@ -263,16 +284,26 @@ export function buildFilm(E, F) {
     };
     const a_open = (p, t) => p.tr.open.at(t) > 0.02;
     // holds never freeze: a slow push in, 2 % a second. Long jumps pull back on the way, so both ends are in the picture and nothing big flies past the lens
-    const aim = (t) => { let c = null; for (const k of camKeys) { if (c && t < k.t) break; const p = k.fn(), x = c && k.dur > 0 ? io((t - k.t) / k.dur) : 1, kh = k.h * Math.exp(-k.push * clamp(t - Math.max(k.t, at0), 0, 6)); if (!c) { c = { p, az: k.az, el: k.el, h: kh, sx: k.shift[0], sy: k.shift[1] }; continue; }
+    // the camera has weight: it follows a calmed path of its subject (a second before and after, never across a cut), so a nod does not swing the whole room
+    const G = 1 / 20, REACH = 0.6, seen = new Map(), sceneEnd = () => shots[si + 1]?.at ?? T.dur;
+    const part = (t) => { let i = 0; camKeys.forEach((k, j) => { if (k.cut && k.t <= t) i = j; }); const j = camKeys.findIndex((k, n) => n > i && k.cut); return { i, from: Math.max(at0, camKeys[i].t), to: (j < 0 ? sceneEnd() : camKeys[j].t) - 1e-3, keys: camKeys.slice(i, j < 0 ? undefined : j).filter((k, n) => !n || k.t <= t) }; };
+    const grid = (t, q) => { const o = []; for (let n = Math.ceil((t - REACH) / G); n * G < t + REACH; n++) o.push([clamp(n * G, q.from, Math.max(q.from, q.to)), Math.cos(Math.PI / 2 * (n * G - t) / REACH) ** 2]); return o; };
+    const steady = (t) => { const q = part(t); for (const [u] of grid(t, q)) { let m = seen.get(u); if (!m) seen.set(u, (m = new Map())); if (q.keys.every((k) => m.has(k))) continue; stand(u); for (const k of q.keys) m.set(k, k.fn()); } };
+    const calm = (k, t, q) => { const p = V(); let w = 0; for (const [u, x] of grid(t, q)) { p.addScaledVector(seen.get(u).get(k), x); w += x; } return p.multiplyScalar(1 / w); };
+    const aim = (t) => { const q = part(t); let c = null; for (const k of q.keys) { const p = calm(k, t, q), x = c && k.dur > 0 ? io((t - k.t) / k.dur) : 1, kh = k.h * Math.exp(-k.push * clamp(t - Math.max(k.t, at0), 0, 6)); if (!c) { c = { p, az: k.az, el: k.el, h: kh, sx: k.shift[0], sy: k.shift[1] }; continue; }
       const far = c.p.distanceTo(p), arch = k.cut ? 0 : Math.max(0, Math.log(Math.min(2.2, far * 1.5) / Math.max(c.h, kh))) * 4 * x * (1 - x); c = { p: c.p.clone().lerp(p, x), az: c.az + ((((k.az - c.az) % 360) + 540) % 360 - 180) * x, el: c.el + (k.el - c.el) * x, h: Math.exp(Math.log(c.h) + (Math.log(kh) - Math.log(c.h)) * x + arch), sx: c.sx + (k.shift[0] - c.sx) * x, sy: c.sy + (k.shift[1] - c.sy) * x }; } return c; };
     const place = (t) => {
       const c = aim(t), az = (c.az + 3.2 * Math.sin(t * 0.42)) * Math.PI / 180, el = (c.el + 1.0 * Math.sin(t * 0.31 + 1)) * Math.PI / 180, h = c.h * (1 + 0.02 * Math.sin(t * 0.5)), dist = h / (2 * Math.tan(cam.fov * Math.PI / 360)), look = c.p.clone().add(V(-c.sx * h * Math.cos(az), -(0.07 + c.sy) * h, c.sx * h * Math.sin(az)));
-      cam.position.set(look.x + dist * Math.sin(az) * Math.cos(el), Math.max(0.03, look.y + dist * Math.sin(el)), look.z + dist * Math.cos(az) * Math.cos(el)); cam.near = Math.min(0.05, dist * 0.1); cam.updateProjectionMatrix(); cam.lookAt(look); for (const q of hits) { const u = t - q.t; if (u > 0 && u < 0.45) { const f = q.k * 0.018 * Math.exp(-u * 9); cam.rotateX(f * Math.sin(u * 70)); cam.rotateY(f * Math.sin(u * 57 + 1)); cam.rotateZ(f * 0.6 * Math.sin(u * 63 + 2)); } } cam.updateMatrixWorld(true);
+      cam.position.set(look.x + dist * Math.sin(az) * Math.cos(el), Math.max(0.03, look.y + dist * Math.sin(el)), look.z + dist * Math.cos(az) * Math.cos(el)); cam.near = Math.min(0.05, dist * 0.1); cam.updateProjectionMatrix(); cam.lookAt(look); for (const q of hits) { const u = t - q.t; if (u > 0 && u < 0.8) { const f = q.k * 0.016 * Math.exp(-u * 6) * (1 - io(u / 0.8)); cam.rotateX(f * Math.sin(u * 34)); cam.rotateY(-f * Math.sin(u * 27)); cam.rotateZ(f * 0.5 * Math.sin(u * 23)); } } cam.updateMatrixWorld(true);
       const b = clamp(h * 0.8, 0.35, 3), K = W.key; K.target.position.copy(c.p); K.position.copy(c.p).add(V(-2.4, 2.9, 1.9).applyAxisAngle(V(0, 1, 0), W.follow ? az : 0).normalize().multiplyScalar(4)); Object.assign(K.shadow.camera, { left: -b, right: b, top: b, bottom: -b, near: 0.5, far: 9 }); K.shadow.camera.updateProjectionMatrix(); K.target.updateMatrixWorld(true);
       return { ...c, h, dist };
     };
+    let drawn = false;
     shots.push({ scene: sc, id: `S${String(si + 1).padStart(2, '0')}`, at: at0, note: S.beats.map((b) => b.see).filter(Boolean).join(' / '), transition: si && S.enter ? { type: S.enter, dur: 0.4 } : undefined, draw(lt, d, t, blit) {
+      if (!drawn) { drawn = true; this.draw(lt, d, t, () => {}); }   // the first drawing of a scene comes out slightly different (some positions settle in it): do it twice, so slices join
       pose(t); const c = place(t); E.render(sc, cam, { bloom: 0.28, bloomThreshold: 0.9, focus: c.dist, ao: W.ao ?? 0.85, aperture: S.sharp ? 0 : clamp(0.0006 / c.h, 0.0003, 0.0022), maxblur: 0.007, vignette: 0.18, grain: 0.012, warm: 0.02, aoRadius: clamp(c.h * 0.12, 0.02, 0.2), t }); blit(); for (const q of tags) if (t > q.t && t < q.e) { const k = io(Math.min((t - q.t) / 0.25, (q.e - t) / 0.25)); ctx.save(); ctx.globalAlpha = k; ctx.font = '700 40px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(q.text).width + 56; ctx.fillStyle = 'rgba(12,26,38,0.55)'; ctx.beginPath(); ctx.roundRect(540 - w / 2, 236 - 36 - 12 * (1 - k), w, 72, 36); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(q.text, 540, 238 - 12 * (1 - k)); ctx.restore(); } for (const q of bigs) if (t >= q.t && t < q.e) drawBig(q, t); } });
+    // for motion_check.py: where the camera, heads, hands and things are, in picture heights
+    probes.push((t) => { if (t < at0 || t >= sceneEnd()) return null; pose(t); const c = place(t), o = { t, h: c.h, camera: cam.position.toArray(), aim: cam.position.clone().add(cam.getWorldDirection(V()).multiplyScalar(c.dist)).toArray() }; for (const a of Object.values(cast)) for (const [n, f] of a.kind === 'person' ? ['head', 'handR', 'handL'].map((n) => [a.n + '.' + n, () => a.P.at(n)]) : a.kind === 'thing' && a.obj.visible && a.tr.show.at(t) > 0.5 ? [[a.n, find(a.n)]] : []) { const p = f().project(cam); if (Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1 && p.z < 1) o[n] = [p.x / 2 * 9 / 16, p.y / 2]; } return o; });
     // for film_check: is the thing the camera looks at really in view, big enough and not hidden behind a prop?
     report.push((t) => { if (t < at0 || (si < F.scenes.length - 1 && t >= L(line0(F, si + 1)) - 0.06)) return null; pose(t); const c = place(t), p = c.p.clone().project(cam), hidden = []; const ray = new THREE.Raycaster(cam.position, c.p.clone().sub(cam.position).normalize(), 0.01, c.dist * 0.96);
       for (const a of Object.values(cast)) if (a.kind === 'thing' && a.obj.visible && !camKeys.some((k) => String(k.look).split('.')[0] === a.n && k.t <= t) && ray.intersectObject(a.obj, true).length) hidden.push(a.n); const k = [...camKeys].reverse().find((q) => q.t <= t) || camKeys[0]; const [who, part] = String(k.look).split('.'), body = cast[who], shut = /^(windpipe|windpipelow|throatback|nosein|mouthin|lungs|organ)/.test(part || '') && body?.P && body.P.U.uOpenR.value < 0.02; return { t, look: k.look, shut: !!shut, x: +p.x.toFixed(2), y: +p.y.toFixed(2), h: +c.h.toFixed(2), hidden, moving: t - k.t < k.dur, touch: Object.values(cast).filter((a) => a.kind === 'person').flatMap((a) => (a.P.contact || []).filter((q) => q.k > 0.97).map((q) => ({ who: a.n, how: q.how, mm: +(q.gap * 1000).toFixed(1), wide: +(q.width * 1000).toFixed(1) }))), d: +c.dist.toFixed(3), cam: cam.position.toArray().map((v) => +v.toFixed(3)) }; });
@@ -280,7 +311,10 @@ export function buildFilm(E, F) {
   allCuts.push(...shots.map((s) => s.at)); allCuts.sort((a, b) => a - b);
   /** motion blur must not mix two pictures: a sub-frame stays on its own side of a cut */
   window.__sameShot = (t, u) => { for (const c of allCuts) if (c > Math.min(t, u) && c <= Math.max(t, u)) return t; return u; };
-  window.__film = { casters: (i, t) => { shots[i].draw(0, 0, t, () => {}); const o = []; shots[i].scene.traverseVisible((m) => m.isMesh && m.castShadow && o.push([m.name, m.material.name || m.material.type, m.geometry.attributes.position.count])); return o; }, cuts: () => allCuts.filter((c, i) => c > 0 && c - (allCuts[i - 1] ?? -9) > 0.02), report: (t) => report.map((f) => f(t)).find(Boolean) || null, list: () => ({ verbs: Object.fromEntries(Object.entries(VERBS).map(([k, v]) => [k, Object.keys(v)])), poses: Object.keys(POSES), worlds: WORLD_NAMES, things: [...Object.keys(SHAPES), ...Object.keys(MODELS)], colors: Object.keys(COLORS), sizes: Object.keys(SIZES), from: Object.keys(FROM) }) };
+  const probe = (t) => probes.map((f) => f(t)).find(Boolean) || null;
+  /** how many moments to mix into one picture: one where little moves, up to n where something flies past */
+  window.__blur = (t, fps, n) => { const a = probe(t), b = probe(window.__sameShot(t, t + 0.5 / fps)); let far = 0; for (const k in a) if (Array.isArray(a[k]) && b?.[k]) far = Math.max(far, Math.hypot(...a[k].map((v, i) => v - b[k][i])) / (k === 'camera' || k === 'aim' ? a.h : 1)); return clamp(Math.ceil(far / 0.002), 1, n); };
+  window.__film = { probe, hits: () => allHits, casters: (i, t) => { shots[i].draw(0, 0, t, () => {}); const o = []; shots[i].scene.traverseVisible((m) => m.isMesh && m.castShadow && o.push([m.name, m.material.name || m.material.type, m.geometry.attributes.position.count])); return o; }, cuts: () => allCuts.filter((c, i) => c > 0 && c - (allCuts[i - 1] ?? -9) > 0.02), report: (t) => report.map((f) => f(t)).find(Boolean) || null, list: () => ({ verbs: Object.fromEntries(Object.entries(VERBS).map(([k, v]) => [k, Object.keys(v)])), poses: Object.keys(POSES), worlds: WORLD_NAMES, things: [...Object.keys(SHAPES), ...Object.keys(MODELS)], colors: Object.keys(COLORS), sizes: Object.keys(SIZES), from: Object.keys(FROM) }) };
   void Le; return { shots, cues };
 }
 const line0 = (F, si) => F.scenes.slice(0, si).reduce((n, s) => n + s.beats.filter((b) => b.say).length, 0);

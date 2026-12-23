@@ -25,6 +25,7 @@ Only broken things stop the work: a wrong name, a missing file, an empty or cove
 | 3 | Reasons people leave | references/viewers.md | `film.py scroll <name>` | you know the weakest moment and have fixed it or defended it |
 | 4 | Pictures | references/film-file.md | `film.py look <name>` | FRAMING OK, and you **looked at every picture yourself** at full size |
 | 5 | Mute test | references/viewers.md | `film.py mute <name>` | a fresh reader who sees only `review/mute.jpg` tells the story back |
+| 5b | Smooth? | | `film.py smooth <name>`, then `film.py clip <name> <from> <to>` for the fastest moments | SMOOTH, or you looked at each named moment in the clip and it is meant to hit |
 | 6 | Preview | | `film.py preview <name>` | NOTHING BROKEN, you looked at `review/watch.jpg`, then **the user watched it with sound and said yes** |
 | 7 | Final | references/quality.md | `film.py final <name> --blur 4` | `scripts/qa.py` and `scripts/frame_check.py` pass on the MP4 |
 
