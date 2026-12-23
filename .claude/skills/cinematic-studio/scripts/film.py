@@ -329,7 +329,7 @@ def motion_problems(d, fps):
         if v < .55: run_ += 1; continue
         if run_ >= 4: out.append(f'{(k - run_) * n / fps:.1f}-{k * n / fps:.1f}s: the picture is almost frozen')
         run_ = 0
-        if still[k] > 11: out.append(f'{k * n / fps:.1f}s: the camera rushes; use "cut": true, a longer "over", or fewer moves')
+        if still[k] > 11: out.append(f'{k * n / fps:.1f}s: the whole picture changes fast: if the camera flies, cut or slow it; a spinning thing filling the frame is fine')
     return out
 
 def watch(P, F):
