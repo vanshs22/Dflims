@@ -60,8 +60,8 @@ function ripple(g, height, t, s) { const p = g.attributes.position, n = g.attrib
 const watery = (color, more = {}) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.07, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.3, ...more });
 /** open water with moving waves, its level at y = 0. "waves": height in metres, "color", "sky", "above" */
 function sea(w) {
-  const sc = new THREE.Scene(), low = w.sky || '#CFE4EE'; sc.background = sc.environment = heaven(w.color || '#0E4A63', low, w.above || '#3F86C8'); sc.environmentIntensity = 0.9; sc.fog = new THREE.Fog(C(low), 20, 120);
-  const g = new THREE.PlaneGeometry(130, 130, 260, 260).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = (v) => Math.sign(v) * (Math.abs(v) / 65) ** 2 * 65; p.setXYZ(i, k(p.getX(i)), 0, k(p.getZ(i))); } const m = new THREE.Mesh(g, watery(w.color || '#0E4A63')); m.frustumCulled = false; m.userData.noAO = true; sc.add(m);
+  const sc = new THREE.Scene(), low = w.sky || '#CFE4EE', deep = C(w.color || '#0E4A63'), h = deep.getHSL({}); deep.setHSL(h.h, h.s, Math.min(h.l, 0.2)); const dark = '#' + deep.getHexString();   // water paler than this reads as sky sc.background = sc.environment = heaven(dark, low, w.above || '#3F86C8'); sc.environmentIntensity = 0.9; sc.fog = new THREE.Fog(C(low), 20, 120);
+  const g = new THREE.PlaneGeometry(130, 130, 260, 260).rotateX(-Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = (v) => Math.sign(v) * (Math.abs(v) / 65) ** 2 * 65; p.setXYZ(i, k(p.getX(i)), 0, k(p.getZ(i))); } const m = new THREE.Mesh(g, watery(dark)); m.frustumCulled = false; m.userData.noAO = true; sc.add(m);
   return { scene: sc, key: sun(sc, '#FFF0D8', 3, '#CFE4FF', 1), tick: (t) => ripple(g, w.waves ?? 0.07, t, 1) };
 }
 
