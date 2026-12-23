@@ -110,7 +110,7 @@ def story_notes(F):
         if key and len(end & (key | ideas(F.get('question', '')))) < 2: out.append('the last lines do not seem to answer the question; does a viewer leave knowing it?')
     return out
 
-EVENT = set('who act on over delay sfx gain part'.split()); CAM = set('look size from on cut push shift set over delay'.split()); BEAT = set('say see cam do sfx hit quiet music big tag key gap'.split()); NEEDS_TO = ('colour', 'move', 'turn', 'tilt', 'pose', 'face', 'look')
+EVENT = set('who act on over delay sfx gain part'.split()); CAM = set('look size from on cut push shift set over delay'.split()); BEAT = set('say see cam do sfx hit quiet music big tag key gap captions'.split()); NEEDS_TO = ('colour', 'move', 'turn', 'tilt', 'pose', 'face', 'look')
 def action_fields():
     """what each action reads, taken from the engine itself so the list is never out of date"""
     s = (SKILL / 'overlay/film.js').read_text(); a = s.index('const VERBS'); s = s[a:s.index('const kindOf', a)]; M = list(re.finditer(r'(\w+): \[[\d.]+, \(', s)); out = {}
@@ -120,6 +120,9 @@ def action_fields():
 def field_problems(F):
     """a wrong field name is silently ignored by the engine, so the picture just does nothing: say it here"""
     out, V = [], action_fields()
+    for i, s in enumerate(F.get('scenes', [])):
+        for n, c in s.get('cast', {}).items():
+            if 'turn' in c and not isinstance(c['turn'], (int, float)): out.append(f'scene {i + 1}: {n}: "turn" of a whole object is one number of degrees; three numbers are only for the parts of a build')
     for i, j, b in beats(F):
         t = f'scene {i + 1} beat {j + 1}'
         for k in set(b) - BEAT: out.append(f'{t}: a beat has no "{k}"; use {", ".join(sorted(BEAT))}')
@@ -188,7 +191,7 @@ def sync(P):
     for f in [*(SKILL / 'overlay').glob('*.js'), SKILL / 'overlay/ready.json']: shutil.copy(f, P / 'src/core' / f.name)
     shutil.copy(SKILL / 'template/shots.js', P / 'src/shots.js'); m = P / 'src/main.js'; t = m.read_text()   # motion blur: only where something moves fast, never across a cut, as long as half a picture
     m.write_text(re.sub(r'(    const RATE = .*\n)?    OP\.draw = BLUR < 2.*', lambda _: BLUR, t).replace(' drawCaption(t);', ' drawCaption(window.__capT ?? t);'))   # words stay sharp
-    m = P / 'src/core/captions.js'; m.write_text(m.read_text().replace(*CAPEND))
+    m = P / 'src/core/captions.js'; m.write_text(m.read_text().replace(*CAPEND).replace('ctx.translate(540, CAP.y)', 'ctx.translate(540, window.__capY?.(t) ?? CAP.y)'))
     m = P / 'src/core/moods.js'; t = m.read_text()
     if 'MOODS' not in t: m.write_text(t.replace('t * f * 2.7', 't * f * 0.43') + '\nexport { P as MOODS };\n')   # a tremble no picture rate can show only flickers
 
@@ -340,7 +343,7 @@ def look(P, F):
         if r['hidden']: bad.append(f"{r['t']}s: {r['look']} is hidden behind {', '.join(r['hidden'])}")
         for q in r.get('touch', []):
             if q['mm'] > 3 and q['how'] != 'hold': bad.append(f"{r['t']}s: {q['who']}'s hand misses its place by {q['mm']} mm; move the person closer")
-        if abs(r['x']) > .75 or abs(r['y']) > .75: bad.append(f"{r['t']}s: {r['look']} is out of the frame")
+        if r['x'] is None or r['y'] is None or abs(r['x']) > .75 or abs(r['y']) > .75: bad.append(f"{r['t']}s: {r['look']} is out of the frame")
     from PIL import Image, ImageDraw, ImageFilter, ImageStat
     dark = {r['t'] for r in rep if r and r['world'] == 'space'}   # black round one thing is right in space
     for t in T:   # one plain surface fills the picture: the subject is behind something
@@ -349,6 +352,8 @@ def look(P, F):
     fs = [d / f't{t:.2f}.jpg' for t in T]; cols = 6; S = Image.new('RGB', (cols * 300, (len(fs) + cols - 1) // cols * 533))
     for i, f in enumerate(fs):
         im = Image.open(f).resize((300, 533)); ImageDraw.Draw(im).text((6, 6), f'shot {sum(c <= T[i] + 1e-6 for c in C)}  {T[i]}s', fill='white', stroke_width=2, stroke_fill='black'); S.paste(im, (i % cols * 300, i // cols * 533))
+    for k, say in (('air', 'hangs in the air, touching nothing: rest it on the floor, a table or water, unless it is meant to float or fly'), ('cut', 'has painted words that run out of the picture: move the camera back')):
+        for n in sorted({n for r in filter(None, rep) for n in r.get(k, [])}): print('look at:', f"{n} ({next(r['t'] for r in rep if r and n in r.get(k, []))}s) {say}")
     S.save(P / 'review/look.jpg', quality=90); bad += loop_check(P, F, dur) if F.get('loop') else []
     for x in repeats(P, F, C): print('look at:', x)   # advice only: a story may want a repeat
     print(P / 'review/look.jpg'); print('\n'.join('- ' + b for b in bad) or 'FRAMING OK'); return bad
@@ -443,6 +448,7 @@ def self_test():
     assert 'T.lines[c.line + 1]' in CAPEND[1]
     assert tally([{'second': None}] * 7 + [{'second': 12, 'why': 'slow', 'said': 'x', 'keep': 'y'}] * 3)[0].startswith('3 left, slow')
     assert motion_problems([2] * 60, 15) == [] and 'frozen' in motion_problems([2] * 14 + [.1] * 40, 15)[0] and 'changes fast' in motion_problems([2] * 14 + [20] * 7 + [2] * 14, 15)[0] and motion_problems([2] * 14 + [90] + [2] * 14, 15) == []
+    t = json.loads(json.dumps(good)); t['scenes'][0]['cast']['man']['turn'] = [0, 90, 0]; assert 'one number' in ' '.join(field_problems(t))
     bad = json.loads(json.dumps(good)); bad['scenes'][0]['beats'][0]['do'][0]['on'] = 'banana'; assert 'banana' in name_problems(bad)[0]
     said = lambda f: ' '.join(story_notes(f)); full = json.loads((SKILL / 'template/case.json').read_text()); assert story_notes(full) == [], story_notes(full); C = lambda: json.loads(json.dumps(full)); every = lambda f: [b for s in f['scenes'] for b in s['beats']]
     for n in {v[0] for v in SHAPES.values()}: assert field_problems(json.loads((SKILL / f'template/{n}.json').read_text())) == [], field_problems(json.loads((SKILL / f'template/{n}.json').read_text()))

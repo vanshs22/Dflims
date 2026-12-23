@@ -136,6 +136,8 @@ const FORMS = {
   coil: ({ size = [0.2, 0.3], turns = 10, layers = 1, thick = 0.015 }) => new THREE.TubeGeometry(new Winding(size[0], size[2], size[1] - thick, turns, layers, thick), Math.min(3600, turns * layers * 40), thick / 2, 10),
   /** a spring is a coil with air between its turns */
   spring: ({ size = [0.1, 0.3], turns = 7, thick = 0.014 }) => new THREE.TubeGeometry(new Winding(size[0], undefined, size[1] - thick, turns, 1, thick), turns * 48, thick / 2, 12),
+  /** any flat shape made thick: "points" [[x, y], ...] drawn facing you, "deep": a hull, a roof, a blade, a flag, a mountain */
+  outline: ({ points, deep = 0.2 }) => { const b = Math.min(0.012, deep * 0.1); return new THREE.ExtrudeGeometry(new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))), { depth: deep - 2 * b, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 3 }).translate(0, 0, -deep / 2 + b); },
   /** lies facing you: size across, "deep", "teeth", "hole" in the middle */
   gear: ({ size = 0.4, deep = 0.06, teeth = 18, hole = 0.08 }) => {
     const R = size / 2, m = size / (teeth + 2), r = R - 2.2 * m, s = new THREE.Shape(), st = Math.PI * 2 / teeth; for (let i = 0; i < teeth; i++) for (const [k, q] of [[-0.27, r], [-0.13, R], [0.13, R], [0.27, r]]) { const a = (i + k) * st; s[i || k > -0.27 ? 'lineTo' : 'moveTo'](q * Math.cos(a), q * Math.sin(a)); }
@@ -152,7 +154,7 @@ const FORMS = {
 };
 const letters = (text, size = 0.08, wide = size * 0.72 * Math.max(1, String(text).length)) => { const c = document.createElement('canvas'), a = wide / (size * 1.1); c.height = Math.min(282, 2048 / a); c.width = c.height * a; const x = c.getContext('2d'); x.font = `900 ${c.height * 0.88}px Inter`; const w = x.measureText(text).width; if (w > c.width * 0.96) x.font = `900 ${c.height * 0.88 * c.width * 0.96 / w}px Inter`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(text, c.width / 2, c.height * 0.54); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; };
 const painted = (p) => new THREE.MeshPhysicalMaterial({ color: p.color || '#FFFFFF', map: letters(p.text ?? '', p.size, p.wide), transparent: true, alphaTest: 0.35, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2 });
-const FIELDS = 'text is name at size turn color mat round holes top sides open wall thick profile path turns layers teeth hole deep blades twist hub wide fog clear light flow to repeat parts spin axis'.split(' '), TO = 'at turn color fog clear light scale'.split(' '), AXIS = { x: V(1, 0, 0), y: V(0, 1, 0), z: V(0, 0, 1) };
+const FIELDS = 'text is name at size turn color mat round holes top sides open wall thick profile path turns layers teeth hole deep points blades twist hub wide fog clear light flow to repeat parts spin axis'.split(' '), TO = 'at turn color fog clear light scale'.split(' '), AXIS = { x: V(1, 0, 0), y: V(0, 1, 0), z: V(0, 0, 1) };
 /** parts: [{ is, at, size, turn: [x, y, z] degrees, color, mat, ..., to: {at, turn, color, fog, clear, scale} }]. "fill" 1 brings every part to its "to"; with "to": [first, second] "fill" 2 goes on to the second.
  *  { is: "group", parts, spin: 1, axis: "x" }: parts that turn together when the object is told to "run"; spin -2 = twice as fast the other way */
 export function build({ parts, words = {} } = {}) {

@@ -72,7 +72,8 @@ const WORLDS = {
   },
   /** outdoors or anywhere: a photographed place all around (fetch_assets.py sky) with a matching ground shadow */
   place(w) {
-    const sc = new THREE.Scene(); sc.environment = A.env[w.sky]; sc.background = A.hdr[w.sky]; sc.backgroundBlurriness = w.blur ?? 0.12; sc.environmentIntensity = 0.9; const r = (w.turn || 0) * Math.PI / 180; sc.backgroundRotation.y = r; sc.environmentRotation.y = r;
+    const sc = new THREE.Scene(); sc.environment = A.env[w.sky] || A.env.studio; sc.background = A.hdr[w.sky] || new THREE.Color(w.color || '#2C466E');   // no photo: a plain sky, never a black one
+    sc.backgroundBlurriness = w.blur ?? 0.12; sc.environmentIntensity = 0.9; const r = (w.turn || 0) * Math.PI / 180; sc.backgroundRotation.y = r; sc.environmentRotation.y = r;
     const g = new THREE.Mesh(new THREE.CircleGeometry(14, 64), w.floor ? surface(w.floor, 10) : new THREE.ShadowMaterial({ opacity: 0.45 })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; g.userData.noAO = !w.floor; sc.add(g); return { scene: sc, key: stageLights(sc, { keyI: 2.4, rimI: 1.4 }) };
   },
   /** inside the body: warm wet fog */
@@ -213,7 +214,7 @@ function describe(a) {
 }
 export function buildFilm(E, F) {
   const shots = [], cues = [], report = [], probes = [], alone = {}, allHits = [], allCuts = []; let line = 0, opening = null;   // "loop": the last picture runs into the first
-  const cam = new THREE.PerspectiveCamera(30, 1080 / 1920, 0.02, 200);
+  const cam = new THREE.PerspectiveCamera(30, 1080 / 1920, 0.02, 200); const topCaps = [];
   scenesOf(F).forEach((S, si) => {
     const W = WORLDS[S.world?.is || 'studio'](S.world || {}), sc = W.scene, cast = {}, first = line, at0 = si === 0 ? 0 : L(line) - 0.06;
     W.key.shadow.mapSize.set(SHADOW, SHADOW); W.key.shadow.radius = 9; W.key.shadow.bias = -0.0003; W.key.shadow.normalBias = 0.01; W.key.shadow.intensity = S.shade ?? 0.62;
@@ -273,6 +274,7 @@ export function buildFilm(E, F) {
         const first = bi === 0 && i === 0, t = first ? -99 : Math.max(0, when(c) - (c.cut ? 0 : c.on ? 0.35 : 0.25)); if (c.cut && !first) { cuts.push(t); allCuts.push(t); }   // a cut lands with the actions of its own moment, never before them
         camKeys.push({ look, from, size, fn: find(look), az: ft[0], el: ft[1], h, t, dur: c.cut ? 0 : c.over ?? 1.3, cut: !!c.cut, push: c.push ?? 0.02, shift: c.shift || [0, 0], id });
         if (c.set && !c.cut && !first) throw new Error(`${id}: "set" belongs to a camera with "cut": true`); for (const e of c.set || []) doIt(e, t, true); });
+      if (b.say) { const t0 = when({}) - 0.1, open = topCaps[topCaps.length - 1]; if (open) open[1] = Math.min(open[1], t0); if (b.captions === 'top') topCaps.push([t0, Infinity]); }
       for (const e of b.do || []) doIt(e, when(e));
       for (const s of b.sfx || []) cues.push(heard({ t: when(s), type: s.play, gain: s.gain ?? 0.5, ...(s.dur ? { dur: s.dur } : {}), ...(s.pan != null ? { pan: s.pan } : {}) }, s.from && s.pan == null ? find(s.from) : null));
       if (b.hit) { const q = typeof b.hit === 'string' ? { on: b.hit } : b.hit, t = when(q); hits.push({ t, k: q.amount ?? 1 }); allHits.push(t); if (q.play !== false) cues.push({ t, type: q.play || 'blast', gain: q.gain ?? 0.8 }); }   // the camera jolts and a heavy sound lands
@@ -374,9 +376,14 @@ export function buildFilm(E, F) {
     // for film_check: is the thing the camera looks at really in view, big enough and not hidden behind a prop?
     report.push((t) => { if (t < at0 || (si < F.scenes.length - 1 && t >= L(line0(F, si + 1)) - 0.06)) return null; pose(t); const c = place(t), p = c.p.clone().project(cam), hidden = []; const ray = new THREE.Raycaster(cam.position, c.p.clone().sub(cam.position).normalize(), 0.01, c.dist * 0.96);
       const k = [...camKeys].reverse().find((q) => q.t <= t) || camKeys[0]; const look = k.look; for (const a of Object.values(cast)) if (a.kind === 'thing' && a.obj.visible && !Array.isArray(look) && !String(a.c.stick || '').startsWith(String(look).split('.')[0] + '.') && !camKeys.some((k) => String(k.look).split('.')[0] === a.n && k.t <= t) && ray.intersectObject(a.obj, true).some((q) => !q.object.material.transparent)) hidden.push(a.n);  const [who, part] = String(k.look).split('.'), body = cast[who], shut = /^(windpipe|windpipelow|throatback|nosein|mouthin|lungs|organ)/.test(part || '') && body?.P && body.P.U.uOpenR.value < 0.02; const things = Object.values(cast).filter((a) => a.obj), seenNow = things.filter((a) => { if (!a.obj.visible) return false; const q = find(a.n)().project(cam); return Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && q.z < 1; }).map((a) => a.n);
-      return { low: FLOOR.includes(S.world?.is || 'studio') ? things.filter((a) => a.kind === 'thing' && a.obj.visible && !a.c.stick).flatMap((a) => lowParts(a)) : [], sees: seenNow, away: things.filter((a) => !seenNow.includes(a.n)).map((a) => a.n + (a.obj.visible ? '' : ' (hidden)')), at: c.p.toArray().map((v) => +v.toFixed(2)), t, world: S.world?.is || 'studio', look: k.look, shut: !!shut, x: +p.x.toFixed(2), y: +p.y.toFixed(2), h: +c.h.toFixed(2), hidden, moving: t - k.t < k.dur, touch: Object.values(cast).filter((a) => a.kind === 'person').flatMap((a) => (a.P.contact || []).filter((q) => q.k > 0.97).map((q) => ({ who: a.n, how: q.how, mm: +(q.gap * 1000).toFixed(1), wide: +(q.width * 1000).toFixed(1) }))), d: +c.dist.toFixed(3), cam: cam.position.toArray().map((v) => +v.toFixed(3)) }; });
+      const solid = things.filter((a) => a.kind === 'thing' && a.obj.visible), boxes = new Map(things.map((a) => [a, new THREE.Box3().setFromObject(a.obj, true)]));
+      const air = FLOOR.includes(S.world?.is || 'studio') ? solid.filter((a) => !a.c.stick && !a.c.orbit && !['water', 'fog', 'stream', 'crowd'].includes(a.c.is) && boxes.get(a).min.y > 0.08 && !things.some((b) => b !== a && boxes.get(a).clone().expandByScalar(0.03).intersectsBox(boxes.get(b)))).map((a) => a.n) : [];
+      const cut = solid.filter((a) => a.M?.list).flatMap((a) => a.M.list().filter((q) => q.is === 'label' && q.o.visible).map((q) => { const bx = new THREE.Box3().setFromObject(q.o, true), xs = [bx.min.x, bx.max.x].flatMap((x) => [bx.min.z, bx.max.z].map((z) => V(x, (bx.min.y + bx.max.y) / 2, z).project(cam))), lo = Math.min(...xs.map((v) => v.x)), hi = Math.max(...xs.map((v) => v.x)), y = xs[0].y; return lo < 1 && hi > -1 && Math.abs(y) < 0.9 && (lo < -1.02 || hi > 1.02) && hi - lo < 4 ? a.n : null; })).filter(Boolean);
+      return { air, cut: [...new Set(cut)], low: FLOOR.includes(S.world?.is || 'studio') ? things.filter((a) => a.kind === 'thing' && a.obj.visible && !a.c.stick).flatMap((a) => lowParts(a)) : [], sees: seenNow, away: things.filter((a) => !seenNow.includes(a.n)).map((a) => a.n + (a.obj.visible ? '' : ' (hidden)')), at: c.p.toArray().map((v) => +v.toFixed(2)), t, world: S.world?.is || 'studio', look: k.look, shut: !!shut, x: +p.x.toFixed(2), y: +p.y.toFixed(2), h: +c.h.toFixed(2), hidden, moving: t - k.t < k.dur, touch: Object.values(cast).filter((a) => a.kind === 'person').flatMap((a) => (a.P.contact || []).filter((q) => q.k > 0.97).map((q) => ({ who: a.n, how: q.how, mm: +(q.gap * 1000).toFixed(1), wide: +(q.width * 1000).toFixed(1) }))), d: +c.dist.toFixed(3), cam: cam.position.toArray().map((v) => +v.toFixed(3)) }; });
   });
   allCuts.push(...shots.map((s) => s.at)); allCuts.sort((a, b) => a - b);
+  /** captions move up out of the way for a beat with "captions": "top" */
+  window.__capY = (t) => (topCaps.some(([a, b]) => t >= a && t < b) ? 430 : null);
   /** motion blur must not mix two pictures: a sub-frame stays on its own side of a cut */
   window.__sameShot = (t, u) => { for (const c of allCuts) if (c > Math.min(t, u) && c <= Math.max(t, u)) return t; return u; };
   const probe = (t) => probes.map((f) => f(t)).find(Boolean) || null;

@@ -11,7 +11,7 @@ export const SPRAYS = {   // life s, speed m/s, spread 0..1, gravity, drag, size
   fire: { color: '#FFD36A', color2: '#E2310C', n: 700, life: 0.85, speed: 0.6, spread: 0.22, gravity: -0.7, drag: 1.3, size: 0.13, grow: -0.6, soft: 1, alpha: 0.3, light: 1, area: [0.26, 0.26] },
   smoke: { color: '#5A5A5C', color2: '#9A9A9C', n: 420, life: 3.2, speed: 0.5, spread: 0.3, gravity: -0.1, drag: 0.7, size: 0.16, grow: 2.6, soft: 1, alpha: 0.13, area: [0.2, 0.2] },
   steam: { color: '#FFFFFF', n: 420, life: 1.8, speed: 0.6, spread: 0.2, gravity: -0.15, drag: 1.2, size: 0.05, grow: 4, soft: 1, alpha: 0.16 },
-  splash: { color: '#CFEFFF', n: 1500, life: 0.9, speed: 2.6, spread: 0.55, gravity: 7, drag: 0.7, size: 0.012, grow: 0, soft: 0, alpha: 0.9 },
+  splash: { color: '#CFEFFF', n: 1500, life: 0.9, speed: 2.6, spread: 0.55, gravity: 7, drag: 0.7, size: 0.016, grow: 0, soft: 1, alpha: 0.55, thin: 5 },
   rain: { color: '#D5E8F5', n: 1800, life: 0.7, speed: 7, spread: 0.02, gravity: 0, drag: 0.02, size: 0.05, grow: 0, soft: 1, alpha: 0.5, thin: 14, area: [5, 5] },
   snow: { color: '#FFFFFF', n: 1100, life: 6, speed: 0.55, spread: 0.15, gravity: 0, drag: 0.05, size: 0.022, grow: 0, soft: 1, alpha: 0.95, area: [5, 5] },
   blood: { color: '#B3101C', n: 380, life: 0.9, speed: 0.6, spread: 0.35, gravity: 1.6, drag: 1, size: 0.006, grow: 0, soft: 0, alpha: 1 },

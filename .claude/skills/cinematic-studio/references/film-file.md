@@ -45,7 +45,11 @@ One `film.json` describes the whole short. `scripts/film.py` checks it, speaks i
   - props, shapes and builds: `move` (`to` [x, y, z]), `turn` and `tilt` (`to` degrees), `grow` (`to` times), `colour` (`to` a colour, `amount` 0 to 1, `glow`), `fill` (`amount`), `run` (`speed`: its machine parts turn), `flow` (`amount`: current in its wires), `stop`, `spin` (`speed`: the whole thing turns), `shake` (`amount`), show, hide
   - Every `colour`, `face`, `pose`, `look` and `move` says where it goes with `to`. `film.py check` names a field that an action does not know.
 - `hit`: "word" or {"on", "play"}: the camera jolts and a heavy sound lands. `play` picks the sound, `amount` the shake. Too many and none feels heavy.
-- `big`: {"text": "20×", "on", "for", "size"} or {"count": [1, 5], "label": "WEEK", "over"}: large yellow text for the one number worth seeing. {"gauge": 20, "text": "up to", "base": "normal sneeze", "on", "over", "for"}: a column that climbs from 1 to 20 times something people know.
+- A beat may set `"captions": "top"` to move the words away from something low in the picture.
+- Night outdoors: `{"is": "place", "color": "#2C466E"}` with no `sky` is a plain dusk sky; keep `light` near 1. Below 0.6 people turn black.
+- The `turn` of a whole object or person is one number of degrees. Three numbers are only for the parts of a build.
+- Floating: `water` is a tank; put a floating object's `at` height at the water surface and check `look.jpg`. The ready `ship` sits at its waterline.
+- `big`: `size` is the letter height in pixels (default 250). {"text": "20×", "on", "for", "size"} or {"count": [1, 5], "label": "WEEK", "over"}: large yellow text for the one number worth seeing. {"gauge": 20, "text": "up to", "base": "normal sneeze", "on", "over", "for"}: a column that climbs from 1 to 20 times something people know.
 - `music`: {"level": 0.6, "on"} or {"play": "assets/music/x.mp3", "on"}: the score rises, falls or changes with the story.
 - `tag`: "BMJ Case Reports, 2023" or {"text", "on", "for"}: a small note at the top.
 - `sfx`: [{"play": "pop-small-in", "on": "word"}]. `quiet`: true, or {"on", "for"}: the music drops out before a big moment. `sfx` also takes `gain`, `dur`, `pan` or `from` (a place; the sound comes from there). Layered sounds made by the skill: blast thump rip hiss squash creak crackle. Which sound for which moment: references/sound.md.
@@ -68,6 +72,7 @@ A wrong name stops the run with the list of right ones. `film.py list` prints ev
 | `shell` | a housing or pipe: `size` [across, high], `wall`, `open` |
 | `coil` `spring` | `size` [across, high], or [wide, high, deep] for a square coil; `turns`, `layers`, `thick` |
 | `gear` `fan` | face the camera: `size` across, `teeth`, `hole`; `blades`, `twist`, `hub`, `wide` (slim blades, as on a wind turbine); both `deep` |
+| `outline` | any flat shape made thick: `points` [[x, y], ...] drawn facing you, `deep`. A hull, roof, blade, flag |
 | `label` | `text`, `size` (height), `wide` (the room it has: long words get smaller), `color`: a letter or word painted on, faces the camera. For what the real thing carries too: N and S on a magnet, a brand-free plate, a gauge scale. Never to explain a bad picture |
 | `group` | `parts` that stay together; `spin`, `axis`: they turn when the object is told to `run` |
 | `ring` | `size` across, `thick`; it faces the camera, `turn` [90, 0, 0] lays it flat |

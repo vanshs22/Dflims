@@ -3,7 +3,7 @@
 Seven jobs make one film. `film.py crew <name>` reads the project's files, says whose turn it is and prints that person's card. It works on any topic, and can stop today and go on tomorrow, because everything is handed on in files.
 
 - **One AI alone** plays the jobs in turn. At each change, stop, read the card, and judge the last job's work as if somebody else did it.
-- **With helpers** (subagents or fresh chats), give each only its card and the files it names. The critic is always somebody who has seen neither the plan nor these notes.
+- **With helpers** (subagents or fresh chats), give each only its card and the files it names. A split that works: one helper is producer, writer and director and hands on `story.md`; a second builds, edits and analyses from that file alone; a third, the critic, sees only the pictures. The critic is always somebody who has seen neither the plan nor these notes.
 - Each job may send work back once, with one reason and one example. After two rounds with the critic, show the user what is left and let them decide.
 - Nobody sets the number of shots, their length or fixed times. The story does.
 - The user's own words win. If they gave a script (`new ... --script file.txt`), keep every word; put suggestions in the reply, not in the film.
@@ -53,7 +53,7 @@ Seven jobs make one film. `film.py crew <name>` reads the project's files, says 
 **Job:** find what is broken before anybody watches.
 **Read:** references/viewers.md.
 **Do:** run `film.py look`, `film.py smooth` and `film.py mute`. Look at every picture of `review/look.jpg` at full size: is the thing whole, clear of the captions, touching what it should, the same as in the last picture? Fix what is broken yourself if it is one field; send the rest to the job that made it.
-**Every frame and the sound:** after a preview, `film.py frames <name>` (one-frame pops, long stills, numbered sheets to read, all of them) and `film.py listen <name>` (loudness, loop join, cues, and what Earshot hears if installed). Numbers cannot say it sounds good: a person listens.
+**Read every `look at:` line** of `look`: floating things and cut words are usually mistakes. **Every frame and the sound:** after a preview, `film.py frames <name>` (one-frame pops, long stills, numbered sheets to read, all of them) and `film.py listen <name>` (loudness, loop join, cues, and what Earshot hears if installed). Numbers cannot say it sounds good: a person listens.
 **Hand on:** `review/analysis-<key>.md` (the command prints the key): what you ran and its result, what you fixed, and the three weakest moments with the reason.
 
 ## Critic
