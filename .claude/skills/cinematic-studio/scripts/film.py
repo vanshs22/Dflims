@@ -110,7 +110,7 @@ def story_notes(F):
         if key and len(end & (key | ideas(F.get('question', '')))) < 2: out.append('the last lines do not seem to answer the question; does a viewer leave knowing it?')
     return out
 
-EVENT = set('who act on over delay sfx gain part'.split()); CAM = set('look size from on cut push shift set over delay'.split()); BEAT = set('say see cam do sfx hit quiet music big tag key gap captions'.split()); NEEDS_TO = ('colour', 'move', 'turn', 'tilt', 'pose', 'face', 'look')
+EVENT = set('who act on over delay sfx gain part'.split()); CAM = set('look size from on cut push shift set over delay eye'.split()); BEAT = set('say see cam do sfx hit quiet music big tag key gap captions slow split callout'.split()); NEEDS_TO = ('colour', 'move', 'turn', 'tilt', 'pose', 'face', 'look')
 def action_fields():
     """what each action reads, taken from the engine itself so the list is never out of date"""
     s = (SKILL / 'overlay/film.js').read_text(); a = s.index('const VERBS'); s = s[a:s.index('const kindOf', a)]; M = list(re.finditer(r'(\w+): \[[\d.]+, \(', s)); out = {}
@@ -191,7 +191,7 @@ def sync(P):
     for f in [*(SKILL / 'overlay').glob('*.js'), SKILL / 'overlay/ready.json']: shutil.copy(f, P / 'src/core' / f.name)
     shutil.copy(SKILL / 'template/shots.js', P / 'src/shots.js'); m = P / 'src/main.js'; t = m.read_text()   # motion blur: only where something moves fast, never across a cut, as long as half a picture
     m.write_text(re.sub(r'(    const RATE = .*\n)?    OP\.draw = BLUR < 2.*', lambda _: BLUR, t).replace(' drawCaption(t);', ' drawCaption(window.__capT ?? t);'))   # words stay sharp
-    m = P / 'src/core/captions.js'; m.write_text(m.read_text().replace(*CAPEND).replace('ctx.translate(540, CAP.y)', 'ctx.translate(540, window.__capY?.(t) ?? CAP.y)'))
+    m = P / 'src/core/captions.js'; m.write_text(m.read_text().replace(*CAPEND).replace('ctx.translate(540, CAP.y)', 'ctx.translate(540, window.__capY?.(c.s) ?? CAP.y)'))
     m = P / 'tools/capture.mjs'; m.write_text(m.read_text().replace(*NOHANG) if NOHANG[1] not in m.read_text() else m.read_text())
     m = P / 'src/core/moods.js'; t = m.read_text()
     if 'MOODS' not in t: m.write_text(t.replace('t * f * 2.7', 't * f * 0.43') + '\nexport { P as MOODS };\n')   # a tremble no picture rate can show only flickers

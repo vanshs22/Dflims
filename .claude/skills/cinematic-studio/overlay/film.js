@@ -213,11 +213,13 @@ function describe(a) {
   return { size: z.toArray().map((v) => +v.toFixed(2)), parts: P.length, from: all.min.toArray().map((v) => +v.toFixed(2)), loose: P.filter((_, i) => String(top(i)) !== main && !stands.has(top(i))).map(([k, b]) => [k, ...b.getCenter(V()).toArray().map((v) => +v.toFixed(2))]), low: lowParts(a) };
 }
 const MOOD = { none: [0.02, 0.18], warm: [0.08, 0.18], cool: [-0.05, 0.18], danger: [0.1, 0.32], mystery: [-0.07, 0.36] };   // [warmth, vignette]
+/** "haze" 0..1: far things fade into the background colour, in any world */
+const haze = (W, w) => { if (w?.haze && !W.scene.fog) W.scene.fog = new THREE.FogExp2(new THREE.Color(W.scene.background?.isColor ? W.scene.background : w.color || '#9fb4c8'), 0.12 * w.haze); };
 export function buildFilm(E, F) {
   const shots = [], cues = [], report = [], probes = [], alone = {}, allHits = [], allCuts = []; let line = 0, opening = null;   // "loop": the last picture runs into the first
-  const cam = new THREE.PerspectiveCamera(30, 1080 / 1920, 0.02, 200); const topCaps = [];
+  const cam = new THREE.PerspectiveCamera(30, 1080 / 1920, 0.02, 200); const topCaps = [], wipes = [];
   scenesOf(F).forEach((S, si) => {
-    const W = WORLDS[S.world?.is || 'studio'](S.world || {}), sc = W.scene, cast = {}, first = line, at0 = si === 0 ? 0 : L(line) - 0.06;
+    const W = WORLDS[S.world?.is || 'studio'](S.world || {}), sc = W.scene, cast = {}, first = line, at0 = si === 0 ? 0 : L(line) - 0.06; haze(W, S.world); if (si && S.enter === 'wipe') wipes.push(at0);
     W.key.shadow.mapSize.set(SHADOW, SHADOW); W.key.shadow.radius = 9; W.key.shadow.bias = -0.0003; W.key.shadow.normalBias = 0.01; W.key.shadow.intensity = S.shade ?? 0.62;
 
     if (S.world?.light != null) sc.traverse((o) => { if (o.isLight) o.intensity *= S.world.light; }), sc.environmentIntensity *= S.world.light;   // "light": 0.3 = dusk, 0.1 = night
@@ -256,7 +258,9 @@ export function buildFilm(E, F) {
     /** "size": "fit": just far enough to see the whole thing or part, in all its states */
     const fit = (q, [az, el]) => { const [n, p] = String(q).split('.'), a = cast[n]; if (a?.kind !== 'thing') return a?.kind === 'person' ? 2.1 : 1; const o = p && a.M?.part?.(p), B = new THREE.Box3(); for (const k of o ? [0] : [0, 1, 2]) { a.M?.update?.(k, 0); a.obj.updateMatrixWorld(true); if (o) B.setFromObject(o, true); else partsIn(a).forEach(([, b]) => B.union(b)); } return far(B, [az, el]); };
     const far = (B, [az, el]) => { const z = B.getSize(V()); const c = Math.abs(Math.cos(az * Math.PI / 180)), s = Math.abs(Math.sin(az * Math.PI / 180)), e = el * Math.PI / 180; return Math.max((z.y * Math.cos(e) + (z.x * s + z.z * c) * Math.abs(Math.sin(e))) * 1.4, (z.x * c + z.z * s) * 2, 0.05); };
-    const camKeys = [], hits = [], tags = [], bigs = [], cuts = [];
+    const camKeys = [], hits = [], tags = [], bigs = [], cuts = [], slows = [], splits = [], calls = [];
+    /** slow motion: the scene's own clock runs slow, then catches up; voice, captions and camera keep real time */
+    const warp = (t) => { for (const q of slows) { const u = t - q.t; if (u > 0 && u < q.d) return q.t + u * q.r; if (u >= q.d && u < 2 * q.d) return q.t + q.d * q.r + (u - q.d) * (2 - q.r); } return t; };
     S.beats.forEach((b, bi) => {
       const li = b.say ? line++ : null, start = li == null ? (T.lines[line - 1]?.end ?? 0) : L(li), id = `scene ${si + 1} beat ${bi + 1}`;
       const when = (e) => { let t = start; if (typeof e.on === 'number') t += e.on; else if (e.on) { if (li == null) throw new Error(`${id}: "on" needs "say"`); t = Wd(e.on, li) - 0.05; } return Math.max(0, t + (e.delay || 0)); };
@@ -273,10 +277,14 @@ export function buildFilm(E, F) {
       cams.forEach((c, i) => { const o = camKeys[camKeys.length - 1] || {}, look = c.look ?? o.look, from = c.from ?? o.from ?? 'front-left', ft = Array.isArray(from) ? from : FROM[from]; if (!ft) throw new Error(`${id}: camera from "${from}"? Use ${Object.keys(FROM)} or [degrees round, degrees up]`);
         const size = c.size ?? o.size ?? 'medium', h = size === 'fit' ? (several(look) ? 1 : fit(look, ft)) : typeof size === 'number' ? size : SIZES[size]; if (!h) throw new Error(`${id}: camera size "${size}"? Use ${Object.keys(SIZES)}`);
         const first = bi === 0 && i === 0, t = first ? -99 : Math.max(0, when(c) - (c.cut ? 0 : c.on ? 0.35 : 0.25)); if (c.cut && !first) { cuts.push(t); allCuts.push(t); }   // a cut lands with the actions of its own moment, never before them
-        camKeys.push({ look, from, size, fn: find(look), az: ft[0], el: ft[1], h, t, dur: c.cut ? 0 : c.over ?? 1.3, cut: !!c.cut, push: c.push ?? 0.02, shift: c.shift || [0, 0], id });
+        camKeys.push({ look, from, size, fn: find(look), az: ft[0], el: ft[1], h, t, dur: c.cut ? 0 : c.over ?? 1.3, cut: !!c.cut, push: c.push ?? 0.02, shift: c.shift || [0, 0], eye: c.eye ? find(c.eye) : null, id });
+        if (c.eye && !c.cut && !first) throw new Error(`${id}: a camera with "eye" starts with "cut": true`);
         if (c.set && !c.cut && !first) throw new Error(`${id}: "set" belongs to a camera with "cut": true`); for (const e of c.set || []) doIt(e, t, true); });
       if (b.say) { const t0 = when({}) - 0.1, open = topCaps[topCaps.length - 1]; if (open) open[1] = Math.min(open[1], t0); if (b.captions === 'top') topCaps.push([t0, Infinity]); }
       for (const e of b.do || []) doIt(e, when(e));
+      if (b.slow) { const q = typeof b.slow === 'string' ? { on: b.slow } : b.slow; slows.push({ t: when(q), d: q.for ?? 1, r: q.rate ?? 0.3 }); }
+      if (b.split) { const q = b.split, t = when(q), ft = Array.isArray(q.from) ? q.from : FROM[q.from || 'front-left']; if (!q.with || !ft) throw new Error(`${id}: "split" needs "with" (what the lower half shows) and a known "from"`); const look = q.with, size = q.size ?? 'medium', h = size === 'fit' ? fit(look, ft) : typeof size === 'number' ? size : SIZES[size]; if (!h) throw new Error(`${id}: split size "${size}"? Use ${Object.keys(SIZES)}`); splits.push({ t, e: t + (q.for ?? 3), fn: find(look), az: ft[0], el: ft[1], h, labels: q.labels }); }
+      for (const q of [].concat(b.callout || [])) { const t = when(q); calls.push({ t, e: t + (q.for ?? 2), text: q.text || '', fn: find(q.at) }); }
       for (const s of b.sfx || []) cues.push(heard({ t: when(s), type: s.play, gain: s.gain ?? 0.5, ...(s.dur ? { dur: s.dur } : {}), ...(s.pan != null ? { pan: s.pan } : {}) }, s.from && s.pan == null ? find(s.from) : null));
       if (b.hit) { const q = typeof b.hit === 'string' ? { on: b.hit } : b.hit, t = when(q); hits.push({ t, k: q.amount ?? 1, squash: q.squash }); allHits.push(t); if (q.play !== false) cues.push({ t, type: q.play || 'blast', gain: q.gain ?? 0.8 }); }   // the camera jolts and a heavy sound lands
       if (b.tag) { const q = typeof b.tag === 'string' ? { text: b.tag } : b.tag, t = when(q); tags.push({ t, e: t + (q.for ?? 2.6), text: q.text }); }   // a small note at the top: the source, a size, a date
@@ -309,7 +317,7 @@ export function buildFilm(E, F) {
       for (const a of Object.values(cast)) if (a.kind === 'person') {
         const d = sample(a.dist, t), get = (n) => (typeof POSES[n] === 'function' ? POSES[n](d) : POSES[n]), P = { ...a.tr.pose.at(t, mixPose, get, act) }; for (const k in LATE) P[k] = a.tr.pose.at(t, mixPose, (n) => get(n)[k], act, LATE[k]);
         const br = a.tr.breath.at(t); P.flutter = a.tr.flutter.at(t); P.lean += br > 0 ? -0.07 * br : -0.3 * br; P.nod += br > 0 ? -0.16 * br : -0.14 * br;   // breath: 1 = chest full, head back; -1 = thrown forward
-        a.obj.rotation.x = P.tilt; const h = a.P.at('head'), h0 = a.obj.worldToLocal(h.clone()), lookTo = (q) => { if (!q) return [0, 0]; const v = a.obj.worldToLocal(find(q)()).sub(h0); return [clamp(Math.atan2(v.x, v.z), -1.1, 1.1), clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.5, 0.75)]; };
+        a.obj.rotation.x = P.tilt; a.obj.rotation.z = Math.abs(P.tilt) < 0.05 ? 0.012 * Math.sin(t * 0.55 + a.n.length) : 0; const h = a.P.at('head'), h0 = a.obj.worldToLocal(h.clone()), lookTo = (q) => { if (!q) return [0, 0]; const v = a.obj.worldToLocal(find(q)()).sub(h0); return [clamp(Math.atan2(v.x, v.z), -1.1, 1.1), clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.5, 0.75)]; };
         const turnTo = (ease) => a.tr.look.mix(t, ease).reduce((o, [q, w]) => lookTo(q).map((v, i) => o[i] + v * w), [0, 0]), look = turnTo(io), eyes = turnTo((x) => io(x * 2.2)).map((v, i) => clamp(v - look[i], -0.45, 0.45));   // the eyes get there first
         const touch = ['R', 'L'].flatMap((hand) => { let sum = 0; const m = a.tr['touch' + hand].mix(t); m.sort((x, y) => (x[0] ? 1 : 0) - (y[0] ? 1 : 0)); return m.map(([to, w]) => { sum += w; return to && { hand, how: to.how, k: w / sum, sides: () => ['wingL', 'wingR'].map((q) => cast[to.to.split('.')[0]].P.at(q)), at: () => { const o = onSkin(to.to, t); if (to.how === 'press') { const h = a.P.at('shoulder' + hand).setY(o.y); o.addScaledVector(o.clone().sub(h).normalize(), 0.0045 * Math.sin(t * 9) - 0.002); } return o; } }; }).filter(Boolean); });
         const faces = (least) => a.tr.face.mix(t, io, least).reduce((o, [n, w]) => ({ ...o, [n]: (o[n] || 0) + w }), {});
@@ -317,8 +325,8 @@ export function buildFilm(E, F) {
       }
       for (const a of Object.values(cast)) if (a.kind === 'thing' && a.c.stick) { a.obj.position.add(find(a.c.stick)()); a.obj.updateMatrixWorld(true); }   // rides on a place on someone; its own "at" is the distance from there
     };
-    const pose = (t) => {
-      steady(t); W.tick?.(t); stand(t);
+    const pose = (real) => {
+      const t = warp(real); steady(real); W.tick?.(t); stand(t);
       for (const a of Object.values(cast)) if (a.kind === 'thing') {
         if (a.notes) for (const p of new Set(a.notes.map((q) => q.part))) a.M.write(p, a.notes.filter((q) => q.part === p && q.t <= t).pop()?.to);
         if (a.M?.fade) a.M.fade.opacity = 0.4 * clamp(a.tr.show.at(t) * a.tr.size.at(t)); if (a.M?.update) a.M.update(a.tr.fill.at(t), t, sample(a.turned, t), a.tr.flow.at(t), sample(a.flowed, t));
@@ -358,7 +366,7 @@ export function buildFilm(E, F) {
       const far = c.p.distanceTo(p), arch = k.cut ? 0 : Math.max(0, Math.log(Math.min(2.2, far * 1.5) / Math.max(c.h, kh))) * 4 * x * (1 - x); c = { p: c.p.clone().lerp(p, x), az: c.az + ((((k.az - c.az) % 360) + 540) % 360 - 180) * x, el: c.el + (k.el - c.el) * x, h: Math.exp(Math.log(c.h) + (Math.log(kh) - Math.log(c.h)) * x + arch), sx: c.sx + (k.shift[0] - c.sx) * x, sy: c.sy + (k.shift[1] - c.sy) * x }; } return c; };
     const place = (t) => {
       const c = aim(t), az = (c.az + 3.2 * Math.sin(t * 0.42)) * Math.PI / 180, el = (c.el + 1.0 * Math.sin(t * 0.31 + 1)) * Math.PI / 180, h = c.h * (1 + 0.02 * Math.sin(t * 0.5)), dist = h / (2 * Math.tan(cam.fov * Math.PI / 360)), look = c.p.clone().add(V(-c.sx * h * Math.cos(az), -(0.07 + c.sy) * h, c.sx * h * Math.sin(az)));
-      cam.position.set(look.x + dist * Math.sin(az) * Math.cos(el), Math.max(0.03, look.y + dist * Math.sin(el)), look.z + dist * Math.cos(az) * Math.cos(el)); cam.near = Math.min(0.05, dist * 0.1); cam.updateProjectionMatrix(); cam.lookAt(look); for (const q of hits) { const u = t - q.t; if (u > 0 && u < 0.8) { const f = q.k * 0.016 * Math.exp(-u * 6) * (1 - io(u / 0.8)); cam.rotateX(f * Math.sin(u * 34)); cam.rotateY(-f * Math.sin(u * 27)); cam.rotateZ(f * 0.5 * Math.sin(u * 23)); } } cam.updateMatrixWorld(true);
+      cam.position.set(look.x + dist * Math.sin(az) * Math.cos(el), Math.max(0.03, look.y + dist * Math.sin(el)), look.z + dist * Math.cos(az) * Math.cos(el)); cam.near = Math.min(0.05, dist * 0.1); cam.updateProjectionMatrix(); cam.lookAt(look); const eye = [...camKeys].reverse().find((q) => q.t <= t)?.eye; if (eye) { cam.position.copy(eye()); cam.near = 0.01; cam.updateProjectionMatrix(); cam.lookAt(look); } cam.rotateX(0.0014 * (Math.sin(t * 2.3) + Math.sin(t * 3.7 + 2))); cam.rotateY(0.0014 * (Math.sin(t * 1.9 + 1) + Math.sin(t * 3.1))); for (const q of hits) { const u = t - q.t; if (u > 0 && u < 0.8) { const f = q.k * 0.016 * Math.exp(-u * 6) * (1 - io(u / 0.8)); cam.rotateX(f * Math.sin(u * 34)); cam.rotateY(-f * Math.sin(u * 27)); cam.rotateZ(f * 0.5 * Math.sin(u * 23)); } } cam.updateMatrixWorld(true);
       const b = h > 6 ? h * 0.8 : clamp(h * 0.8, 0.35, 3), away = b > 3 ? b * 1.5 : 4, K = W.key; K.target.position.copy(c.p); K.position.copy(c.p).add(V(-2.4, 2.9, 1.9).applyAxisAngle(V(0, 1, 0), W.follow ? az : 0).normalize().multiplyScalar(away)); Object.assign(K.shadow.camera, { left: -b, right: b, top: b, bottom: -b, near: 0.5, far: b > 3 ? away * 2.2 : 9 }); K.shadow.camera.updateProjectionMatrix(); K.target.updateMatrixWorld(true);
       if (F.loop && opening && si === F.scenes.length - 1) {   // glide into the camera of the first frame over the end of the last shot
         const from = Math.max(part(T.dur - 0.01).from, T.dur - 1.6), x = io(clamp((t - from) / (T.dur - from), 0, 1));
@@ -367,11 +375,30 @@ export function buildFilm(E, F) {
       return { ...c, h, dist };
     };
     if (F.loop && si === 0) { pose(0); const c = place(0); opening = { position: cam.position.clone(), quaternion: cam.quaternion.clone(), near: cam.near, h: c.h, dist: c.dist }; }
+    /** split screen: the middle half of this camera on top, the middle half of a second one below */
+    const half = document.createElement('canvas');
+    const second = (sp, lens, blit) => {
+      const cv = ctx.canvas, W2 = cv.width, H2 = cv.height; half.width = W2; half.height = H2 / 2; const x = half.getContext('2d'); x.drawImage(cv, 0, H2 / 4, W2, H2 / 2, 0, 0, W2, H2 / 2);
+      const p = sp.fn(), az = sp.az * Math.PI / 180, el = sp.el * Math.PI / 180, d = sp.h / (2 * Math.tan(cam.fov * Math.PI / 360)); cam.position.set(p.x + d * Math.sin(az) * Math.cos(el), Math.max(0.03, p.y + d * Math.sin(el)), p.z + d * Math.cos(az) * Math.cos(el)); cam.near = Math.min(0.05, d * 0.1); cam.updateProjectionMatrix(); cam.lookAt(p); cam.updateMatrixWorld(true);
+      E.render(sc, cam, { ...lens, focus: d }); blit();
+      const low = document.createElement('canvas'); low.width = W2; low.height = H2 / 2; low.getContext('2d').drawImage(cv, 0, H2 / 4, W2, H2 / 2, 0, 0, W2, H2 / 2);
+      ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(half, 0, 0); ctx.drawImage(low, 0, H2 / 2); ctx.fillStyle = '#fff'; ctx.fillRect(0, H2 / 2 - 4, W2, 8);
+      (sp.labels || []).slice(0, 2).forEach((s, i) => { ctx.font = `900 ${W2 * 0.06}px Inter`; ctx.textAlign = 'center'; ctx.lineWidth = W2 * 0.012; ctx.strokeStyle = '#14161C'; ctx.strokeText(s, W2 / 2, H2 * (i ? 0.56 : 0.08)); ctx.fillText(s, W2 / 2, H2 * (i ? 0.56 : 0.08)); }); ctx.restore(); place(lens.t);
+    };
+    const flat = (p) => { const v = p.clone().project(cam); return [(v.x + 1) * 540, (1 - v.y) * 960]; };
+    /** drawn over the picture: a ring and a named line on a part, dust where something is struck */
+    const marks = (t) => {
+      for (const q of calls) if (t >= q.t && t < q.e) { const [x, y] = flat(q.fn()), k = io(Math.min((t - q.t) / 0.25, (q.e - t) / 0.2, 1)), r = 46 + 7 * Math.sin((t - q.t) * 7), tx = x < 540 ? x + 190 : x - 190, ty = Math.max(150, y - 190);
+        ctx.save(); ctx.globalAlpha = k; ctx.lineCap = 'round'; for (const [w, col] of [[14, '#14161C'], [7, '#FFD52E']]) { ctx.lineWidth = w; ctx.strokeStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x + Math.sign(tx - x) * r * 0.7, y - r * 0.7); ctx.lineTo(x + (tx - x) * k, y + (ty - y) * k); ctx.stroke(); }
+        if (q.text) { ctx.font = '900 54px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = Math.min(520, ctx.measureText(q.text).width), cx = Math.max(w / 2 + 40, Math.min(1040 - w / 2, tx)); ctx.lineWidth = 16; ctx.lineJoin = 'round'; ctx.strokeStyle = '#14161C'; ctx.strokeText(q.text, cx, ty - 40, 520); ctx.fillStyle = '#fff'; ctx.fillText(q.text, cx, ty - 40, 520); } ctx.restore(); }
+      for (const q of hits) { const u = t - q.t, a = q.squash && cast[q.squash]; if (!a || u <= 0 || u > 0.6) continue; const b = new THREE.Box3().setFromObject(a.obj, true);
+        ctx.save(); ctx.fillStyle = '#E9E2D6'; for (let i = 0; i < 14; i++) { const s = i % 2 ? 1 : -1, v = (i * 0.618) % 1, [x, y] = flat(V(s < 0 ? b.min.x : b.max.x, b.min.y, b.max.z)), k = 1 - Math.exp(-u * 7); ctx.globalAlpha = 0.5 * (1 - u / 0.6); ctx.beginPath(); ctx.arc(x + s * (20 + 150 * v) * k, y - (8 + 60 * ((v * 7) % 1)) * k + 40 * u * u, 8 + 26 * v * k, 0, 7); ctx.fill(); } ctx.restore(); }
+    };
     let drawn = false;
-    shots.push({ scene: sc, id: `S${String(si + 1).padStart(2, '0')}`, at: at0, note: S.beats.map((b) => b.see).filter(Boolean).join(' / '), transition: si && S.enter ? { type: S.enter, dur: 0.4 } : undefined, draw(lt, d, t, blit) {
+    shots.push({ scene: sc, id: `S${String(si + 1).padStart(2, '0')}`, at: at0, note: S.beats.map((b) => b.see).filter(Boolean).join(' / '), transition: si && S.enter && S.enter !== 'wipe' ? { type: S.enter, dur: 0.4 } : undefined, draw(lt, d, t, blit) {
       if (!drawn) { drawn = true; this.draw(lt, d, t, () => {}); }   // the first drawing of a scene comes out slightly different (some positions settle in it): do it twice, so slices join
       const late = Math.max(t - 0.07, Math.min(t, allCuts.filter((c) => c <= t + 1e-6).pop() ?? 0)), people = Object.values(cast).filter((a) => a.kind === 'person'); pose(late); const was = people.map((a) => a.P.headTurn()); pose(t); people.forEach((a, i) => a.P.hairSway(was[i]));   // hair follows the head a moment late
-      const c = place(t); E.render(sc, cam, { bloom: 0.28, bloomThreshold: 0.9, focus: c.dist, ao: W.ao ?? 0.85, aperture: S.sharp ? 0 : clamp(0.0006 / c.h, 0.0003, 0.0022), maxblur: 0.007, vignette: (MOOD[S.world?.mood] || MOOD.none)[1], grain: 0.012, warm: (MOOD[S.world?.mood] || MOOD.none)[0], aoRadius: clamp(c.h * 0.12, 0.02, 0.2), t }); blit(); for (const q of tags) if (t > q.t && t < q.e) { const k = io(Math.min((t - q.t) / 0.25, (q.e - t) / 0.25)); ctx.save(); ctx.globalAlpha = k; ctx.font = '800 56px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(q.text).width + 72; ctx.fillStyle = 'rgba(12,26,38,0.72)'; ctx.beginPath(); ctx.roundRect(540 - w / 2, 236 - 48 - 12 * (1 - k), w, 96, 48); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(q.text, 540, 238 - 12 * (1 - k)); ctx.restore(); } for (const q of bigs) if (t >= q.t && t < q.e) drawBig(q, t); } });
+      const c = place(t); const lens = { bloom: 0.28, bloomThreshold: 0.9, focus: c.dist, ao: W.ao ?? 0.85, aperture: S.sharp ? 0 : clamp(0.0006 / c.h, 0.0003, 0.0022), maxblur: 0.007, vignette: (MOOD[S.world?.mood] || MOOD.none)[1], grain: 0.012, warm: (MOOD[S.world?.mood] || MOOD.none)[0], aoRadius: clamp(c.h * 0.12, 0.02, 0.2), t }; E.render(sc, cam, lens); blit(); const sp = splits.find((q) => t >= q.t && t < q.e && !allCuts.some((c) => c > q.t + 0.1 && c <= t)); if (sp) second(sp, lens, blit); marks(t); for (const q of tags) if (t > q.t && t < q.e) { const k = io(Math.min((t - q.t) / 0.25, (q.e - t) / 0.25)); ctx.save(); ctx.globalAlpha = k; ctx.font = '800 56px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(q.text).width + 72; ctx.fillStyle = 'rgba(12,26,38,0.72)'; ctx.beginPath(); ctx.roundRect(540 - w / 2, 236 - 48 - 12 * (1 - k), w, 96, 48); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(q.text, 540, 238 - 12 * (1 - k)); ctx.restore(); } for (const q of bigs) if (t >= q.t && t < q.e) drawBig(q, t); } });
     for (const a of Object.values(cast)) if (a.kind === 'thing') alone[a.n] ||= (t) => { pose(t); return describe(a); };
     // for motion_check.py: where the camera, heads, hands and things are, in picture heights
     probes.push((t) => { if (t < at0 || t >= sceneEnd()) return null; pose(t); const c = place(t), o = { t, h: c.h, camera: cam.position.toArray(), aim: cam.position.clone().add(cam.getWorldDirection(V()).multiplyScalar(c.dist)).toArray() }; for (const a of Object.values(cast)) for (const [n, f] of a.kind === 'person' ? ['head', 'handR', 'handL'].map((n) => [a.n + '.' + n, () => a.P.at(n)]) : a.kind === 'thing' && a.obj.visible && a.tr.show.at(t) > 0.5 ? [[a.n, find(a.n)]] : []) { const p = f().project(cam); if (Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1 && p.z < 1) o[n] = [p.x / 2 * 9 / 16, p.y / 2]; } return o; });
@@ -385,7 +412,11 @@ export function buildFilm(E, F) {
   });
   allCuts.push(...shots.map((s) => s.at)); allCuts.sort((a, b) => a - b);
   /** captions move up out of the way for a beat with "captions": "top" */
-  window.__capY = (t) => (topCaps.some(([a, b]) => t >= a && t < b) ? 430 : null);
+  // or by themselves, when a head would be behind them
+  const dodge = new Map(), headLow = (t) => { if (!dodge.has(t)) { const o = probe(t + 0.05); dodge.set(t, !!o && Object.entries(o).some(([k, v]) => k.endsWith('.head') && Math.abs(v[1] + 0.195) < 0.08 && Math.abs(v[0]) < 0.25)); } return dodge.get(t); };
+  window.__capY = (t) => (topCaps.some(([a, b]) => t >= a && t < b) || headLow(t) ? 430 : null);
+  /** "enter": "wipe": a dark shape passes close to the lens and the scene changes behind it */
+  window.__wipe = (t) => { for (const s of wipes) { const u = (t - s + 0.2) / 0.4; if (u > 0 && u < 1) { const x = -1700 + 4300 * u; ctx.save(); const g = ctx.createLinearGradient(x, 0, x + 1500, 0); g.addColorStop(0, 'rgba(12,14,20,0)'); g.addColorStop(0.18, '#0C0E14'); g.addColorStop(0.82, '#0C0E14'); g.addColorStop(1, 'rgba(12,14,20,0)'); ctx.fillStyle = g; ctx.fillRect(x, 0, 1500, 1920); ctx.restore(); } } };
   /** motion blur must not mix two pictures: a sub-frame stays on its own side of a cut */
   window.__sameShot = (t, u) => { for (const c of allCuts) if (c > Math.min(t, u) && c <= Math.max(t, u)) return t; return u; };
   const probe = (t) => probes.map((f) => f(t)).find(Boolean) || null;

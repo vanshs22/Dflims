@@ -25,6 +25,7 @@ export function buildCaptions(script) {
 export const captionList = () => caps;
 
 export function drawCaption(t) {
+  window.__wipe?.(t);
   const c = caps.find((q) => t >= q.s && t < q.e); if (!c) return; const u = t - c.s, pop = u < 0.067 ? 0.85 + 0.2 * (u / 0.067) : u < 0.1 ? 1.05 - 0.05 * ((u - 0.067) / 0.033) : 1;
   ctx.save(); ctx.font = `900 ${CAP.size}px Inter`; ctx.letterSpacing = '-1px'; const gap = CAP.size * 0.25; c.words.forEach((w) => (w.w = ctx.measureText(w.txt).width)); const W = c.words.reduce((a, w) => a + w.w, 0) + gap * (c.words.length - 1), k = Math.min(1, CAP.maxW / W) * pop;
   ctx.translate(540, CAP.y); ctx.scale(k, k); ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.lineJoin = 'round';

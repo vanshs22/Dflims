@@ -87,7 +87,7 @@ function detail(mat, { freq, bump, rough, scatter }) {
           float det = dot(sx, r1);
           normal = normalize(abs(det) * normal - sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2));
         }`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(${scatter.join(', ')});`);
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (vec3(${scatter.join(', ')}) + vec3(0.07, 0.022, 0.012) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0));`);
   };
   mat.customProgramCacheKey = () => `detail-${freq}-${bump}`;
   mat.needsUpdate = true;

@@ -49,6 +49,10 @@ One `film.json` describes the whole short. `scripts/film.py` checks it, speaks i
 - Night outdoors: `{"is": "place", "color": "#2C466E"}` with no `sky` is a plain dusk sky; keep `light` near 1. Below 0.6 people turn black.
 - The `turn` of a whole object or person is one number of degrees. Three numbers are only for the parts of a build.
 - Floating and sinking: use the `water` tank, seen from the side, so what goes under stays visible. `water` is a tank; put a floating object's `at` height at the water surface and check `look.jpg`. The ready `ship` sits at its waterline.
+- Camera effects, on a beat: `"slow": "word"` or {"on", "for", "rate"}: things move in slow motion while the voice carries on. `"split": {"with": "thing", "size", "from", "on", "for", "labels": ["MYTH", "REAL"]}`: the camera's picture on top, the second view below; frame both wide, only the middle half of each shows. `"callout": {"at": "thing.part", "text": "VALVE", "on", "for"}`: a ring and a named line.
+- In `cam`: `"eye": "man.head"` or "thing.part", with `cut`: the camera sits there and looks at `look`.
+- On a scene, `"enter"`: whip, zoomblur (a dive into the next picture), flip, dissolve, smash, or wipe (something dark passes the lens). Most scenes just cut.
+- On a world, `"haze": 0.5`: far things fade away. Captions move up by themselves when a head is behind them.
 - `big`: `size` is the letter height in pixels (default 250). {"text": "20×", "on", "for", "size"} or {"count": [1, 5], "label": "WEEK", "over"}: large yellow text for the one number worth seeing. {"gauge": 20, "text": "up to", "base": "normal sneeze", "on", "over", "for"}: a column that climbs from 1 to 20 times something people know.
 - `music`: {"level": 0.6, "on"} or {"play": "assets/music/x.mp3", "on"}: the score rises, falls or changes with the story.
 - `tag`: "BMJ Case Reports, 2023" or {"text", "on", "for"}: a small note at the top.
