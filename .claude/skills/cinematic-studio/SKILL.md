@@ -10,7 +10,7 @@ Direct first, code second. Never go from topic to shots without the storyboard.
 `SKILL` = this folder. `STUDIO` = `work/studio/zackd` (the built engine). Run engine commands from `STUDIO`.
 
 ## Setup (once)
-1. `pip install kokoro-onnx faster-whisper soundfile scipy numpy pillow`; needs Node 22+, ffmpeg, Chromium.
+1. `pip install kokoro-onnx faster-whisper soundfile scipy numpy pillow scikit-image`; needs Node 22+, ffmpeg, Chromium.
 2. `python SKILL/scripts/setup.py <path to zackd-skill.zip>` (ask the user for the zip if missing).
 
 ## Ask once, only what is missing
@@ -21,10 +21,11 @@ Topic or script, audience, length (default 35 s). Given a bare topic, take the d
 |---|---|---|---|---|
 | 1 | Facts | references/science.md | | every claim has 2 sources, or is left out |
 | 2 | Story | references/story.md, references/film-file.md | `film.py new <name>`, then edit `film.json` | `film.py check <name>` prints STORY OK |
+| 2b | Scroll test | references/viewers.md | `film.py scroll <name>`, twice | SCROLL TEST OK from three fresh readers |
 | 3 | Cast and things | | `make_character.py`, `fetch_assets.py` | each person seen close up: eyes, nose, hair |
 | 4 | Pictures | references/film-file.md | `film.py look <name>` | FRAMING OK, then **judge every picture yourself** |
 | 5 | Mute test | | `film.py mute <name>` | a fresh reader who sees only `review/mute.jpg` tells the story back correctly; clarity 7/10 or more |
-| 6 | Preview | | `film.py preview <name>` | **the user watches it and says yes** |
+| 6 | Preview | | `film.py preview <name>` | WATCH OK (pace, frozen or rushed moments, covered subjects, sound), you look at `review/watch.jpg`, then **the user watches it and says yes** |
 | 7 | Final | references/quality.md | `film.py final <name> --blur 4` | `scripts/qa.py` and `scripts/frame_check.py` pass on the MP4 |
 
 Scripts are in `SKILL/scripts/`. A paid GPU is only for stage 7, after a price and a yes.

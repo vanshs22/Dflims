@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fetch free assets into the engine's shared folder. Only fetches what is missing. Every file is logged in CREDITS.json.
-  fetch_assets.py bones                    posable arm and leg bones (BodyParts3D, CC BY-SA 2.1 JP: credit it)
+  fetch_assets.py bones                    posable arm and leg bones, whole lungs (BodyParts3D, CC BY-SA 2.1 JP: credit it)
   fetch_assets.py sfx                      real sound effects (wyzowl/sfx-kit, CC0)
   fetch_assets.py prop WoodenChair_01 ...  3D props by Poly Haven name (CC0). `props [word]` lists the names
   fetch_assets.py sky <name> ...           HDRI backgrounds from Poly Haven (CC0). `skies [word]` lists the names
@@ -59,6 +59,19 @@ def bones(shared, archive=None):
                 if not fj: raise SystemExit(f'bones: no parts found for {s} {k}')
                 path(k, s).write_text(merge_obj([arc.read(names[i]).decode() for i in fj])); print(f'{path(k, s).name}: {len(fj)} parts')
     credit(shared, 'BodyParts3D', by='The Database Center for Life Science', licence='CC BY-SA 2.1 JP', url='https://lifesciencedb.jp/bp3d/')
+
+def lungs(shared):
+    """the archive holds only the airway tree of a lung: grow a smooth lung around it (needs scikit-image)"""
+    import numpy as np
+    from scipy import ndimage as nd
+    from skimage import measure
+    for s in 'RL':
+        src, out = shared / f'anatomy/lung{s}.obj', shared / f'anatomy/lobe{s}.obj'
+        if out.exists() or not src.exists(): continue
+        p = np.array([[float(x) for x in l.split()[1:4]] for l in src.open() if l.startswith('v ')]); mm, pad = 3.0, 36; lo = p.min(0) - pad; g = np.zeros(np.ceil((p.max(0) + pad - lo) / mm).astype(int) + 1, bool)
+        g[tuple(((p - lo) / mm).astype(int).T)] = True; ball = lambda r: np.linalg.norm(np.mgrid[-r:r + 1, -r:r + 1, -r:r + 1], axis=0) <= r
+        v = nd.binary_fill_holes(nd.binary_erosion(nd.binary_dilation(g, ball(11)), ball(7))); L, _ = nd.label(v); v = L == np.bincount(L.ravel())[1:].argmax() + 1; f = nd.gaussian_filter(v.astype(float), 3.6); V, F, _, _ = measure.marching_cubes(f, 0.5); V = V * mm + lo
+        out.write_text(''.join('v %.2f %.2f %.2f\n' % tuple(q) for q in V) + ''.join('f %d %d %d\n' % tuple(q + 1) for q in F)); print(out.name, len(V), 'points')
 
 def sfx(shared):
     d = shared / 'sfx'; idx = json.loads(get('https://huggingface.co/api/datasets/wyzowl/sfx-kit'))
@@ -128,7 +141,7 @@ if __name__ == '__main__':
     if a[0] == 'tracks': tracks(*a[1:]); sys.exit()
     if not STUDIO: sys.exit('engine missing: run scripts/setup.py first')
     S = STUDIO / 'assets/shared'
-    if a[0] == 'bones': bones(S, *a[1:])
+    if a[0] == 'bones': bones(S, *a[1:]); lungs(S)
     elif a[0] == 'sfx': sfx(S)
     elif a[0] in ('prop', 'sky', 'texture', 'music') and a[1:]:
         for n in a[1:]: {'prop': prop, 'sky': sky, 'texture': texture, 'music': music}[a[0]](S, n)

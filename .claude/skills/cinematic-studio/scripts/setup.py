@@ -56,6 +56,9 @@ def sound_patch(mix_py):
             m = m / (np.sqrt(np.mean(m ** 2)) + 1e-9) * db(VOICE_RMS_DB - DOC_UNDER_DB)
         else: m = m / (np.abs(m).max() + 1e-9) * db(-24 if voice is not None else -20)
         m = np.stack([m, m], 1)""")
+    patch(mix_py, "            m = m / (np.sqrt(np.mean(m ** 2)) + 1e-9) * db(VOICE_RMS_DB - DOC_UNDER_DB)\n        else", """            w = int(SR * 1.5); lv = np.sqrt(signal.fftconvolve(m ** 2, np.ones(w) / w, 'same').clip(1e-9)); m = m / np.maximum(lv, 0.25 * np.median(lv))   # recorded music swings by 15 dB: hold it level under the voice
+            m = m / (np.sqrt(np.mean(m ** 2)) + 1e-9) * db(VOICE_RMS_DB - DOC_UNDER_DB - 1)
+        else""")
     patch(mix_py, "    if m is not None: mix += m\n", """    if m is not None:
         for c in cj['cues']:                                                     # the music holds its breath before a big moment
             if c['type'] == 'drop':
@@ -86,6 +89,14 @@ def apply_overlay(engine):
     moods = core / 'moods.js'   # wide-open lids read as a blank stare
     patch(moods, "alert: { lid: -0.16", "alert: { lid: -0.07")
     patch(moods, "wired: { lid: -0.27", "wired: { lid: -0.13")
+    patch(moods, "const KEYS = ['smile'", """Object.assign(P, {   // big readable faces
+  strain: { smile: -0.35, lid: 0.5, brow: -0.7, knit: 1.2, head: [0.1, 0, 0.03], neck: [0.05, 0, 0], spine: [0.04, 0, 0], jaw: 0, nod: 0, jit: 1, blinkRate: 0 },
+  tickle: { smile: -0.1, lid: 0.3, brow: 1.1, knit: 0.8, head: [-0.2, 0, 0.03], neck: [-0.08, 0, 0], spine: [-0.05, 0, 0], jaw: 1, nod: 0, jit: 0.3, blinkRate: 0 },
+  sneeze: { smile: 0.3, lid: 0.56, brow: -0.4, knit: 1.2, head: [0.12, 0, 0], neck: [0.05, 0, 0], spine: [0.05, 0, 0], jaw: 1.7, nod: 0, jit: 0, blinkRate: 0 },
+  shock: { smile: -0.3, lid: -0.15, brow: 1.3, knit: 0.3, head: [-0.1, 0, 0], neck: [-0.06, 0, 0], spine: [-0.05, 0, 0], jaw: 1.2, nod: 0, jit: 0.4, blinkRate: 0.4 },
+  pain: { smile: -0.9, lid: 0.3, brow: 0.5, knit: 1.3, head: [0.08, 0, 0.08], neck: [0.04, 0, 0], spine: [0.05, 0, 0], jaw: 0.5, nod: 0, jit: 0.5, blinkRate: 1.2 },
+});
+const KEYS = ['smile'""")
     eng = core / 'engine.js'
     patch(eng, "uWarm: { value: 0.04 } },", "uWarm: { value: 0.04 }, uSharp: { value: 0.35 }, uCon: { value: 0.12 }, uSat: { value: 1.06 } },")
     patch(eng, "uniform float uVig, uGrain, uTime, uWarm;", "uniform float uVig, uGrain, uTime, uWarm, uSharp, uCon, uSat;")
