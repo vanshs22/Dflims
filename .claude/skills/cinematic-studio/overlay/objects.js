@@ -74,3 +74,50 @@ export function helmet() {
   const dome = new THREE.SphereGeometry(0.19, 96, 64, 0, Math.PI * 2, 0, 2.25), a = new THREE.Mesh(dome, glass), b = new THREE.Mesh(dome, mist), r = new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.018, 24, 96), steel), r2 = new THREE.Mesh(new THREE.TorusGeometry(0.158, 0.012, 20, 96), new THREE.MeshStandardMaterial({ color: '#C0392B', roughness: 0.5 })); r.rotation.x = r2.rotation.x = Math.PI / 2; r.position.y = -0.122; r2.position.y = -0.15; a.renderOrder = 8; b.renderOrder = 7; b.scale.setScalar(0.985); a.userData.noAO = b.userData.noAO = true; g.add(a, b, r, r2);
   const o = new THREE.Group(); g.position.set(0, -0.055, 0.005); g.scale.setScalar(1.08); o.add(g); return { group: o, mats: [], update(k) { mist.opacity = 0.55 * clamp(k); } };
 }
+
+// ── build: any object out of simple parts, written in film.json ──
+const LOOKS = {   // roughness, metalness, clearcoat
+  plain: [0.45, 0, 0.3], paint: [0.3, 0, 0.8], plastic: [0.38, 0, 0.5], rubber: [0.9, 0, 0], metal: [0.3, 0.8, 0.2], brushed: [0.52, 0.65, 0], paper: [0.95, 0, 0], wood: [0.7, 0, 0.1], wet: [0.12, 0, 1],
+};
+/** "mat": how a surface takes light. glass (see-through), glow (gives light), or one of LOOKS */
+export function look(name = 'plain', color = '#FFFFFF') {
+  if (name === 'glass') { const m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.24, depthWrite: false, envMapIntensity: 1.7, side: THREE.DoubleSide }); m.customProgramCacheKey = () => 'glass-rim'; m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a = min(1.0, diffuseColor.a + 0.6 * pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.0));\n#include <opaque_fragment>'); }; return m; }   // glass is seen by its edges
+  if (name === 'glow') return new THREE.MeshPhysicalMaterial({ color, emissive: color, emissiveIntensity: 1.1, roughness: 0.6 });
+  const q = LOOKS[name]; if (!q) throw new Error(`mat "${name}"? Use glass, glow, ${Object.keys(LOOKS)}`); return new THREE.MeshPhysicalMaterial({ color, roughness: q[0], metalness: q[1], clearcoat: q[2] });
+}
+const outline = (P, w, h, r, x = 0, y = 0) => { const a = w / 2, b = h / 2, q = Math.min(r, a, b), k = 0.5523 * q; P.moveTo(x - a + q, y - b); P.lineTo(x + a - q, y - b); P.bezierCurveTo(x + a - q + k, y - b, x + a, y - b + q - k, x + a, y - b + q); P.lineTo(x + a, y + b - q); P.bezierCurveTo(x + a, y + b - q + k, x + a - q + k, y + b, x + a - q, y + b); P.lineTo(x - a + q, y + b); P.bezierCurveTo(x - a + q - k, y + b, x - a, y + b - q + k, x - a, y + b - q); P.lineTo(x - a, y - b + q); P.bezierCurveTo(x - a, y - b + q - k, x - a + q - k, y - b, x - a + q, y - b); return P; };
+const FORMS = {
+  /** size [wide, high, deep]; "round" rounds the corners of the front; "holes" [{at: [x, y], size: across or [wide, high], round}] go right through from front to back */
+  box: ({ size = 0.3, round, holes = [] }) => {
+    const [w, h, d] = Array.isArray(size) ? size : [size, size, size], b = Math.min(w, h, d) * 0.12, s = outline(new THREE.Shape(), w - 2 * b, h - 2 * b, Math.max(0, (round ?? Math.min(w, h) * 0.04) - b) || b * 0.5);
+    for (const q of holes) { const [x, y] = Array.isArray(q.size) ? q.size : [q.size ?? 0.05, q.size ?? 0.05], c = Math.min(b, x * 0.2, y * 0.2); s.holes.push(outline(new THREE.Path(), x + 2 * c, y + 2 * c, (q.round ?? Math.min(x, y) / 2) + c, ...(q.at || [0, 0]))); }
+    const e = Math.min(b, ...holes.map((q) => 0.2 * Math.min(...[].concat(q.size ?? 0.05)))); return new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelSize: e, bevelThickness: b, bevelSegments: 4, curveSegments: 24 }).translate(0, 0, -d / 2 + b);
+  },
+  ball: ({ size = 0.3 }) => new THREE.SphereGeometry(0.5, 64, 40).scale(...(Array.isArray(size) ? size : [size, size, size])),
+  /** size [across, high]; "top": across at the top, for a cup or a cone */
+  cylinder: ({ size = [0.2, 0.4], top }) => { const [w, h] = Array.isArray(size) ? size : [size, size], a = w / 2, q = (top ?? w) / 2, b = Math.min(a, h, q || a) * 0.1; return new THREE.LatheGeometry([[0, -h / 2], [a - b, -h / 2], [a, -h / 2 + b], [q, h / 2 - (q ? b : 0)], [Math.max(0, q - b), h / 2], [0, h / 2]].map((p) => new THREE.Vector2(...p)), 64); },
+  /** size: across; "thick": of the ring itself */
+  ring: ({ size = 0.3, thick = 0.03 }) => new THREE.TorusGeometry(size / 2, thick / 2, 24, 96),
+  /** turned on a lathe: "profile" [[radius, height], ...] from bottom to top: bottles, bowls, bulbs, rockets, wheels */
+  lathe: ({ profile }) => new THREE.LatheGeometry(new THREE.CatmullRomCurve3(profile.map(([x, y]) => V(x, y, 0)), false, 'centripetal').getPoints(profile.length * 12).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y)), 80),
+  /** a round bar, pipe, wire or rope through "path" [[x, y, z], ...] */
+  tube: ({ path, thick = 0.03 }) => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path.map((p) => V(...p)), false, 'centripetal'), path.length * 20, thick / 2, 20),
+};
+const FIELDS = 'is name at size turn color mat round holes top thick profile path fog to repeat'.split(' ');
+/** parts: [{ is, at, size, turn: [x, y, z] degrees, color, mat, ... , to: {at, turn, color, fog, scale} }]. "fill" 1 brings every part to its "to"; with "to": [first, second] "fill" 2 goes on to the second */
+export function build({ parts } = {}) {
+  if (!parts?.length) throw new Error('"build" needs "parts"'); const g = new THREE.Group(), mats = [], P = [], rad = (q) => (q || [0, 0, 0]).map((v) => v * Math.PI / 180);
+  const all = parts.flatMap((p) => p.repeat ? Array.from({ length: p.repeat.n }, (_, i) => { const s = p.repeat.step || [0, 0, 0], mv = (a) => (a || [0, 0, 0]).map((v, k) => v + s[k] * i); return { ...p, repeat: undefined, at: mv(p.at), ...(p.to ? { to: [].concat(p.to).map((q) => (q.at ? { ...q, at: mv(q.at) } : q)) } : {}) }; }) : [p]);
+  for (const p of all) {
+    if (!FORMS[p.is]) throw new Error(`part "${p.is}"? Use ${Object.keys(FORMS)}`); const bad = Object.keys(p).find((k) => !FIELDS.includes(k)); if (bad) throw new Error(`part ${p.name || p.is}: "${bad}"? Use ${FIELDS}`);
+    const m = look(p.mat, p.color || '#FFFFFF'), o = new THREE.Mesh(FORMS[p.is](p), m); if (p.is === 'lathe') m.side = THREE.DoubleSide; o.castShadow = o.receiveShadow = p.mat !== 'glass'; if (p.mat === 'glass') { o.userData.noAO = true; o.renderOrder = 6; }
+    o.position.set(...(p.at || [0, 0, 0])); o.rotation.set(...rad(p.turn)); g.add(o); mats.push(m);
+    const s = [{ at: p.at || [0, 0, 0], turn: rad(p.turn), c: m.color.clone(), fog: p.fog || 0, scale: 1 }]; for (const q of [].concat(p.to || [])) { const l = s[s.length - 1]; s.push({ at: q.at || l.at, turn: q.turn ? rad(q.turn) : l.turn, c: q.color ? new THREE.Color(q.color) : l.c, fog: q.fog ?? l.fog, scale: q.scale ?? l.scale }); }
+    P.push({ o, m, s, glass: p.mat === 'glass', glow: p.mat === 'glow', name: p.name });
+  }
+  const white = new THREE.Color('#EEF4F7');
+  return { group: g, mats, part: (n) => P.find((p) => p.name === n)?.o, update(k) {
+    for (const p of P) { const i = Math.min(p.s.length - 1, Math.floor(Math.max(0, k))), a = p.s[i], b = p.s[Math.min(p.s.length - 1, i + 1)], f = clamp(k - i), L = (x, y) => x + (y - x) * f, fog = L(a.fog, b.fog); p.o.position.set(...a.at.map((v, j) => L(v, b.at[j]))); p.o.rotation.set(...a.turn.map((v, j) => L(v, b.turn[j]))); const z = L(a.scale, b.scale); p.o.visible = z > 0.004; p.o.scale.setScalar(Math.max(z, 1e-3));
+      const c = a.c.clone().lerp(b.c, f); if (p.glass) { c.lerp(white, fog); p.m.opacity = 0.24 + 0.62 * fog; p.m.roughness = 0.04 + 0.9 * fog; } p.m.userData.c = c; if (p.glow) p.m.userData.e = c; }
+  } };
+}

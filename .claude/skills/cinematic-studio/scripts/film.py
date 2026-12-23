@@ -54,7 +54,7 @@ def story_notes(F):
     for i, j, b in B:
         t = f'scene {i + 1} beat {j + 1}'
         if len(words(b.get('see', ''))) < 4: out.append(f'{t}: "see" is empty: what does someone with the sound off understand here?')
-        if b.get('say') and not (b.get('do') or b.get('cam')): out.append(f'{t}: the picture does not change while this line is spoken; right for a held moment, dull otherwise')
+        if b.get('say') and not (b.get('do') or b.get('cam') or b.get('big')): out.append(f'{t}: the picture does not change while this line is spoken; right for a held moment, dull otherwise')
         elif b.get('say') and not (b.get('do') or b.get('big') or b.get('hit')): out.append(f'{t}: only the camera moves while this line is spoken; what does somebody or something DO here?')
     if len(B) > 2:
         key = ideas(F.get('remember', '')); first = B[0][2].get('say', ''); told = ideas(first) & key
@@ -63,12 +63,35 @@ def story_notes(F):
             x, y = ideas(a.get('see', '')), ideas(b.get('see', ''))
             if min(len(x), len(y)) > 2 and len(x & y) > .7 * min(len(x), len(y)): out.append(f'scene {i + 1} beat {j + 1} and scene {k + 1} beat {l + 1}: both pictures say the same thing; join them or show something new')
         H = [(h.get('amount', 1) * h.get('gain', 1), n) for n, (_, _, b) in enumerate(B) for h in as_list(b.get('hit')) for h in [h if isinstance(h, dict) else {}] if n]
+        if not re.search(r'\b(but|so|until|except|instead)\b', text.lower()): out.append('no line turns with "but", "so" or "until": is it a story or a list of facts?')
+        if not any(c.get('is') == 'person' for s in F['scenes'] for c in s.get('cast', {}).values()) and not re.search(r'\byour?\b', text.lower()): out.append('nobody is in this film: does the viewer see who it happens to, or how big things are?')
         if not H: out.append('no "hit" after the first line: which moment is the biggest, and does anyone feel it?')
         else:
             n = max(H)[1]; near = [b for _, _, b in B[n - 1:n + 1]]
             if not any(b.get('quiet') or 'music' in b or b.get('gap', 0) >= .3 or any(r in str(x.get('play', '')) for r in RISES for x in b.get('sfx', [])) for b in near): out.append(f'scene {B[n][0] + 1} beat {B[n][1] + 1}: the biggest moment arrives without a build-up; try "quiet", a riser or a held breath just before it')
         end = ideas(' '.join(say[-max(2, len(say) // 3):]))
         if key and len(end & (key | ideas(F.get('question', '')))) < 2: out.append('the last lines do not seem to answer the question; does a viewer leave knowing it?')
+    return out
+
+EVENT = set('who act on over delay sfx gain part'.split()); CAM = set('look size from on cut push shift set over delay'.split()); BEAT = set('say see cam do sfx hit quiet music big tag key gap'.split()); NEEDS_TO = ('colour', 'move', 'turn', 'tilt', 'pose', 'face', 'look')
+def action_fields():
+    """what each action reads, taken from the engine itself so the list is never out of date"""
+    s = (SKILL / 'overlay/film.js').read_text(); a = s.index('const VERBS'); s = s[a:s.index('const kindOf', a)]; M = list(re.finditer(r'(\w+): \[[\d.]+, \(', s)); out = {}
+    for m, n in zip(M, M[1:] + [None]): out.setdefault(m[1], set()).update(re.findall(r'\be\.(\w+)', s[m.end():n.start() if n else None]))
+    out['touch'] |= set(re.findall(r'\be\.(\w+)', next(l for l in (SKILL / 'overlay/film.js').read_text().split('\n') if re.search(r'const hold =', l)))); return out
+
+def field_problems(F):
+    """a wrong field name is silently ignored by the engine, so the picture just does nothing: say it here"""
+    out, V = [], action_fields()
+    for i, j, b in beats(F):
+        t = f'scene {i + 1} beat {j + 1}'
+        for k in set(b) - BEAT: out.append(f'{t}: a beat has no "{k}"; use {", ".join(sorted(BEAT))}')
+        for c in as_list(b.get('cam')):
+            for k in set(c) - CAM: out.append(f'{t}: "cam" has no "{k}"; use {", ".join(sorted(CAM))}')
+        for e in b.get('do', []) + [x for c in as_list(b.get('cam')) for x in c.get('set', [])]:
+            if e.get('act') not in V: out.append(f'{t}: no action "{e.get("act")}"; use {", ".join(sorted(V))}'); continue
+            for k in set(e) - EVENT - V[e['act']]: out.append(f'{t}: "{e["act"]}" has no "{k}"; it takes {", ".join(sorted(V[e["act"]])) or "nothing more"}')
+            if e['act'] in NEEDS_TO and 'to' not in e: out.append(f'{t}: "{e["act"]}" needs "to"')
     return out
 
 def name_problems(F, shared=None):
@@ -268,6 +291,8 @@ def self_test():
     assert motion_problems([2] * 60, 15) == [] and 'frozen' in motion_problems([2] * 14 + [.1] * 40, 15)[0] and 'rushes' in motion_problems([2] * 14 + [20] * 7 + [2] * 14, 15)[0] and motion_problems([2] * 14 + [90] + [2] * 14, 15) == []
     bad = json.loads(json.dumps(good)); bad['scenes'][0]['beats'][0]['do'][0]['on'] = 'banana'; assert 'banana' in name_problems(bad)[0]
     said = lambda f: ' '.join(story_notes(f)); full = json.loads((SKILL / 'template/case.json').read_text()); assert story_notes(full) == [], story_notes(full); C = lambda: json.loads(json.dumps(full)); every = lambda f: [b for s in f['scenes'] for b in s['beats']]
+    for n in {v[0] for v in SHAPES.values()}: assert field_problems(json.loads((SKILL / f'template/{n}.json').read_text())) == [], field_problems(json.loads((SKILL / f'template/{n}.json').read_text()))
+    f = C(); every(f)[1]['do'] = [{'who': 'man', 'act': 'colour', 'color': 'red'}]; q = ' '.join(field_problems(f)); assert 'has no "color"' in q and 'needs "to"' in q, q
     f = C(); every(f)[0]['say'] = 'He held in a sneeze and the trapped air ripped a hole in his windpipe.'; assert 'gives the answer away' in said(f)
     f = C(); [every(f)[3].pop(k, 0) for k in ('do', 'big', 'hit')]; assert 'only the camera moves' in said(f)
     f = C(); every(f)[4]['see'] = every(f)[3]['see']; assert 'same thing' in said(f)
@@ -288,7 +313,7 @@ if __name__ == '__main__':
         if shape not in SHAPES: sys.exit('which shape? add --shape ' + ' | '.join(SHAPES) + ' (references/story.md, step 3)')
         subprocess.run([sys.executable, SKILL / 'scripts/new_video.py', name, '--studio', STUDIO], check=True); shutil.copy(SKILL / f'template/{SHAPES[shape][0]}.json', P / 'film.json'); (P / 'story.md').write_text(sheet(name, shape)); sync(P); print(f'fill in {P}/story.md first, then replace every line and picture of film.json: the starter shows the form, not your story'); sys.exit()
     F = json.loads((P / 'film.json').read_text()); sync(P)
-    bad = name_problems(F, STUDIO / 'assets/shared')
+    bad = name_problems(F, STUDIO / 'assets/shared') + field_problems(F)
     if bad: print('\n'.join('- ' + b for b in bad)); sys.exit('FILM FILE BROKEN: these names do not exist')
     if mode == 'check':
         N = story_notes(F); old = starter_lines(); left = sum(b.get('say') in old for _, _, b in beats(F)); m = P / 'story.md'; gaps = m.read_text().count('...') if m.exists() else 0

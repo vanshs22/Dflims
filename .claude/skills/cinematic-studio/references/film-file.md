@@ -19,7 +19,8 @@ One `film.json` describes the whole short. `scripts/film.py` checks it, speaks i
   - `planet`: kind (earth moon mars jupiter sun), size (1 = 1 m across), at. `fill` 1 puts its light out; the Earth then shows its city lights. `orbit` {r, speed (rounds a second), start and lean in degrees} makes it circle `at`; the act `fly` lets it go in a straight line.
   - `lock`: a cut-open pin lock. `fill` 0 no key, 1 key in, 2 turned. `"wrong": true` cuts the key wrong: the pins miss the line and it glows red.
   - `helmet`: a glass bubble helmet, `stick: "man.head"`; `fill` mists it.
-  - Anything else: build it from the simple shapes, or a `prop`. A plain shape that reads at once beats a detailed one nobody recognises.
+  - `build`: any other object, made of parts. See "Build an object" below. Do this for every object the story is about: a bare `box` on screen looks like a white board, not a window.
+  - Shapes and parts take `mat`: plain paint plastic rubber metal brushed paper wood wet glass glow.
 - `beats`: one line of speech and one picture each.
 
 ## Beat
@@ -39,7 +40,8 @@ One `film.json` describes the whole short. `scripts/film.py` checks it, speaks i
     - To dress someone in a suit: `colour` with `part` armL, armR, legL, legR.
   - nerve, vessels, air, windpipe: flow, stop, squeeze, release, storm, calm, show, hide, grow, colour, bulge, tear, heal
   - sprays: burst, stream, stop, colour. Organs: show, hide, grow, colour, clear, pulse, calm
-  - props and shapes: move, turn, tilt, show, hide, grow, colour, spin, shake
+  - props, shapes and builds: `move` (`to` [x, y, z]), `turn` and `tilt` (`to` degrees), `grow` (`to` times), `colour` (`to` a colour, `amount` 0 to 1, `glow`), `fill` (`amount`), `spin` (`speed`), `shake` (`amount`), show, hide
+  - Every `colour`, `face`, `pose`, `look` and `move` says where it goes with `to`. `film.py check` names a field that an action does not know.
 - `hit`: "word" or {"on", "play"}: the camera jolts and a heavy sound lands. `play` picks the sound, `amount` the shake. Too many and none feels heavy.
 - `big`: {"text": "20×", "on", "for", "size"} or {"count": [1, 5], "label": "WEEK", "over"}: large yellow text for the one number worth seeing. {"gauge": 20, "text": "up to", "base": "normal sneeze", "on", "over", "for"}: a column that climbs from 1 to 20 times something people know.
 - `music`: {"level": 0.6, "on"} or {"play": "assets/music/x.mp3", "on"}: the score rises, falls or changes with the story.
@@ -52,6 +54,41 @@ Faces: neutral sleepy alert wired happy crash burn asleep relief strain tickle s
 Colours: danger blood cold answer nerve air pressure numb dead alive, or "#hex".
 
 A wrong name stops the run with the list of right ones.
+
+## Build an object
+`{"is": "build", "at": [0, 1, 0], "parts": [...]}`. Parts are placed from the middle of the object, in metres, x right, y up, z towards the camera. About 0.5 to 1 m high is easy to film whatever its real size.
+
+| Part | Its own fields |
+|---|---|
+| `box` | `size` [wide, high, deep], `round` (corners of the front), `holes` [{"at": [x, y], "size": 0.02 or [w, h], "round"}] go right through from front to back |
+| `ball` | `size`, or [x, y, z] for an egg or a disc |
+| `cylinder` | `size` [across, high], `top` (across at the top; 0 makes a cone) |
+| `ring` | `size` across, `thick`; it faces the camera, `turn` [90, 0, 0] lays it flat |
+| `lathe` | `profile` [[radius, height], ...] from bottom to top: bottle, bulb, bowl, wheel, rocket |
+| `tube` | `path` [[x, y, z], ...], `thick`: pipe, wire, rope, handle |
+
+Every part: `name`, `at`, `turn` [degrees x, y, z], `color`, `mat`, `fog` (glass, 0 to 1), `repeat` {"n": 4, "step": [0, -0.04, 0]}, and `to`: where it goes when the object's `fill` reaches 1: {"at", "turn", "color", "fog", "scale"}. `to` can be a list; then `fill` 2 is the second state. That is how things open, come apart, light up, mist over, pump or break. The camera can look at a named part: `"look": "window.middle"`.
+
+An airplane window that comes apart into its panes (`fill` 1):
+```json
+"window": {"is": "build", "at": [0, 1.1, 0], "parts": [
+  {"is": "box", "name": "wall", "size": [0.9, 1.1, 0.08], "round": 0.05, "mat": "plastic", "color": "#D8D2C6", "holes": [{"size": [0.36, 0.52], "round": 0.16}]},
+  {"is": "box", "name": "outer", "size": [0.4, 0.56, 0.012], "round": 0.18, "mat": "glass", "color": "#BFE6FF", "at": [0, 0, -0.03], "to": {"at": [0, 0, -0.5], "color": "#FF8A7A"}},
+  {"is": "box", "name": "middle", "size": [0.4, 0.56, 0.012], "round": 0.18, "mat": "glass", "color": "#BFE6FF", "holes": [{"at": [0, -0.17], "size": 0.02}], "to": {"at": [0, 0, -0.25]}}]}
+```
+A light bulb that lights (`fill` 1):
+```json
+"bulb": {"is": "build", "at": [0, 1, 0], "parts": [
+  {"is": "lathe", "mat": "glass", "color": "#FFF4D6", "profile": [[0.07, -0.12], [0.09, -0.06], [0.2, 0.12], [0.2, 0.28], [0.12, 0.39], [0, 0.42]]},
+  {"is": "cylinder", "size": [0.15, 0.16], "mat": "brushed", "color": "#C9CDD2", "at": [0, -0.2, 0]},
+  {"is": "ring", "size": 0.155, "thick": 0.02, "mat": "metal", "color": "#AEB4BA", "at": [0, -0.15, 0], "turn": [90, 0, 0], "repeat": {"n": 4, "step": [0, -0.035, 0]}},
+  {"is": "tube", "path": [[-0.05, -0.1, 0], [-0.06, 0.1, 0], [0, 0.2, 0], [0.06, 0.1, 0], [0.05, -0.1, 0]], "thick": 0.008, "mat": "glow", "color": "#3A2A20", "to": {"color": "#FFC24A"}}]}
+```
+- First show the whole object from the side people know, so they recognise it. Then turn, open or cut it.
+- To show the inside, build only the back half, or give the front a `to` that moves it away.
+- Air, heat, sound and force are invisible: show them with a spray (`jet`, `puff`, `dust`), an `arrow`, or a part that bends, never with bars.
+- Put a person next to it (hand, face, body) at least once: it tells the size and why it matters.
+- Put it in its place: `room` or a wall part behind it. An object alone on plain colour is a diagram.
 
 ## Learned from failed frames
 - Show the cause, not just the result. A pinched nerve was missed until a red arrow pressed on it.

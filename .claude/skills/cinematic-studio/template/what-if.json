@@ -284,7 +284,7 @@
    },
    "beats": [
     {
-     "say": "Even stranger, Earth keeps circling a star that isn't there.",
+     "say": "But Earth keeps circling a star that isn't there.",
      "key": "circling",
      "see": "Earth swings round a black, dead ball as if nothing had happened",
      "cam": {
