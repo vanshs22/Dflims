@@ -20,6 +20,7 @@
 import hashlib, json, os, re, shutil, subprocess, sys, time
 from pathlib import Path
 
+import math
 SKILL = Path(__file__).resolve().parent.parent; ROOT = Path.cwd().resolve()
 STUDIO = next((p / 'work/studio/zackd' for p in [ROOT, *ROOT.parents] if (p / 'work/studio/zackd').is_dir()), None)
 LAYERED = ('blast', 'thump', 'rip', 'hiss', 'squash', 'creak', 'crackle', 'riser', 'inhale', 'bubbles', 'gulp', 'sizzle', 'thud', 'rumble', 'heartbeat', 'heartbeat_fast', 'swallow')   # made by sound.py and the engine's mixer
@@ -53,7 +54,8 @@ def turn(P, F):
     m = P / 'story.md'; parts = dict(re.findall(r'^## (\d)\..*?\n(.*?)(?=^## |\Z)', m.read_text(), re.S | re.M)) if m.exists() else {}; open_ = lambda *k: [f'story.md part {q} ' + ('is missing' if q not in parts else 'still has open places (...)') for q in k if q not in parts or BLANK.search(parts[q])]
     old = starter_lines(); own = [b.get('say') not in old for _, _, b in beats(F) if b.get('say')]; k = key_of(F)
     if w := open_('1', '2', '3') + ([] if len(F.get('sources', [])) > 1 and F.get('sources') not in [json.loads(f.read_text()).get('sources') for f in (SKILL / 'template').glob('*.json')] else ['"sources" in film.json: two or more of this film\'s own']): return 'Producer', w
-    if w := open_('4', '5', '6'): return 'Writer', w
+    if w := open_('4'): return 'Hook writer', w
+    if w := open_('5', '6'): return 'Writer', w
     if w := open_('7'): return 'Director', w
     built = {n: c for s in F.get('scenes', []) for n, c in s.get('cast', {}).items() if c.get('is') in ('build', 'custom') and 'is_' not in c}; seen = lambda n, c: (q := P / f'review/object-{n}.txt').exists() and q.read_text() == key_of_thing(c)
     if not any(own) and not any(n not in {x for f in (SKILL / 'template').glob('*.json') for s in json.loads(f.read_text())['scenes'] for x in s.get('cast', {})} for s in F.get('scenes', []) for n in s.get('cast', {})): return 'Builder', ['the cast is still the starter\'s']
@@ -73,8 +75,25 @@ def unpack(F):
             else: bad.append(f'{n}: no ready object "{c.get("model")}". There are: {", ".join(R)}')
     return bad
 
+def cards_of(): return dict(re.findall(r'^## ([A-Z][\w ]+)\n(.*?)(?=^## |\Z)', (SKILL / 'references/crew.md').read_text(), re.S | re.M))
+
+# what one helper needs for one job: (sections of references/story.md, other files to open, files of the project it is handed)
+BRIEF = {'producer': ('123', 'science.md', 'story.md film.json'), 'hook writer': ('24', '', 'story.md (parts 1 to 3)'), 'writer': ('5678', '', 'story.md film.json'), 'director': ('', 'visuals.md film-file.md', 'story.md film.json'),
+         'builder': ('', 'build-real.md film-file.md', 'story.md (part 7) film.json'), 'editor': ('', 'film-file.md sound.md', 'story.md film.json'), 'analyst': ('', 'viewers.md', 'review/'), 'critic': ('', '', 'review/mute.jpg, then review/scroll.txt')}
+
+def brief(P, job):
+    """one job's card with only the parts of the guides it needs: paste this to a fresh helper"""
+    job = job.lower()
+    if job not in BRIEF: sys.exit('which job? film.py brief <name> ' + ' | '.join(f'"{j}"' for j in BRIEF))
+    secs, refs, hand = BRIEF[job]; card = next(v for k, v in cards_of().items() if k.lower() == job); guide = re.findall(r'^## (\d)\.(.*?)(?=^## |\Z)', (SKILL / 'references/story.md').read_text(), re.S | re.M)
+    print(f'You are the {job} of this film. Do this one job and nothing else, then stop and report in a few lines.\nProject folder: {P}\nTool: python {SKILL / "scripts/film.py"} <command> {P.name}   (run it from {STUDIO.parents[2] if STUDIO else "the repository"})\nYou are handed: {hand}\n')
+    print(card.strip())
+    if refs: print('\nOpen only these guides: ' + ', '.join(str(SKILL / 'references' / r) for r in refs.split()))
+    for n, body in guide:
+        if n in secs: print(f'\n## {n}.{body.rstrip()}')
+
 def crew(P, F):
-    who, w = turn(P, F); cards = dict(re.findall(r'^## (\w+)\n(.*?)(?=^## |\Z)', (SKILL / 'references/crew.md').read_text(), re.S | re.M))
+    who, w = turn(P, F); cards = cards_of()
     print(f'NEXT: {who}'); print('\n'.join('- missing: ' + x if who != 'Done' else '- ' + x for x in w)); print(f'\nProject: {P}\nKey of this version: {key_of(F)}\n\n{cards.get(who, "").strip()}')
 
 def story_notes(F):
@@ -110,7 +129,7 @@ def story_notes(F):
         if key and len(end & (key | ideas(F.get('question', '')))) < 2: out.append('the last lines do not seem to answer the question; does a viewer leave knowing it?')
     return out
 
-EVENT = set('who act on over delay sfx gain part'.split()); CAM = set('look size from on cut push shift set over delay eye'.split()); BEAT = set('say see cam do sfx hit quiet music big tag key gap captions slow split callout'.split()); NEEDS_TO = ('colour', 'move', 'turn', 'tilt', 'pose', 'face', 'look')
+EVENT = set('who act on over delay sfx gain part'.split()); CAM = set('look size from on cut push shift set over delay eye chase'.split()); BEAT = set('say see cam do sfx hit quiet music big tag key gap captions slow split callout'.split()); NEEDS_TO = ('colour', 'move', 'turn', 'tilt', 'pose', 'face', 'look')
 def action_fields():
     """what each action reads, taken from the engine itself so the list is never out of date"""
     s = (SKILL / 'overlay/film.js').read_text(); a = s.index('const VERBS'); s = s[a:s.index('const kindOf', a)]; M = list(re.finditer(r'(\w+): \[[\d.]+, \(', s)); out = {}
@@ -226,12 +245,19 @@ def film_video(P, out, qs, fps, draft, a=0, b=None):
 
 def sound(P): run(['node', 'tools/capture.mjs', 'cues'], P, QS='&res=0.1&aa=0'); print(run([sys.executable, SKILL / 'scripts/sound.py', '.'], P).strip())
 
-def mute(P):
+def mute(P, F):
     from PIL import Image
     dur = json.loads((P / 'data/lines.json').read_text())['duration']; T = [round((i + .5) * dur / 20, 2) for i in range(20)]
     run(['node', 'tools/capture.mjs', 'frames', 'review/mute', ','.join(map(str, T))], P, QS='&res=0.5&nocaps=1'); S = Image.new('RGB', (7 * 300, 3 * 533))
     for i, t in enumerate(T): S.paste(Image.open(P / f'review/mute/t{t:.2f}.jpg').resize((300, 533)), (i % 7 * 300, i // 7 * 533))
     S.save(P / 'review/mute.jpg', quality=90); print(P / 'review/mute.jpg')
+    L = json.loads((P / 'data/lines.json').read_text())['lines']; R = [[round(a + d, 2) for d in (0.15, (b - a) * 0.4, (b - a) * 0.7, max(0.2, b - a - 0.1))] for a, b in zip([l['start'] for l in L], [l['start'] for l in L[1:]] + [dur])]
+    T = [t for r in R for t in r]; run(['node', 'tools/capture.mjs', 'frames', 'review/beats', ','.join(map(str, T))], P, QS='&res=0.4&nocaps=1'); S = Image.new('RGB', (4 * 270, len(R) * 480))
+    from PIL import ImageDraw
+    for i, r in enumerate(R):
+        for j, t in enumerate(r):
+            im = Image.open(P / f'review/beats/t{t:.2f}.jpg').resize((270, 480)); ImageDraw.Draw(im).text((6, 6), f'row {i + 1}', fill='white', stroke_width=2, stroke_fill='black'); S.paste(im, (j * 270, i * 480))
+    k = key_of(F); S.save(P / 'review/beats.jpg', quality=90); print(P / 'review/beats.jpg'); print(f'For honest viewers: give ONLY review/beats.jpg to a fresh helper who knows nothing of the film. Ask it to write review/seen-{k}.txt with exactly {len(R)} lines, line N saying plainly what row N shows happening (what moves, falls, touches, breaks, how big things look). No guessing at the story.')
 
 def cuts_of(P): return json.loads(run(['node', 'tools/capture.mjs', 'eval', '__film.cuts()'], P, QS='&res=0.1&aa=0'))
 
@@ -334,6 +360,45 @@ def listen(P, F):
     if not exe: return print('Earshot is not installed, so nothing has listened to the mix: github.com/Leonxlnx/earshot (set EARSHOT to its command)')
     print(subprocess.run([exe, 'timeline', str(P / 'data/mix.wav')], text=True, capture_output=True, env={**os.environ, 'EARSHOT_OFFLINE': '1'}).stdout)
 
+REAL = {'coin': .024, 'penny': .019, 'pen': .14, 'key': .06, 'egg': .06, 'apple': .08, 'bullet': .03, 'phone': .15, 'melon': .3, 'banknote': .16, 'candle': .2, 'bread': .3}   # largest side in metres
+HAPPENS = re.compile(r'\b(fall|falls|falling|fell|drop|drops|dropped|hit|hits|smash|smashes|crash|crashes|punch|punches|break|breaks|burst|bursts|shatter|shatters|explode|explodes|flies|flew|lands?)\b', re.I)
+
+def moved(samples):
+    """the most any one thing travels in these moments, in picture heights; something that appears or goes counts as 1"""
+    if len({frozenset(r['where']) for r in samples}) > 1: return 1.0
+    return max((sum(math.dist(a['where'][n], b['where'][n]) / max(a['h'], .01) for a, b in zip(samples, samples[1:])) for n in samples[0]['where']), default=0.0) if samples else 0.0
+
+def size_notes(F, reports):
+    """is each thing about as big as the real one, and the same size from scene to scene?"""
+    out, seen = [], {}; at = 0
+    for i, s in enumerate(F.get('scenes', [])):
+        for n, c in s.get('cast', {}).items():
+            if c.get('is') in ('person', 'organ'): continue
+            got = [r['big'][n] for r in reports if r and r.get('scene') == i and n in r.get('big', {})]
+            if not got: continue
+            name = next((str(k) for k in (c.get('model'), c.get('file'), n) if str(k) in REAL), None)
+            if name:
+                if not .5 <= max(got) / REAL[name] <= 2: out.append(f'scene {i + 1}: {n} is {max(got) * 100:.1f} cm; a real {name} is about {REAL[name] * 100:.1f} cm. Make it its real size and bring the camera close')
+                seen.setdefault(name, []).append((max(got), i + 1))
+    for name, q in seen.items():
+        if max(q)[0] / max(1e-4, min(q)[0]) > 1.6: out.append(f'{name}: {min(q)[0] * 100:.1f} cm in scene {min(q)[1]}, {max(q)[0] * 100:.1f} cm in scene {max(q)[1]}: one object keeps one size')
+    return out
+
+def happening(P, F, dur):
+    """does what the words say happen on screen? does a hit touch anything?"""
+    L = json.loads((P / 'data/lines.json').read_text())['lines']; said = [(i, b['say']) for i, _, b in beats(F) if b.get('say')]
+    spans = list(zip([l['start'] for l in L], [l['start'] for l in L[1:]] + [dur]))
+    T = [[round(a + (b - a) * k / 9 + .02, 2) for k in range(9)] for a, b in spans]
+    got = json.loads(run(['node', 'tools/capture.mjs', 'eval', '({ r: ' + json.dumps(T) + '.map(q => q.map(t => __film.report(t))), g: __film.gaps() })'], P, QS='&res=0.1&aa=0')); out = []
+    for n, ((i, line), q) in enumerate(zip(said, got['r'])):
+        q = [r for r in q if r]
+        for r in q: r['scene'] = i
+        m = moved(q)
+        if (w := HAPPENS.search(line)) and m < .25: out.append(f'line {n + 1} says "{w[0]}" but nothing on screen moves more than {m:.2f} of the picture: show it happening ("fall", "break", a real move)')
+    for g in got['g']:
+        if g and g.get('gap') is not None and g['gap'] > .05: out.append(f"{g['t']}s: the hit touches nothing: {g['a']} is {g['gap']:.2f} m from the nearest thing ({g['b']}). Use \"fall\" with \"onto\", or move them together")
+    return out + size_notes(F, [r for q in got['r'] for r in q if r])
+
 def look(P, F):
     dur = json.loads((P / 'data/lines.json').read_text())['duration']; C = [0] + cuts_of(P) + [dur]; T = sorted({round(t, 2) for a, b in zip(C, C[1:]) for t in ((a + .1, b - .08) if b - a < 1.6 else (a + .1, (a + b) / 2, b - .08))})
     d = P / 'review/look'; shutil.rmtree(d, ignore_errors=True)
@@ -359,7 +424,7 @@ def look(P, F):
     for k, say in (('air', 'hangs in the air, touching nothing: rest it on the floor, a table or water, unless it is meant to float or fly'), ('cut', 'has painted words that run out of the picture: move the camera back'), ('under', 'is under the sea, where nobody can see it: to show something sinking use a "water" tank, not the sea world')):
         for n in sorted({n for r in filter(None, rep) for n in r.get(k, [])}): print('look at:', f"{n} ({next(r['t'] for r in rep if r and n in r.get(k, []))}s) {say}")
     S.save(P / 'review/look.jpg', quality=90); bad += loop_check(P, F, dur) if F.get('loop') else []
-    for x in repeats(P, F, C): print('look at:', x)   # advice only: a story may want a repeat
+    for x in repeats(P, F, C) + happening(P, F, dur): print('look at:', x)   # advice only: a story may want a repeat
     print(P / 'review/look.jpg'); print('\n'.join('- ' + b for b in bad) or 'FRAMING OK'); return bad
 
 KINDS = {'ideal': 3, 'nearby': 3, 'casual': 2, 'skeptic': 1, 'fan': 1}
@@ -382,11 +447,17 @@ def tally(V):
 def scroll(P, F):
     """blind retention rehearsal (after Scouty's MIT-licensed scroll-test). Prints the sheet, or counts review/scroll.json"""
     sheet, t, li = [], 0, 0; f = P / 'data/lines.json'; L = json.loads(f.read_text())['lines'] if f.exists() else None
+    q = P / f'review/seen-{key_of(F)}.txt'; seen = [x.strip() for x in q.read_text().splitlines() if x.strip()] if q.exists() else None; spoken = sum(bool(b.get('say')) for _, _, b in beats(F))
+    if seen is not None and len(seen) != spoken: print(f'{q.name} has {len(seen)} lines, the film speaks {spoken}: one line per spoken line'); return False
+    if seen is None and L and '--script' not in sys.argv: print(f'NOT TESTED: viewers must read what is on screen, not what you meant. Run film.py mute {P.name} and do what it says (review/seen-{key_of(F)}.txt). To test only the words before anything is built: film.py scroll {P.name} --script'); return False
+    n_said = 0
     for _, _, b in beats(F):
         n = len(words(b.get('say', '')))
         if L and b.get('say') and li < len(L) and L[li]['text'] == b['say']: a, t = L[li]['start'], L[li]['end']; li += 1
         else: a, t = t, t + max(1.5, n / 2.8)
-        sheet.append(f'{a:4.1f}-{t:4.1f}s  SAID: {b.get("say", "(no words)")}\n             SEEN: {b.get("see", "")}')
+        shown = b.get('see', '')
+        if b.get('say') and seen: shown = seen[n_said]; n_said += 1
+        sheet.append(f'{a:4.1f}-{t:4.1f}s  SAID: {b.get("say", "(no words)")}\n             SEEN: {shown}')
     body = '\n'.join(sheet); key = hashlib.md5(body.encode()).hexdigest()[:8]; flip = int(key, 16) % 2; (P / 'review').mkdir(exist_ok=True); R = [a for a in (json.loads(q.read_text()) for q in sorted((P / 'review').glob('scroll-[123].json'))) if a.get('key') == key]; A = {k: [v for a in R for v in a[k]] for k in ('viewers', 'control')}
     if R:
         V, C = A['viewers'], A['control']; print(f"{len(R)} readers. Stayed to the end: this film {sum(v.get('second') is None for v in V)} of {len(V)}, the dull control {sum(v.get('second') is None for v in C)} of {len(C)} (a rehearsal; a difference of a few people is chance)"); print('\n'.join('- ' + x for x in tally(V)) or 'nobody left'); print(f"Watched it again: this film {sum(bool(v.get('again')) for v in V)} of {len(V)}, the control {sum(bool(v.get('again')) for v in C)}"); print('Fix what several people name, ignore the count.'); return True
@@ -466,12 +537,15 @@ def self_test():
     import tempfile
     with tempfile.TemporaryDirectory() as d:   # the crew: an empty, a half-done and a finished project
         d = Path(d); (d / 'review').mkdir(); assert turn(d, full)[0] == 'Producer'; T = lambda n: '\n'.join(f'## {i}. x\n- a: {"..." if i > n else "done"}' for i in range(1, 8)); mine = C(); mine['sources'] = ['a', 'b']
-        for n, who in ((2, 'Producer'), (3, 'Writer'), (6, 'Director'), (7, 'Builder')): (d / 'story.md').write_text(T(n)); assert turn(d, mine)[0] == who, (n, turn(d, mine))
+        for n, who in ((2, 'Producer'), (3, 'Hook writer'), (4, 'Writer'), (6, 'Director'), (7, 'Builder')): (d / 'story.md').write_text(T(n)); assert turn(d, mine)[0] == who, (n, turn(d, mine))
         q = {'scenes': [{'cast': {'a': {'is': 'ready', 'model': 'bread'}, 'b': {'is': 'ready', 'model': 'nothing'}}}]}; assert 'nothing' in unpack(q)[0] and q['scenes'][0]['cast']['a']['parts'], 'ready objects'
         mine['scenes'][0]['cast']['pump'] = {'is': 'build', 'parts': [{'is': 'ball'}]}; assert 'pump' in turn(d, mine)[1][0]; (d / 'review/object-pump.txt').write_text(key_of_thing(mine['scenes'][0]['cast']['pump'])); assert turn(d, mine)[0] == 'Editor'
         for i, b in enumerate(every(mine)): b.pop('do', 0); b.pop('sfx', 0); b.pop('hit', 0); b.pop('big', 0); b.pop('quiet', 0); b.pop('cam', 0); b.update(say=f'Line number {i} is mine.')
         for s in mine['scenes']: s['beats'][0]['cam'] = {'look': [0, 1, 0]}
         assert turn(d, mine)[0] == 'Analyst', turn(d, mine); (d / f'review/analysis-{key_of(mine)}.md').write_text('x'); assert turn(d, mine)[0] == 'Critic'; (d / f'review/critic-{key_of(mine)}.md').write_text('x'); assert turn(d, mine)[0] == 'Done'
+    at = lambda x, h=2.0: {'where': {'c': [x, 0, 0]}, 'h': h}; assert moved([at(0), at(.17), at(.34)]) < .25 < moved([at(0), at(1.0)]) and moved([at(0), {'where': {}, 'h': 2}]) == 1.0
+    q = {'scenes': [{'cast': {'coin': {'is': 'custom', 'file': 'coin'}}}, {'cast': {'coin': {'is': 'ready', 'model': 'penny'}}}]}; n = ' '.join(size_notes(q, [{'scene': 0, 'big': {'coin': .2}}, {'scene': 1, 'big': {'coin': .019}}])); assert 'real coin' in n and 'real penny' not in n, n
+    assert {'hook writer', 'director'} <= {k.lower() for k in cards_of()} and all(j in {k.lower() for k in cards_of()} for j in BRIEF)
     bad['remember'] = ''; bad['scenes'][0]['beats'][1]['see'] = ''; p = ' '.join(story_notes(bad)); assert 'remember' in p and '"see"' in p
     assert chunks('If you sit, your foot falls asleep.') == 'If you sit, | your foot falls | *asleep.', chunks('If you sit, your foot falls asleep.'); assert '*rice.' in chunks('smaller than a grain of rice.', 'rice'); print('SELF-TEST OK')
 
@@ -493,6 +567,10 @@ if __name__ == '__main__':
     if mode == 'crew': crew(P, F); sys.exit()
     bad = none + (name_problems(F, STUDIO / 'assets/shared') + field_problems(F) if not none else [])
     if bad: print('\n'.join('- ' + b for b in bad)); sys.exit('FILM FILE BROKEN: these names do not exist')
+    if mode == 'brief': brief(P, ' '.join(a[2:])); sys.exit()
+    if mode in ('voice', 'look', 'preview', 'final') and not os.environ.get('NOGATE'):
+        who, w = turn(P, F)
+        if who in ('Producer', 'Hook writer', 'Writer', 'Director'): print('\n'.join('- missing: ' + x for x in w)); sys.exit(f'NOT YET: the {who.lower()} has not done the job. Pictures are built on the story, not before it. film.py crew {name}')
     if mode == 'object':
         if len(a) < 3: sys.exit('which object? film.py object <name> <thing>')
         show_object(P, F, a[2]); sys.exit()
@@ -510,7 +588,7 @@ if __name__ == '__main__':
         print(run([sys.executable, STUDIO / 'scripts/words.py', P], P).strip()[-300:]); stamp.write_text(spoken)
     if mode == 'scroll': sys.exit(0 if scroll(P, F) else 1)
     if mode == 'look' and look(P, F): sys.exit(1)
-    if mode == 'mute': mute(P)
+    if mode == 'mute': mute(P, F)
     if mode == 'frames': frames(P)
     if mode == 'listen': listen(P, F)
     if mode == 'smooth':

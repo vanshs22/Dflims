@@ -1,7 +1,9 @@
 # The crew
 
-Seven jobs make one film. `film.py crew <name>` reads the project's files, says whose turn it is and prints that person's card. It works on any topic, and can stop today and go on tomorrow, because everything is handed on in files.
+Eight jobs make one film. `film.py crew <name>` reads the project's files, says whose turn it is and prints that person's card. It works on any topic, and can stop today and go on tomorrow, because everything is handed on in files.
 
+- **With helpers, one fresh helper per job** is best: `film.py brief <name> <job>` prints exactly what to paste to it. A job done in a small, clean chat is done properly; one long chat that does everything skips the story and runs out of room.
+- **The stop sign:** `voice`, `look` and `preview` refuse to run while a part of the story sheet is missing.
 - **One AI alone** plays the jobs in turn. At each change, stop, read the card, and judge the last job's work as if somebody else did it.
 - **With helpers** (subagents or fresh chats), give each only its card and the files it names. A split that works: one helper is producer, writer and director and hands on `story.md`; a second builds, edits and analyses from that file alone; a third, the critic, sees only the pictures. The critic is always somebody who has seen neither the plan nor these notes.
 - Each job may send work back once, with one reason and one example. After two rounds with the critic, show the user what is left and let them decide.
@@ -15,19 +17,29 @@ Seven jobs make one film. `film.py crew <name>` reads the project's files, says 
 **Hand on:** `story.md` parts 1 to 3, `sources` in `film.json` as a list of texts, each "who, what: https://...". Search the web for the number or event, open the page itself, and write down the sentence that says it. No sentence, no fact.
 **Send back:** nothing comes before you. Say no to a topic that has no hidden thing to show or no source.
 
+## Hook writer
+**Job:** the first two seconds. A thumb is already moving; make it stop.
+**Read:** references/story.md steps 2 and 4, and parts 1 to 3 of `story.md`.
+**Do:** write five hooks that differ in kind: an effect without its cause, something that sounds wrong, a clock or a danger to the viewer, an argument people have, a number that seems impossible. For each: the first picture (what is already moving or about to hit), the words, the sound. Then have three fresh readers each pick one and say why, giving them only the five, or, alone, reread them an hour of work later as a stranger. Choose.
+**The bar:** the picture alone, sound off, must raise a question. A person standing still, a title, or a calm object is not a hook.
+**Hand on:** `story.md` part 4: five hooks, what each reader picked, the one chosen and why.
+**Send back to the producer:** a topic in which nothing can move, hit, break or surprise in the first second.
+
 ## Writer
 **Job:** make a stranger need the next line.
-**Read:** references/story.md from step 4, and only the facts in `story.md`.
-**Do:** write three hooks that differ in kind, not in wording, and choose one. Write the lines. After each, write what the viewer now wonders; if that is nothing, the line goes. Say it aloud: short words, one idea, a verb you can film. End on the answer, then lead back to the first picture.
+**Read:** references/story.md from step 5, part 4 of `story.md`, and only its facts.
+**Do:** start with the chosen hook. Write the lines. After each, write what the viewer now wonders; if that is nothing, the line goes. Say it aloud: short words, one idea, a verb you can film. End on the answer, then lead back to the first picture.
 **Where viewers leave:** a row of examples (name only one or two, and show them happening to this same thing); words the picture must hit one by one ("red, blue, red, blue"); a line about something standing still.
 **The join:** see story.md section 6. If the film loops, write the last and first line together and say them aloud one after the other.
-**Hand on:** `story.md` parts 4 to 6, `remember` and `question` in `film.json`.
+**Hand on:** `story.md` parts 5 and 6, `remember` and `question` in `film.json`.
 **Send back to the producer:** a fact you need that has no source.
 
 ## Director
 **Job:** make the film work with the sound off.
 **Read:** references/visuals.md, `story.md`.
 **Do:** for each line decide what happens (somebody or something does something), where, how near the camera is and from which side, what the light and colour say, and what the viewer should feel. Go between the outside people know and the inside they do not. Change place, size or angle at every new idea. Pick one colour for the thing that matters and keep it all film long. List every object, person and place needed.
+**Show the claim.** When a line says something happens, it happens on screen: a thing that would smash is shown smashing (tagged as the myth if it is one), then the truth is shown with the same staging. Write for each line the verb the builder must use: `fall`, `break`, `flinch`, `move`, `fill`, `run`.
+**Real sizes.** A small thing stays small: the camera comes close. A tall thing is shown tall: from its foot looking up, or from its top looking down.
 **The first picture** shows the whole thing the first line talks about, with its effect already happening. The close-up comes second. A close view must still show what the thing is.
 **Hand on:** `story.md` part 7.
 **Send back to the writer:** a line nobody can film, or two lines with the same picture.

@@ -21,11 +21,13 @@ Topic or script, audience, length (default 35 s). Given a bare topic, take the d
 ## Pipeline
 Only broken things stop the work: a wrong name, a missing file, an empty or covered picture, a picture that flashes, lost words, bad loudness. Everything about story, cuts and pace is a note to think about. **No tool sets the number of shots or their length; the story does.**
 **`film.py crew <name>` says whose turn it is, what is missing and what that job must do.** Run it after every step. The cards are in references/crew.md.
+**With subagents, give each job its own fresh helper:** paste it the output of `film.py brief <name> <job>`. `voice`, `look` and `preview` stop while a story part is missing.
 
 | Job | Read | Commands | Hands on when |
 |---|---|---|---|
 | Producer | references/story.md 1-3, references/science.md | `film.py new <name> --shape <shape>` (`--script file.txt` if the user gave the words), `film.py list` | the topic scores 8 of 10 or you say why not; every claim has a source |
-| Writer | references/story.md 4 on | | three hooks, one chosen; every line leaves a question |
+| Hook writer | references/story.md 2, 4 | | five hooks, fresh readers pick one |
+| Writer | references/story.md 5 on | `film.py scroll <name> --script` | every line leaves a question; the viewers do not leave the script |
 | Director | references/visuals.md | | every line has something that happens, a place and a camera |
 | Builder | references/build-real.md, references/film-file.md | `film.py object <name> <thing>` | you looked at every object from all sides and a stranger could name it |
 | Editor | references/film-file.md, references/sound.md | `film.py check <name>` | FILE OK, and each note is answered or ignored for a reason |
@@ -43,6 +45,7 @@ If the mute test fails, change the picture, not the reader. Fix only the beat th
 
 ## Non-negotiables
 - Every narration line changes what the viewer sees. No narrator over a standing character.
+- What the words say happens, happens: a fall falls (`fall`), a smash breaks (`break`), a hit touches and is felt (`flinch`). Things keep their real size.
 - Objects look like the real thing and work like it: true parts, true order, cause and effect moving together.
 - Objects that a character holds are attached to the hand, never floating.
 - Cut when the story has something new to show, hold when something must sink in. Never cut to a timer.

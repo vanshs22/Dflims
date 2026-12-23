@@ -74,3 +74,10 @@ There is no right number of cuts and no right length. Ask:
 
 ## Check yourself
 Cover the captions on `review/look.jpg`. For each picture say aloud what happens in it. If you say what it *is* ("a lock") rather than what *happens* ("the pin jams"), change it.
+
+## When something happens
+- **The word and the deed land together.** Start the fall in the shot before if it must travel; `on` names the landing.
+- **Three pictures of a hit:** the thing coming (chase or from below), the moment it arrives (very close, `slowmo`), what it did (the flinch, the pieces, the bounce).
+- **Scale is shown, not said.** A tall thing: from its foot, with cars and a person. A small thing: close, at its real size, next to a finger or a head.
+- **Speed is shown by what rushes past:** `chase` beside a wall with windows.
+- **Myth and truth** get the same staging twice; only the result differs. Tag the first "MYTH".

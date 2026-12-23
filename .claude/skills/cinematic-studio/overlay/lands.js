@@ -72,11 +72,31 @@ function city(w) {
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const a = i * 128 + 30, b = j * 128 + 22; x.fillStyle = '#c9c9c9'; x.fillRect(a - 8, b - 8, 84, 100); x.fillStyle = '#26343f'; x.fillRect(a, b, 68, 84); x.fillStyle = '#7d98a8'; x.fillRect(a + 4, b + 4, 28, 36); x.fillRect(a + 36, b + 4, 28, 36); x.fillStyle = '#4b6474'; x.fillRect(a + 4, b + 44, 28, 36); x.fillRect(a + 36, b + 44, 28, 36); x.fillStyle = '#8d8d8d'; x.fillRect(a - 10, b + 88, 88, 8); if (hash(i, j + 40) > 0.45) { e.fillStyle = hash(i, j) > 0.5 ? '#ffcf7a' : '#ffe3b0'; e.fillRect(a, b, 68, 84); } }
   const tex = (c, srgb = true) => { const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; }, face = tex(cv), glow = tex(ev), walls = ['#B9674A', '#D8C7A8', '#8E9AA3', '#C99C6B', '#A9B4B0', '#7C5B4C'];
   const block = (a, b, W, D, H, i) => { const g = new THREE.BoxGeometry(W, H, D), u = g.attributes.uv, n = g.attributes.normal; for (let k = 0; k < u.count; k++) { const side = Math.abs(n.getX(k)) > 0.5 ? D : W; if (Math.abs(n.getY(k)) > 0.5) u.setXY(k, 0.01, 0.01); else u.setXY(k, u.getX(k) * Math.round(side / 2.4) / 4, u.getY(k) * Math.round(H / 3) / 4); } const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: w.color || walls[Math.floor(hash(i, 2) * walls.length)], map: face, roughness: 0.8, ...(night ? { emissiveMap: glow, emissive: '#ffffff', emissiveIntensity: 1.1 } : {}) })); m.position.set(a, H / 2 + 0.9, b); const foot = new THREE.Mesh(new THREE.BoxGeometry(W + 0.12, 0.92, D + 0.12), look('concrete', '#7F7D78')); foot.position.set(a, 0.46, b); foot.receiveShadow = true; sc.add(foot); m.castShadow = m.receiveShadow = true; sc.add(m); const top = new THREE.Mesh(new THREE.BoxGeometry(W + 0.4, 0.35, D + 0.4), new THREE.MeshStandardMaterial({ color: '#8b8b88', roughness: 0.9 })); top.position.set(a, H + 0.9, b); sc.add(top); };
-  let i = 0; for (const s of [-1, 1]) for (const row of [0, 1]) for (let z = 10; z > -90; i++) { const D = 7 + 6 * hash(i, 1), H = Math.max(7, (w.tall ?? 22) * (0.4 + 0.6 * hash(i, 3)) * (row ? 1.3 : 1)); block(s * (10.5 + row * 11 + 0.8 * hash(i, 5)), z - D / 2, 10, D, H, i); z -= D + (hash(i, 6) > 0.75 ? 3 : 0.05); } block(0, -95, 60, 6, (w.tall ?? 22) * 1.4, 99);
+  let i = 0; for (const s of [-1, 1]) for (const row of [0, 1]) for (let z = 10; z > -90; i++) { const D = 7 + 6 * hash(i, 1), H = Math.max(7, (w.tall ?? 22) * (0.4 + 0.6 * hash(i, 3)) * (row ? 1.3 : 1)); if (!(w.tower && s < 0 && z > -22 && z - D < 22)) block(s * (10.5 + row * 11 + 0.8 * hash(i, 5)), z - D / 2, 10, D, H, i); z -= D + (hash(i, 6) > 0.75 ? 3 : 0.05); } block(0, -95, 60, 6, (w.tall ?? 22) * 1.4, 99);
   const flat = (W, D, c, a, b, h) => { const m = new THREE.Mesh(new THREE.BoxGeometry(W, 0.12, D), look('concrete', c)); m.position.set(a, h - 0.06, b); m.receiveShadow = true; sc.add(m); }; flat(60, 130, '#4A4D50', 0, -40, 0); for (const s of [-1, 1]) flat(2, 130, '#A3A19B', s * 4.8, -40, 0.12); for (let k = 0; k < 24; k++) flat(0.14, 1.8, '#E8E6DC', 0, 8 - k * 4, 0.004);
   return { scene: sc, key: sun(sc, night ? '#9FB4E8' : '#FFEBD0', night ? 0.8 : 3, '#CFE4FF', night ? 0.6 : 1) };
 }
-export const LANDS = { workshop, land, sea, city };
+
+/** a street with a real-size tower at its side: its wall is the plane x = -2.5, its roof edge is there at y = "tall" (200). Floor ledges and window bars stand out, so speed and height can be seen */
+function skyscraper(w) {
+  const H = w.tall ?? 200, W2 = w.wide ?? 26, face = -2.5, S = city({ ...w, tall: 24, tower: true }), sc = S.scene, floors = Math.round(H / 3.2), step = H / floors;
+  sc.fog.near = 140; sc.fog.far = 900;
+  // rooms behind the glass, so that something is always rushing past a fast camera: 8 rooms wide, 4 floors high, each its own shade, with blinds
+  const rooms = document.createElement('canvas'), x = ((rooms.width = 512), (rooms.height = 512), rooms.getContext('2d'));
+  for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { const a = i * 64, b = j * 128, r = hash(i, j + 3); x.fillStyle = r > 0.8 ? '#FFDDA0' : r > 0.55 ? '#9FC3D8' : r > 0.25 ? '#4F7590' : '#2C485E'; x.fillRect(a, b, 64, 128); x.fillStyle = 'rgba(240,236,224,0.85)'; x.fillRect(a + 5, b + 5, 54, 10 + 70 * hash(i, j + 17)); x.fillStyle = '#1B2A36'; x.fillRect(a, b, 4, 128); x.fillRect(a + 30, b, 3, 128); x.fillRect(a, b + 100, 64, 4); }
+  const panes = new THREE.CanvasTexture(rooms); panes.wrapS = panes.wrapT = THREE.RepeatWrapping; panes.colorSpace = THREE.SRGBColorSpace; panes.anisotropy = 8; panes.repeat.set(W2 / 8, floors / 4);
+  const glass = new THREE.MeshPhysicalMaterial({ map: panes, color: w.glass || '#FFFFFF', roughness: 0.12, metalness: 0.25, clearcoat: 1 }), stone = new THREE.MeshStandardMaterial({ color: w.wall || '#C9C2B2', roughness: 0.7 });
+  const add = (x, y, z, a, b, c, m) => { const q = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), m); q.position.set(x, y, z); q.receiveShadow = true; sc.add(q); return q; };
+  add(face - W2 / 2 - 0.3, H / 2, 0, W2, H, W2, glass);
+  sc.add(many(new THREE.BoxGeometry(0.45, 0.55, W2), stone, floors + 1, (o, i) => { o.position.set(face - 0.22, i * step, 0); }));   // a stone band at every floor
+  sc.add(many(new THREE.BoxGeometry(0.22, H, 0.3), stone, Math.round(W2 / 2) + 1, (o, i) => { o.position.set(face - 0.12, H / 2, -W2 / 2 + i * 2); }));   // upright bars between windows
+  add(face - W2 / 2 - 0.3, H + 0.15, 0, W2 + 0.3, 0.3, W2 + 0.3, stone); add(face - 0.2, H + 0.75, 0, 0.4, 0.9, W2, stone);   // roof and the low wall at its edge
+  const paint = ['#C0392B', '#2E6DB4', '#E0B12E', '#D9D9D9', '#2C3E50'].map((c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.3, clearcoat: 1 })), dark = new THREE.MeshStandardMaterial({ color: '#14161C', roughness: 0.6 });
+  for (let i = 0; i < 16; i++) { const x = i % 2 ? 4.2 : 6.8, z = 14 - i * 5.5 - 2 * hash(i, 9); add(x, 0.62, z, 1.8, 0.6, 3.9, paint[i % 5]); add(x, 1.12, z - 0.2, 1.65, 0.5, 2, dark); for (const s of [-1, 1]) for (const e of [-1.3, 1.3]) add(x + s * 0.92, 0.32, z + e, 0.2, 0.64, 0.64, dark); }   // cars, for the size of it all
+  for (let i = 0; i < 12; i++) { add(2.6, 2.6, 12 - i * 9, 0.12, 5.2, 0.12, dark); add(2.9, 5.2, 12 - i * 9, 0.7, 0.14, 0.22, dark); }
+  return { scene: sc, key: S.key, far: 1500, follow: true };
+}
+export const LANDS = { workshop, land, sea, city, skyscraper };
 
 /** water in a tank, a lock, a glass: "size" [wide, high, deep] when full, standing on "at". "fill" 0..1 is the level, "waves" height in metres */
 export function water({ size = [1, 0.6, 0.6], color = '#2FA3C7', waves = 0.008 } = {}) {

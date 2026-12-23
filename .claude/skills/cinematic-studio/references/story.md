@@ -29,6 +29,8 @@ Write three lines before any script.
 
 A line that neither opens the question, makes it bigger, nor answers it goes out, however interesting it is. Interesting extras make people understand less, not more **[study 2]**.
 
+**Stakes.** A fact is not yet a story. Say who could get hurt or what could be lost, the worst that could happen, and what people argue about. Use what is true. Where the frightening version is a myth, show it as the myth, clearly, and then break it: the viewer stays to see which is right. Never invent a danger, an injury or a person.
+
 ## 3. Shape: pick the one that fits, not the one you used last
 A channel where every film has the same skeleton looks machine-made. The examples show the shape; check every fact again before you use one.
 
@@ -69,7 +71,9 @@ Say enough to make the gap clear and too little to close it. Across thousands of
 | What would happen if the Sun disappeared? | The Sun just vanished. And you have no idea. | A question about a thing, against being inside it |
 | Space is dangerous. In 1966 a NASA test went wrong. | He has about fifteen seconds. | Background first, against the clock already running |
 
-Write three hooks of different kinds: an effect without its cause, something that sounds wrong, a clock or a danger. Read them aloud. Use the best; keep the other two to test after posting.
+Write five hooks of different kinds: an effect without its cause, something that sounds wrong, a clock or a danger, an argument people have, a number that seems impossible. Have fresh readers pick. Keep the losers to test after posting.
+
+The first picture is an event, not a portrait: the thing is already falling, breaking or about to hit, and the camera is where that looks biggest.
 
 ## 5. Sequence: what do they wonder now?
 After every line, write what the viewer now wonders. The next line should answer it a little and open something bigger. Where the honest answer is "nothing", the film is over or the line is dead.
@@ -88,6 +92,8 @@ After every line, write what the viewer now wonders. The next line should answer
 - Before the largest moment, take things away: music out, one still picture, a held breath. Then the largest picture and sound together.
 - After it, give the detail people repeat to a friend, and something to measure it by: a grain of rice.
 - Answer the question once, clearly. Then stop.
+- **Show the claim.** A line that says "it would punch through your skull" shows a punch (on a melon or a test dummy, tagged as the myth). The truth then repeats the same picture with the real result. The difference is the payoff.
+- The last line answers the first picture. A new topic in the last line ("the real danger is something else") feels like a second video unless the first picture comes back with it.
 
 One spoken clause, one thing that visibly changes: cut, fill, grow, break, move. A clause that only explains gets a cutaway or a `big` number, never a still picture. Before the reveal word, leave a small silence (`gap` 0.25 to 0.4) and a `riser`.
 

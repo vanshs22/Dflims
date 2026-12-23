@@ -200,7 +200,7 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
     mark('foot' + s, 'foot' + s, mid(a, t3, 0.5)); mark('foottop' + s, 'foot' + s, mid(a, t3, 0.5, V(0, 0.012, 0))); mark('heel' + s, 'foot' + s, a.clone().add(V(0, -0.045, -0.045))); mark('sole' + s, 'foot' + s, mid(a, t3, 0.55, V(0, -0.045, 0)));
     for (let i = 1; i <= 5; i++) { const b = B(`toe${i}-1${s}`), e = B(`toe${i}-2${s}`); if (b && e) mark(`toe${i}${s}`, `toe${i}-1${s}`, mid(wp(b), wp(e), 1.1, V(0, 0.006, 0))); }
     marks['toes' + s] = marks['toe3' + s] || marks['foottop' + s];
-    mark('shoulder' + s, 'upperarm01' + s, J('upperarm01' + s)); mark('elbow' + s, 'lowerarm01' + s, J('lowerarm01' + s)); mark('wrist' + s, 'wrist' + s, w); mark('hand' + s, 'wrist' + s, mid(w, f, 0.7));
+    mark('shoulder' + s, 'upperarm01' + s, J('upperarm01' + s)); mark('shouldertop' + s, 'upperarm01' + s, J('upperarm01' + s).add(V(0, 0.055, 0))); mark('elbow' + s, 'lowerarm01' + s, J('lowerarm01' + s)); mark('wrist' + s, 'wrist' + s, w); mark('hand' + s, 'wrist' + s, mid(w, f, 0.7));
   }
   const air = [], hd = J('head'), hip = mid(J('upperleg01L'), J('upperleg01R'), 0.5), ch = J('spine01');
   mark('head', 'head', hd.clone().add(V(0, 0.06, 0.02))); mark('brain', 'head', hd.clone().add(V(0, 0.085, 0.0))); mark('face', 'head', hd.clone().add(V(0, 0.03, 0.09))); mark('eyes', 'head', hd.clone().add(V(0, 0.045, 0.1))); mark('mouth', 'head', hd.clone().add(V(0, -0.03, 0.1)));
@@ -210,6 +210,7 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
   { // nose, cheeks, throat and windpipe are measured on this person's own skin
     const o = H.meshes.find((m) => /body/i.test(m.material.name)), n = o.geometry.attributes.position.count, nk = J('neck01'), pts = Array.from({ length: n }, (_, i) => o.localToWorld(o.getVertexPosition(i, V()))).filter((p) => p.y > nk.y - 0.08 && Math.abs(p.x - hd.x) < 0.09);
     const front = (y, x = 0) => pts.filter((p) => Math.abs(p.y - y) < 0.012 && Math.abs(p.x - hd.x - x) < 0.012).reduce((m, p) => (p.z > m.z ? p : m), V(hd.x + x, y, -9)), tip = pts.filter((p) => Math.abs(p.x - hd.x) < 0.012 && p.y > hd.y - 0.02 && p.y < hd.y + 0.07).reduce((m, p) => (p.z > m.z ? p : m));
+    mark('forehead', 'head', front(hd.y + 0.092).clone()); mark('crown', 'head', pts.filter((p) => Math.abs(p.x - hd.x) < 0.03).reduce((m, p) => (p.y > m.y ? p : m), V(hd.x, -9, hd.z)).clone().add(V(0, 0.012, 0)));
     mark('nose', 'head', tip.clone().add(V(0, -0.004, -0.004))); for (const [s, x] of [['L', 1], ['R', -1]]) mark('nostril' + s, 'head', tip.clone().add(V(x * 0.0125, -0.003, -0.013))); for (const [s, x] of [['L', 1], ['R', -1]]) mark('wing' + s, 'head', tip.clone().add(V(x * 0.0165, 0.001, -0.007))); mark('nosein', 'head', tip.clone().add(V(0, 0.012, -0.05))); mark('throatback', 'head', V(hd.x, tip.y - 0.012, tip.z - 0.1));
     mark('mouthin', 'head', V(hd.x, tip.y - 0.045, tip.z - 0.045)); for (const [s, x] of [['L', 1], ['R', -1]]) mark('cheek' + s, 'head', front(tip.y - 0.035, x * 0.04).clone());
     let ny = nk.y, nz = 9; for (let y = tip.y - 0.075; y > nk.y - 0.07; y -= 0.004) { const f = front(y); if (f.z > -1 && f.z < nz) { nz = f.z; ny = y; } } ny += 0.046; nz = front(ny).z;   // the neck is where the profile is furthest back, under the chin
