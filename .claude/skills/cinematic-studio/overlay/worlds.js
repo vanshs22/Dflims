@@ -1,8 +1,9 @@
 // Places with their own look: a car on the road, a clinic, the inside of the body, and a block of skin cut open.
 // Everything moves as a pure function of film time through tick(t).
 import * as THREE from 'three';
+import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), rnd = (i, k = 0) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
-function roundBox(w, h, d, r) { const x = w / 2, y = h / 2, s = new THREE.Shape(); s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5); const g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * r, bevelSize: r, bevelThickness: r, bevelOffset: -r, bevelSegments: 4, curveSegments: 6 }); g.translate(0, 0, -d / 2 + r); return g; }
+function roundBox(w, h, d, r) { const x = w / 2, y = h / 2, s = new THREE.Shape(); s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5); const g = new THREE.ExtrudeGeometry(s, { depth: d - 2 * r, bevelSize: r, bevelThickness: r, bevelOffset: -r, bevelSegments: 8, curveSegments: 10 }); g.translate(0, 0, -d / 2 + r); return toCreasedNormals(g, 0.5); }
 const std = (color, roughness = 0.6, o = {}) => new THREE.MeshPhysicalMaterial({ color, roughness, ...o });
 /** soft round backdrop: bright behind the subject, darker at the edges */
 function backdrop(mid, edge, y = 200) {
@@ -15,6 +16,21 @@ function lights(sc, key, keyI, rim, rimI, rimAt = [2.2, 2.2, -2.2]) {
 function box(sc, w, h, d, at, mat, r = 0.03, rot = [0, 0, 0]) { const m = new THREE.Mesh(roundBox(w, h, d, Math.min(r, w / 2.02, h / 2.02, d / 2.02)), mat); m.position.set(...at); m.rotation.set(...rot); m.receiveShadow = true; sc.add(m); return m; }
 function rod(sc, a, b, r, mat) { const A = V(...a), B = V(...b), m = new THREE.Mesh(new THREE.CapsuleGeometry(r, A.distanceTo(B), 8, 16), mat); m.position.copy(A).lerp(B, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), B.sub(A).normalize()); sc.add(m); return m; }
 
+/** a tree crown one metre in radius: leaves in uneven clumps round a dark heart, lit like one soft volume */
+function leaves(clumps = 13, each = 46) {
+  const P = [], N = [], C = [], c = V(), d = V(), a = V(), b = V(), p = V(), core = new THREE.IcosahedronGeometry(1, 2).attributes.position;
+  for (let i = 0; i < clumps; i++) {
+    const h = 1 - 2 * (i + 0.5) / clumps, an = i * 2.4, r = 0.36 + 0.2 * rnd(i, 1), w = Math.sqrt(1 - h * h); c.set(w * Math.cos(an), h * 0.9, w * Math.sin(an)).multiplyScalar(0.62 + 0.12 * rnd(i, 2));
+    for (let j = 0; j < core.count; j++) { d.fromBufferAttribute(core, j); p.copy(c).addScaledVector(d, r * 0.86); P.push(p.x, p.y, p.z); d.addScaledVector(c, 0.8).normalize(); N.push(d.x, d.y, d.z); C.push(0.5, 0.56, 0.45); }
+    for (let j = 0; j < each; j++) {
+      const u = 1 - 2 * (j + 0.5) / each, f = j * 2.4 + i, q = Math.sqrt(1 - u * u); d.set(q * Math.cos(f), u, q * Math.sin(f)); a.set(rnd(j, i) - 0.5, rnd(j, i + 20) - 0.5, rnd(j, i + 40) - 0.5).cross(d).normalize(); b.crossVectors(d, a).addScaledVector(d, 0.7 * rnd(j, i + 60)).normalize();
+      const s = 0.12 + 0.07 * rnd(j, i + 80), n = d.clone().addScaledVector(c, 0.8).normalize(), l = 0.75 + 0.55 * rnd(j, i + 100) + 0.15 * n.y; p.copy(c).addScaledVector(d, r * (0.88 + 0.2 * rnd(j, i + 90)));
+      for (const [x, y] of [[-1, 0], [0, -0.55], [0, 0.55], [0, 0.55], [0, -0.55], [1, 0]]) { P.push(p.x + s * (a.x * x + b.x * y), p.y + s * (a.y * x + b.y * y), p.z + s * (a.z * x + b.z * y)); N.push(n.x, n.y, n.z); C.push(l, l, l * 0.85); }
+    }
+  }
+  const g = new THREE.BufferGeometry(); for (const [n, v] of [['position', P], ['normal', N], ['color', C]]) g.setAttribute(n, new THREE.Float32BufferAttribute(v, 3)); return g;
+}
+
 /** the driver's seat of a moving car. The driver sits at [0, 0], looks along +z; film him through the windscreen ("from": [0..40, 0..12]) */
 export function car(env, w) {
   const sc = new THREE.Scene(); sc.environment = env; sc.environmentIntensity = 0.55;
@@ -24,19 +40,19 @@ export function car(env, w) {
   const rc = document.createElement('canvas'); rc.width = 128; rc.height = 256; const q = rc.getContext('2d'); q.fillStyle = '#5b6068'; q.fillRect(0, 0, 128, 256); q.fillStyle = '#f2efe2'; q.fillRect(61, 20, 6, 110); q.fillRect(5, 0, 4, 256); q.fillRect(119, 0, 4, 256); const rt = new THREE.CanvasTexture(rc); rt.colorSpace = THREE.SRGBColorSpace; rt.wrapT = THREE.RepeatWrapping; rt.repeat.set(1, 16);
   const road = new THREE.Mesh(new THREE.PlaneGeometry(8, 130), new THREE.MeshStandardMaterial({ map: rt, roughness: 0.95 })); road.rotation.x = -Math.PI / 2; road.position.set(1.8, -0.25, -30); sc.add(road);
   const grass = new THREE.Mesh(new THREE.PlaneGeometry(200, 160), std('#86B84E', 1)); grass.rotation.x = -Math.PI / 2; grass.position.set(0, -0.28, -30); sc.add(grass);
-  const N = 70, crown = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 6), std('#5E9E3E', 0.95), N), trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.18, 1.6, 10), std('#7A5636', 0.95), N); crown.frustumCulled = trunk.frustumCulled = false; for (let i = 0; i < N; i++) crown.setColorAt(i, new THREE.Color().setHSL(0.24 + 0.07 * rnd(i, 5), 0.5, 0.36 + 0.14 * rnd(i, 6))); sc.add(crown, trunk);
+  const N = 70, crown = new THREE.InstancedMesh(leaves(), std('#A9D07A', 0.95, { vertexColors: true, side: THREE.DoubleSide }), N), trunk = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.12, 0.18, 1.6, 10), std('#7A5636', 0.95), N); crown.frustumCulled = trunk.frustumCulled = false; for (let i = 0; i < N; i++) crown.setColorAt(i, new THREE.Color().setHSL(0.24 + 0.07 * rnd(i, 5), 0.5, 0.36 + 0.14 * rnd(i, 6))); sc.add(crown, trunk);
   // the cabin (UK car: the driver sits on the right, the empty seat is at his left)
   const dark = std('#2B2F36', 0.7), trim = std('#3A4049', 0.55), seat = std('#7C5B45', 0.8, { sheen: 0.4 }), paint = std('#D9483B', 0.3, { clearcoat: 1 }), cx = 0.36;
-  for (const sx of [0, 0.74]) { box(sc, 0.5, 0.66, 0.14, [sx, 0.82, -0.27], seat, 0.06, [-0.16, 0, 0]); box(sc, 0.27, 0.17, 0.09, [sx, 1.27, -0.33], seat, 0.04, [-0.1, 0, 0]); box(sc, 0.52, 0.16, 0.5, [sx, 0.42, 0.02], seat, 0.06); }
+  for (const sx of [0, 0.74]) { box(sc, 0.5, 0.66, 0.14, [sx, 0.82, -0.27], seat, 0.069, [-0.16, 0, 0]); box(sc, 0.27, 0.17, 0.09, [sx, 1.27, -0.33], seat, 0.0445, [-0.1, 0, 0]); box(sc, 0.52, 0.16, 0.5, [sx, 0.42, 0.02], seat, 0.06); }
   box(sc, 1.5, 0.5, 0.2, [cx, 0.78, -1.15], seat, 0.08, [-0.2, 0, 0]);   // back bench
-  box(sc, 1.62, 0.2, 0.42, [cx, 0.86, 0.86], dark, 0.08); box(sc, 1.66, 0.05, 0.3, [cx, 0.965, 0.95], trim, 0.025);   // dashboard
+  box(sc, 1.62, 0.2, 0.42, [cx, 0.86, 0.86], dark, 0.099); box(sc, 1.6, 0.06, 0.28, [cx, 0.945, 0.97], dark, 0.029);   // dashboard
   for (const s of [-1, 1]) { const px = cx + s * 0.86; box(sc, 0.09, 0.62, 2.3, [px, 0.62, -0.25], trim, 0.04); rod(sc, [px, 0.96, 0.98], [px - s * 0.12, 1.5, 0.2], 0.028, paint); rod(sc, [px - s * 0.12, 1.5, 0.2], [px - s * 0.12, 1.5, -1.05], 0.03, paint); rod(sc, [px - s * 0.12, 1.5, -1.05], [px, 0.96, -1.45], 0.035, paint); rod(sc, [px - s * 0.06, 0.94, -0.42], [px - s * 0.12, 1.46, -0.42], 0.028, dark); }
   box(sc, 1.56, 0.05, 1.3, [cx, 1.53, -0.43], std('#D8D2C6', 0.95), 0.025); rod(sc, [cx - 0.74, 1.5, 0.2], [cx + 0.74, 1.5, 0.2], 0.028, paint); rod(sc, [cx - 0.74, 1.5, -1.05], [cx + 0.74, 1.5, -1.05], 0.03, paint);
   const wheel = new THREE.Group(), rim = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.016, 20, 64), dark); wheel.add(rim); for (const an of [0.35, Math.PI - 0.35, -Math.PI / 2]) { const s = new THREE.Mesh(roundBox(0.165, 0.03, 0.02, 0.009), trim); s.position.set(Math.cos(an) * 0.085, Math.sin(an) * 0.085, 0); s.rotation.z = an; wheel.add(s); } const hub = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 16), trim); hub.scale.z = 0.4; wheel.add(hub); wheel.position.set(0, 0.86, 0.47); wheel.rotation.x = 0.42; sc.add(wheel);
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), speed = w.speed ?? 11;
   return { scene: sc, key, ao: 0.6, tick(t) {
     rt.offset.y = -((t * speed) / 130 * 16) % 1; wheel.rotation.z = 0.05 * Math.sin(t * 1.3);
-    for (let i = 0; i < N; i++) { const side = i % 2 ? 1 : -1, r = 1 + 1.3 * rnd(i, 1), z = 12 - ((rnd(i, 2) * 90 + t * speed) % 90), px = side > 0 ? 8.5 + 12 * rnd(i, 3) : -4.5 - 12 * rnd(i, 3); crown.setMatrixAt(i, M.compose(V(px, 1.1 + r * 0.9, z), Q, V(r, r * 1.15, r))); trunk.setMatrixAt(i, M.compose(V(px, 0.4, z), Q, V(1, 1, 1))); }
+    for (let i = 0; i < N; i++) { const side = i % 2 ? 1 : -1, r = 1 + 1.3 * rnd(i, 1), z = 12 - ((rnd(i, 2) * 90 + t * speed) % 90), px = side > 0 ? 8.5 + 12 * rnd(i, 3) : -4.5 - 12 * rnd(i, 3); crown.setMatrixAt(i, M.compose(V(px, 1.1 + r * 0.9, z), Q.setFromAxisAngle(V(0, 1, 0), i * 1.7), V(r, r * 1.15, r))); trunk.setMatrixAt(i, M.compose(V(px, 0.4, z), Q, V(1, 1, 1))); }
     crown.instanceMatrix.needsUpdate = trunk.instanceMatrix.needsUpdate = true; } };
 }
 

@@ -73,9 +73,9 @@ function regionAttributes(mesh) {
   for (let i = 0; i < J.count; i++) for (let k = 0; k < 4; k++) { const r = reg[J.getComponent(i, k)], w = W.getComponent(i, k); (r < 4 ? a : b)[i * 4 + (r % 4)] += w; }
   g.setAttribute('aRegA', new THREE.BufferAttribute(a, 4)); g.setAttribute('aRegB', new THREE.BufferAttribute(b, 4));
 }
-const VDEF = 'attribute vec4 aRegA; attribute vec4 aRegB; varying vec4 vRegA; varying vec4 vRegB; varying vec3 vWPos; varying float vFlush; uniform vec4 uSwell[6]; uniform float uSwellK[6]; uniform float uSwellN[6];';
-// skin and clothes pushed out around up to four places (a swollen neck, puffed cheeks)
-const VSWELL = (nrm) => `{ vec3 wq = (modelMatrix * vec4(transformed, 1.0)).xyz, on = normalize(objectNormal), push = vec3(0.0); vFlush = 0.0; for (int i = 0; i < 6; i++) if (abs(uSwellK[i]) > 1e-5) { vec3 dq = wq - uSwell[i].xyz; float e = exp(-dot(dq, dq) / (uSwell[i].w * uSwell[i].w)) * (1.0 - uSwellN[i] * smoothstep(0.036, 0.062, dq.y)) * mix(1.0, smoothstep(-0.03, 0.004, dq.y), uSwellN[i]); transformed += on * uSwellK[i] * e; vFlush += max(uSwellK[i], 0.0) * e * uSwellN[i]; push += dq * (2.0 * uSwellK[i] * e / (uSwell[i].w * uSwell[i].w)); } ${nrm} }\n`;
+const VDEF = 'attribute vec4 aRegA; attribute vec4 aRegB; varying vec4 vRegA; varying vec4 vRegB; varying vec3 vWPos; varying float vFlush; uniform vec4 uSwell[8]; uniform float uSwellK[8]; uniform float uSwellN[8];';
+// skin and clothes pushed out around up to six places (a swollen neck, puffed cheeks)
+const VSWELL = (nrm) => `{ vec3 wq = (modelMatrix * vec4(transformed, 1.0)).xyz, on = normalize(objectNormal), push = vec3(0.0); vFlush = 0.0; for (int i = 0; i < 8; i++) if (abs(uSwellK[i]) > 1e-5) { vec3 dq = wq - uSwell[i].xyz; float e = exp(-dot(dq, dq) / (uSwell[i].w * uSwell[i].w)) * (1.0 - uSwellN[i] * smoothstep(0.036, 0.062, dq.y)) * mix(1.0, smoothstep(-0.03, 0.004, dq.y), uSwellN[i]); transformed += on * uSwellK[i] * e; vFlush += max(uSwellK[i], 0.0) * e * uSwellN[i]; push += dq * (2.0 * uSwellK[i] * e / (uSwell[i].w * uSwell[i].w)); } ${nrm} }\n`;
 const VSET = 'vRegA = aRegA; vRegB = aRegB; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;';
 const FDEF = `uniform vec4 uTint[8]; uniform vec3 uGlow[8]; uniform vec4 uGlove[2]; uniform vec3 uGloveC; uniform vec3 uOpenC; uniform float uOpenR; uniform vec4 uMaskA; uniform vec4 uMaskB; varying vec4 vRegA; varying vec4 vRegB; varying vec3 vWPos; varying float vFlush;
   float openR(){ return uOpenR * clamp(dot(vRegA, uMaskA) + dot(vRegB, uMaskB), 0.0, 1.0); }
@@ -152,12 +152,13 @@ function evenOut(g, times) {
   g.computeVertexNormals();
 }
 
+const turnOf = (b) => b.getWorldQuaternion(new THREE.Quaternion());
 export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, cap = null, mask = null } = {}) {
   const H = heroMan(gltf, A, { hair }), group = new THREE.Group(); group.add(H.group);
   const B = H.B, wp = (b) => { b.updateWorldMatrix(true, false); return b.getWorldPosition(V()); };
   for (const k in H.bones) { const b = H.bones[k]; b.userData.pos0 = b.position.clone(); }
   // glTF loading drops the dots from bone names: recover the side from the last letter
-  const U = { uTint: { value: REGIONS.map(() => new THREE.Vector4(1, 1, 1, 0)) }, uGlow: { value: REGIONS.map(() => V()) }, uOpenC: { value: V() }, uOpenR: { value: 0 }, uMaskA: { value: new THREE.Vector4(1, 1, 1, 1) }, uMaskB: { value: new THREE.Vector4(1, 1, 1, 1) }, uGlove: { value: [new THREE.Vector4(0, -99, 0, 0), new THREE.Vector4(0, -99, 0, 0)] }, uGloveC: { value: new THREE.Color('#4FA3E3') }, uSwell: { value: [0, 1, 2, 3, 4, 5].map(() => new THREE.Vector4(0, 0, 0, 1)) }, uSwellK: { value: [0, 0, 0, 0, 0, 0] }, uSwellN: { value: [0, 0, 0, 0, 0, 0] } };
+  const U = { uTint: { value: REGIONS.map(() => new THREE.Vector4(1, 1, 1, 0)) }, uGlow: { value: REGIONS.map(() => V()) }, uOpenC: { value: V() }, uOpenR: { value: 0 }, uMaskA: { value: new THREE.Vector4(1, 1, 1, 1) }, uMaskB: { value: new THREE.Vector4(1, 1, 1, 1) }, uGlove: { value: [new THREE.Vector4(0, -99, 0, 0), new THREE.Vector4(0, -99, 0, 0)] }, uGloveC: { value: new THREE.Color('#4FA3E3') }, uSwell: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 1)) }, uSwellK: { value: Array(8).fill(0) }, uSwellN: { value: Array(8).fill(0) } };
   const glass = glassBody(U), veil = glassBody(U), ghosts = [], faceBits = []; Object.assign(veil, { colorWrite: false, depthWrite: true });
   for (const o of H.meshes) {
     regionAttributes(o);
@@ -179,7 +180,7 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
     }
     if (/body|ears/.test(n)) [veil, glass].forEach((m, i) => { const s = new THREE.SkinnedMesh(o.geometry, m); s.bind(o.skeleton, o.bindMatrix); s.frustumCulled = false; s.renderOrder = 9 + i; s.visible = false; s.userData.noAO = true; o.parent.add(s); ghosts.push(s); });
   }
-  let hairMesh = null; B('head').traverse((o) => { if (o.isMesh && o.geometry.attributes.color) hairMesh = o; });
+  const sway = []; let hairMesh = null; B('head').traverse((o) => { if (o.isMesh && o.geometry.attributes.color) hairMesh = o; });
   if (hairMesh) { const m = hairMesh.material, pc = m.onBeforeCompile; m.onBeforeCompile = (s) => { pc && pc(s); Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos;').replace('#include <project_vertex>', '#include <project_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vWPos; uniform vec3 uOpenC; uniform float uOpenR;').replace('#include <clipping_planes_fragment>', 'if (distance(vWPos, uOpenC) < uOpenR) discard;'); }; m.customProgramCacheKey = () => 'hairOpen'; }
@@ -187,7 +188,7 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
   // rest joints (bind pose), used to place landmarks and bones
   for (const k in H.bones) H.bones[k].rotation.copy(H.bones[k].rotation);
   const skel = H.meshes.find((o) => o.skeleton).skeleton; skel.pose(); group.updateMatrixWorld(true);
-  for (const o of [...H.meshes]) if (/hair/i.test(o.material.name)) { const hb = B('head'); hb.updateWorldMatrix(true, false); const m = sculptHair(o, H.meshes.find((q) => /body/i.test(q.material.name)), wp(hb).y + 0.045, { cap }), inv = hb.matrixWorld.clone().invert(); m.geometry.applyMatrix4(inv); tintable(m.material, U); hb.add(m); if (mask) { const k = faceMask(H.meshes.find((q) => /body/i.test(q.material.name)), wp(hb), mask); k.geometry.applyMatrix4(inv); hb.add(k); } }
+  for (const o of [...H.meshes]) if (/hair/i.test(o.material.name)) { const hb = B('head'); hb.updateWorldMatrix(true, false); const m = sculptHair(o, H.meshes.find((q) => /body/i.test(q.material.name)), wp(hb).y + 0.045, { cap }), inv = hb.matrixWorld.clone().invert(); m.geometry.applyMatrix4(inv); sway.push(m.material.userData.sway); tintable(m.material, { ...U, uTint: { value: REGIONS.map(() => new THREE.Vector4(1, 1, 1, 0)) }, uGlow: { value: REGIONS.map(() => V()) } });   /* a red face has no red hair */ hb.add(m); if (mask) { const k = faceMask(H.meshes.find((q) => /body/i.test(q.material.name)), wp(hb), mask); k.geometry.applyMatrix4(inv); hb.add(k); } }
   const J = (n) => wp(B(n)), S = (B('upperleg01R') ? J('upperleg01R').y : 0.93) / 0.93;
   const marks = {}, mark = (name, bone, p) => { const b = B(bone); b.updateWorldMatrix(true, false); marks[name] = { b, p: b.worldToLocal(p.clone()) }; };
   const mid = (a, b, k, d = V()) => a.clone().lerp(b, k).add(d);
@@ -201,7 +202,7 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
     marks['toes' + s] = marks['toe3' + s] || marks['foottop' + s];
     mark('shoulder' + s, 'upperarm01' + s, J('upperarm01' + s)); mark('elbow' + s, 'lowerarm01' + s, J('lowerarm01' + s)); mark('wrist' + s, 'wrist' + s, w); mark('hand' + s, 'wrist' + s, mid(w, f, 0.7));
   }
-  const hd = J('head'), hip = mid(J('upperleg01L'), J('upperleg01R'), 0.5), ch = J('spine01');
+  const air = [], hd = J('head'), hip = mid(J('upperleg01L'), J('upperleg01R'), 0.5), ch = J('spine01');
   mark('head', 'head', hd.clone().add(V(0, 0.06, 0.02))); mark('brain', 'head', hd.clone().add(V(0, 0.085, 0.0))); mark('face', 'head', hd.clone().add(V(0, 0.03, 0.09))); mark('eyes', 'head', hd.clone().add(V(0, 0.045, 0.1))); mark('mouth', 'head', hd.clone().add(V(0, -0.03, 0.1)));
   mark('neck', 'neck01', J('neck01').add(V(0, 0.03, -0.02))); mark('neckback', 'neck01', J('neck01').add(V(0, 0.03, -0.045))); mark('chest', 'spine01', ch.clone().add(V(0, -0.02, 0.09))); mark('heart', 'spine01', ch.clone().add(V(0.02, -0.03, 0.05)));
   mark('belly', 'spine04', J('spine04').add(V(0, 0.02, 0.1))); mark('back', 'spine01', ch.clone().add(V(0, 0, -0.09))); mark('spine', 'spine03', J('spine03').add(V(0, 0, -0.045))); mark('spinelow', 'spine05', J('spine05').add(V(0, 0.02, -0.06))); mark('body', 'spine03', J('spine03').add(V(0, 0.05, 0.02)));
@@ -213,8 +214,14 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
     mark('mouthin', 'head', V(hd.x, tip.y - 0.045, tip.z - 0.045)); for (const [s, x] of [['L', 1], ['R', -1]]) mark('cheek' + s, 'head', front(tip.y - 0.035, x * 0.04).clone());
     let ny = nk.y, nz = 9; for (let y = tip.y - 0.075; y > nk.y - 0.07; y -= 0.004) { const f = front(y); if (f.z > -1 && f.z < nz) { nz = f.z; ny = y; } } ny += 0.046; nz = front(ny).z;   // the neck is where the profile is furthest back, under the chin
     mark('throat', 'neck02', V(hd.x, ny + 0.03, nz - 0.028)); mark('windpipe', 'neck01', V(hd.x, ny - 0.004, nz - 0.02)); mark('neckfront', 'neck01', V(hd.x, ny - 0.002, nz)); mark('windpipelow', 'spine01', V(hd.x, ny - 0.05, nz - 0.032)); mark('lungs', 'spine01', V(hd.x, nk.y - 0.11, nk.z - 0.012));
+    const c0 = V(hd.x, ny - 0.02, nz - 0.012), near = pts.filter((p) => p.y < ny + 0.026 && p.y > ny - 0.075 && p.z > nz - 0.075).map((p) => ({ p, d: p.distanceTo(c0) })).sort((a, b) => a.d - b.d), far = near.length ? near[near.length - 1].d : 1;
+    for (let i = 0; i < near.length * 6 && air.length < 150; i++) { const h = (k) => { const v = Math.sin(i * 91.7 + k * 47.3) * 43758.5453; return v - Math.floor(v); }, o = near[Math.floor(h(1) * near.length)], r = 0.0022 + 0.0052 * h(2) ** 2, out = V(o.p.x - hd.x, 0, o.p.z - (nk.z - 0.01)).normalize(), at = o.p.clone().addScaledVector(out, -r - 0.0015 - 0.004 * h(3)); if (air.every((q) => q.w.distanceTo(at) > (q.r + r) * 0.8)) { const b = B(o.p.y < nk.y - 0.02 ? 'spine01' : 'neck01'); b.updateWorldMatrix(true, false); air.push({ b, w: at, p: b.worldToLocal(at.clone()), r, d: o.d / far }); } }
     for (const [s, x] of [['L', 1], ['R', -1]]) mark('lung' + s, 'spine01', V(hd.x + x * 0.062, nk.y - 0.165, nk.z - 0.004)); for (const [s, x] of [['L', 1], ['R', -1]]) mark('neckside' + s, 'neck01', V(hd.x + x * 0.05, ny + 0.004, nz - 0.045));
   }
+
+  // air trapped under the skin of the neck: clear bubbles that spread outwards from the windpipe
+  const bubbleMat = new THREE.MeshPhysicalMaterial({ color: '#DDF6FF', roughness: 0.06, clearcoat: 1, transparent: true, depthWrite: false, emissive: '#5FC4E6', emissiveIntensity: 0.22 }), bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 24, 18), bubbleMat, Math.max(1, air.length)); bubbles.frustumCulled = false; bubbles.visible = false; bubbles.renderOrder = 6; bubbles.userData.noAO = true; group.add(bubbles);
+  bubbleMat.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float rimA = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 1.6); diffuseColor.a = 0.22 + 0.75 * rimA + 0.5 * smoothstep(0.6, 1.6, dot(outgoingLight, vec3(0.33)));\n#include <opaque_fragment>'); };
 
   // skeleton
   const inside = new THREE.Group(), boneMat = organMat('bone', { opacity: 1 }); boneMat.transparent = false; boneMat.depthWrite = true;
@@ -263,8 +270,8 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
     pose(P, f, t, look, touch, eyes = [0, 0], slowF = f) {   // slowF: the same face a little behind, for the head: a mouth may snap, a skull may not
       const r = B('root'); for (const k in H.bones) H.bones[k].position.copy(H.bones[k].userData.pos0);
       const lag = (k) => { const o = [0, 0, 0]; for (const [m, q] of [[slowF, 0.95], [f, -0.95]]) { const e = typeof m === 'string' ? { [m]: 1 } : m; for (const n in e) (MOODS[n]?.[k] || o).forEach((v, i) => (o[i] += v * e[n] * q)); } return o; }, hl = lag('head');
-      face(H, f, 0.95, t, { arms: 1, head: [hl[0] + P.nod + (look ? look[1] : 0), hl[1] + P.turnHead + (look ? look[0] : 0), hl[2]], neck: lag('neck'), spine: lag('spine'), look: eyes });
-      for (const e of ['L', 'R']) { const l = B('orbicularis03.' + e) || B('orbicularis03' + e); if (l && f !== 'asleep' && f !== 'sleepy' && f !== 'crash') l.rotation.x -= 0.07; }   // this cast's lids rest a little low
+      face(H, f, 0.92 + 0.06 * Math.sin(t * 2.1) + 0.02 * Math.sin(t * 5.3), t, { arms: 1, head: [hl[0] + P.nod + (look ? look[1] : 0), hl[1] + P.turnHead + (look ? look[0] : 0), hl[2]], neck: lag('neck'), spine: lag('spine'), look: eyes });
+      for (const e of ['L', 'R']) { const l = B('orbicularis03.' + e) || B('orbicularis03' + e); if (l && f !== 'asleep' && f !== 'sleepy' && f !== 'crash') l.rotation.x -= 0.07; if (l && P.flutter) l.rotation.x += 0.16 * P.flutter * Math.max(0, Math.sin(t * 24)); }   // this cast's lids rest a little low
       group.updateMatrixWorld(true);
       const qg = group.getWorldQuaternion(new THREE.Quaternion()), W = (a) => V(a[0] * S, a[1] * S, a[2] * S).applyMatrix4(group.matrixWorld), dir = (a) => V(...a).applyQuaternion(qg);
       const want = W([P.side, P.hips, P.back]), hips = mid(wp(B('upperleg01L')), wp(B('upperleg01R')), 0.5), par = r.parent; par.updateWorldMatrix(true, false);
@@ -280,22 +287,28 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
       }
       const F0 = {}; for (const e of ['L', 'R']) for (let f = 1; f <= 5; f++) for (let j = 1; j <= 3; j++) { const b = B(`finger${f}-${j}${e}`); if (b) F0[`${f}${j}${e}`] = b.quaternion.clone(); }
       H.curlR(P.curl, P.curl); curlL(P.curl); api.contact = [];
+      const loose = THREE.MathUtils.clamp((0.6 - P.curl) / 0.3, 0, 1); if (loose > 0) for (const s of ['L', 'R']) { const ax = wp(B('finger2-1' + s)).sub(wp(B('finger5-1' + s))).normalize().multiplyScalar(s === 'R' ? 1 : -1); for (let f = 2; f <= 5; f++) { const b = B(`finger${f}-1${s}`); if (b) rotW(b, new THREE.Quaternion().setFromAxisAngle(ax, loose * (0.09 * (f - 3.2) + 0.05 * Math.sin(t * 0.9 + f * 1.3)))); } }   // no two fingers of a resting hand are bent alike
       for (const q of touch || []) if (q.k > 0.001) {
         // solve the arm as if the hand were already there, then blend joint by joint: the hand travels on an arc and lands exactly
         group.updateMatrixWorld(true); const s = q.hand, sx = s === 'R' ? -1 : 1, fb = []; for (let f = 1; f <= 5; f++) for (let j = 1; j <= 3; j++) fb.push(B(`finger${f}-${j}${s}`)); const chain = [B('upperarm01' + s), B('lowerarm01' + s), B('wrist' + s), ...fb].filter(Boolean), from = chain.map((b) => b.quaternion.clone());
         const tipOf = (f, e) => { const a = wp(B(`finger${f}-2${s}`)), b = wp(B(`finger${f}-3${s}`)); return b.addScaledVector(b.clone().sub(a), e); }, qf = (q.frame || group).getWorldQuaternion(new THREE.Quaternion()), D = (a) => V(...a).applyQuaternion(qf), T = q.at(), hint = W([sx * 0.55, 1.02, 0.15]);
-        if (s === 'R') { fb.forEach((b, i) => b && b.quaternion.copy(F0[`${1 + Math.floor(i / 3)}${1 + i % 3}R`])); group.updateMatrixWorld(true); if (q.how === 'press') H.curlR(1, 0.9, [[0.12, 0.1, 0.06], [1.05, 1.2, 0.7], [1.15, 1.25, 0.7], [1.2, 1.3, 0.7]]); else if (q.how === 'pinch') H.curlR(1, 0.35, [[0.55, 0.6, 0.35], [1.05, 1.15, 0.7], [1.15, 1.25, 0.75], [1.2, 1.3, 0.8]]); else H.curlR(0.45, 0.8); }
+        const laid = () => tipOf(2, 0.7).add(tipOf(3, 0.7)).add(tipOf(4, 0.7)).multiplyScalar(1 / 3);
+        if (s === 'R') { fb.forEach((b, i) => b && b.quaternion.copy(F0[`${1 + Math.floor(i / 3)}${1 + i % 3}R`])); group.updateMatrixWorld(true); if (q.how === 'press') H.curlR(1, 0.9, [[0.12, 0.1, 0.06], [1.05, 1.2, 0.7], [1.15, 1.25, 0.7], [1.2, 1.3, 0.7]]); else if (q.how === 'pinch') H.curlR(1, 0.35, [[0.55, 0.6, 0.35], [1.05, 1.15, 0.7], [1.15, 1.25, 0.75], [1.2, 1.3, 0.8]]); else if (q.how === 'rest') H.curlR(1, 0.35, [[0.2, 0.28, 0.16], [0.24, 0.32, 0.18], [0.32, 0.4, 0.22], [0.44, 0.5, 0.28]]); else H.curlR(0.45, 0.8); }
         for (let it = 0; it < 6; it++) {
           group.updateMatrixWorld(true); const w0 = wp(B('wrist' + s));
           if (q.how === 'pinch' && s === 'R') {   // thumb on one side, first finger on the other, the hand in front and a little below
             if (it === 0) H.handFrameR(D([0.42, 0.34, -0.84]).normalize(), D([-0.1, 0.93, 0.34]).normalize()); else { const a = tipOf(2, 0.55).sub(tipOf(1, 0.55)).normalize(); rotW(B('wristR'), new THREE.Quaternion().setFromUnitVectors(a, D([1, 0.12, 0]).normalize())); }
-          } else { const g = q.how === 'press' ? tipOf(2, 0.7) : mid(tipOf(2, 0), tipOf(1, 0), 0.5), d = q.how === 'press' && q.from ? q.from.clone() : T.clone().sub(wp(B('upperarm01' + s))).normalize(); turn(B('wrist' + s), g.sub(w0), d); }
-          group.updateMatrixWorld(true); const g = q.how === 'press' ? tipOf(2, 1.02) : q.how === 'pinch' ? mid(tipOf(2, 0.6), tipOf(1, 0.6), 0.5) : mid(tipOf(2, 0), tipOf(1, 0), 0.5), wq = B('wrist' + s).getWorldQuaternion(new THREE.Quaternion());
+          } else if (q.how === 'rest') turn(B('wrist' + s), laid().sub(w0), D([-sx * 0.55, 0.66, -0.4]));   // from below and in front, where an arm can reach
+          else { const g = q.how === 'press' ? tipOf(2, 0.7) : mid(tipOf(2, 0), tipOf(1, 0), 0.5), d = q.how === 'press' && q.from ? q.from.clone() : T.clone().sub(wp(B('upperarm01' + s))).normalize(); turn(B('wrist' + s), g.sub(w0), d); }
+          group.updateMatrixWorld(true); const g = q.how === 'press' ? tipOf(2, 1.02) : q.how === 'rest' ? laid() : q.how === 'pinch' ? mid(tipOf(2, 0.6), tipOf(1, 0.6), 0.5) : mid(tipOf(2, 0), tipOf(1, 0), 0.5), wq = B('wrist' + s).getWorldQuaternion(new THREE.Quaternion());
           reach(chain[0], chain[1], chain[2], w0.clone().add(T.clone().sub(g)), hint); const b = B('wrist' + s); b.quaternion.copy(b.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wq)); b.updateMatrixWorld(true);   // the reach must not turn the hand away again
         }
-        const g = q.how === 'press' ? tipOf(2, 1.02) : mid(tipOf(2, 0.6), tipOf(1, 0.6), 0.5); let gap = g.distanceTo(T);
+        const g = q.how === 'press' ? tipOf(2, 1.02) : q.how === 'rest' ? laid() : mid(tipOf(2, 0.6), tipOf(1, 0.6), 0.5); let gap = g.distanceTo(T);
         if (q.how === 'pinch' && s === 'R' && q.sides) {   // each finger goes on to its own side until it touches
-          const [L, R] = q.sides(); for (const [f, to] of [[2, L], [1, R]]) for (let it = 0; it < 14; it++) for (const j of [3, 2, 1]) { const b = B(`finger${f}-${j}${s}`), p = wp(b), a = tipOf(f, 0.6).sub(p).normalize(), c = to.clone().sub(p).normalize(); rotW(b, new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(a, c), j === 3 ? 0.25 : 0.6)); }
+          const [L, R] = q.sides(); for (let pass = 0; pass < 5; pass++) {
+          for (const [f, to] of [[2, L], [1, R]]) for (let it = 0; it < 14; it++) for (const j of [3, 2, 1]) { const b = B(`finger${f}-${j}${s}`), p = wp(b), a = tipOf(f, 0.6).sub(p).normalize(), c = to.clone().sub(p).normalize(); rotW(b, new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(a, c), j === 3 ? 0.25 : 0.6)); }
+          const off = L.clone().sub(tipOf(2, 0.6)).add(R.clone().sub(tipOf(1, 0.6))).multiplyScalar(0.5), wb = B('wrist' + s), wq = wb.getWorldQuaternion(new THREE.Quaternion()); if (pass === 4 || off.length() < 0.0005) break;   // both fingers short by the same way: the hand comes closer
+          reach(chain[0], chain[1], chain[2], wp(wb).add(off), hint); wb.quaternion.copy(wb.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(wq)); wb.updateMatrixWorld(true); }
           gap = Math.max(tipOf(2, 0.6).distanceTo(L), tipOf(1, 0.6).distanceTo(R));
         }
         api.contact.push({ how: q.how, gap, width: tipOf(2, 0.6).distanceTo(tipOf(1, 0.6)), k: q.k });
@@ -303,6 +316,13 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
       }
       group.updateMatrixWorld(true); setCaps(); group.updateMatrixWorld(true);
     },
+    headTurn: () => turnOf(B('head')),
+    /** was = the turn of the head a moment ago: the tips of the hair are still partly there */
+    hairSway(was) { const q = turnOf(B('head')).invert().multiply(was), s = q.w < 0 ? -2 : 2; for (const u of sway) u.value.set(q.x * s, q.y * s, q.z * s).clampLength(0, 0.35); },
+    /** 0..1: air creeps out from the windpipe under the skin of the neck */
+    bubbles(k, t) { bubbles.visible = k > 0.002; if (!bubbles.visible) return; const M = new THREE.Matrix4(), inv = group.matrixWorld.clone().invert(); air.forEach((q, i) => { const u = THREE.MathUtils.clamp((k * 1.25 - q.d) / 0.22, 0, 1), r = Math.max(1e-6, q.r * u * u * (3 - 2 * u) * (1 + 0.07 * Math.sin(t * 5 + i * 2.1))), p = q.p.clone(); q.b.localToWorld(p); const sw = V();
+      for (const n of [0, 1, 2, 3, 6, 7]) { const c = U.uSwell.value[n], d = p.distanceTo(V(c.x, c.y, c.z)), a = U.uSwellK.value[n]; if (a > 1e-5) sw.addScaledVector(V(p.x - wp(B('neck01')).x, 0, p.z - wp(B('neck01')).z).normalize(), a * Math.exp(-(d * d) / (c.w * c.w))); }   // the swollen skin takes them along
+      p.add(sw).applyMatrix4(inv); bubbles.setMatrixAt(i, M.makeScale(r, r, r).setPosition(p)); }); bubbles.instanceMatrix.needsUpdate = true; },
     /** coloured gloves: r metres around each hand (0 = none) */
     gloves(color, r) { U.uGloveC.value.set(color); ['handL', 'handR'].forEach((n, i) => { const p = api.at(n); U.uGlove.value[i].set(p.x, p.y, p.z, r); }); },
     tint(region, color, k, glow = 0) { const i = REGIONS.indexOf(region); U.uTint.value[i].set(color.r, color.g, color.b, k); U.uGlow.value[i].set(color.r * glow, color.g * glow, color.b * glow); },
