@@ -15,11 +15,12 @@ One `film.json` describes the whole short. `scripts/film.py` checks it, speaks i
   - `puff` `droplets` `bubbles` `sparks` `dust` `blood`: at (a place), dir or to, size, speed, spread, color.
   - `fire` (lights what is near) `smoke` `steam` `splash` `rain` `snow` `pollen` `jet` are sprays too. `"on": true` runs from the start; `area` [wide, deep] spreads the source, as for rain. `water` {size}: a tank, `fill` is the level. `crowd` {count}: people in rows, `fill` colours that share of them. `custom` {file}: your own three.js file. `skinblock`: a cut block of skin, fat and muscle that `fill` puffs up with air. `rice` `scalpel` `scan` (a ring) `fog` (on a window).
   - `nerve` `artery` `vein` `airway`: of (a person), path (places on the body), branches, squeezeAt. Seen only through open skin.
-  - `ball` `box` `cylinder` `ring` `cone` `arrow` `pencil` (for showing how small something is): color, size, at, hidden. `stick: "man.kneeR"` makes it ride on a place; `at` is then the distance from it.
+  - `ball` `box` `cylinder` `ring` `cone` `arrow` `pencil` (for showing how small something is): color, size, at, hidden. `stick: "man.kneeR"` makes it, or any `ready` or `build` object, ride on a place (`man.handR`: in the hand); `at` is then the distance from it.
   - `planet`: kind (earth moon mars jupiter sun), size (1 = 1 m across), at. `fill` 1 puts its light out; the Earth then shows its city lights. `orbit` {r, speed (rounds a second), start and lean in degrees} makes it circle `at`; the act `fly` lets it go in a straight line.
   - `lock`: a cut-open pin lock. `fill` 0 no key, 1 key in, 2 turned. `"wrong": true` cuts the key wrong: the pins miss the line and it glows red.
   - `helmet`: a glass bubble helmet, `stick: "man.head"`; `fill` mists it.
-  - `ready`: a finished object, `"model": "printing-press"`. `film.py list` says which there are, how large, and what `fill`, `run` and `flow` do to each. `at` is the spot on the floor. Look here first.
+  - `ready`: a finished object, `"model": "printing-press"`. `"words": {"card": "163 marks"}` fills in its named labels, and the action `write` (`part`, `to`) changes them on a word: a price that jumps on the card itself says more than large text above it. `film.py list` says which there are, how large, and what `fill`, `run` and `flow` do to each. `at` is the spot on the floor. Look here first.
+  - `stream`: many copies of a finished object flying from `at` to `to`: `{"is": "stream", "model": "banknote", "at": [1.6, 0.4, 0.3], "to": [0, 0.2, 0], "count": 40, "each": 0.4, "spread": 0.25, "arc": 0.4}`; the action `flow` starts it. For money pouring in, books, coins, letters.
   - `build`: any other object, made of parts. See "Build an object" below. Do this for every object the story is about: a bare `box` on screen looks like a white board, not a window. How to make it look real: references/build-real.md.
   - Shapes and parts take `mat`: plain paint plastic rubber paper wood wet ceramic concrete, metal steel brushed iron chrome copper brass gold rust, glass glow.
 - `beats`: one line of speech and one picture each.
@@ -29,7 +30,7 @@ One `film.json` describes the whole short. `scripts/film.py` checks it, speaks i
 
 `on` = a word from the line, or seconds from its start. `over` = how long it takes.
 
-- `cam`: look ("man.footR"), size (detail, close, medium, wide, huge, metres of height, or `fit`: just far enough to see the whole thing or part), from (front, front-left, left, back, above..., or [degrees round, degrees up]), cut, `push` (slow move in while it holds), `shift` [x, y].
+- `cam`: **name what must be seen and let the camera measure**: `{"look": ["press", "bread"], "size": "fit", "from": [30, 10], "cut": true}` keeps all of them in the picture from the start to the end of the shot, above the captions. Never guess a point in space for a thing that has a name. The picture is tall: two things side by side come out small, so put one behind the other (0.6 m further back) and look from 30 to 50 degrees round, or show them one after the other. All fields: look ("man.footR", or a list of names), size (detail, close, medium, wide, huge, metres of height, or `fit`: just far enough to see the whole thing or part), from (front, front-left, left, back, above..., or [degrees round, degrees up]), cut, `push` (slow move in while it holds), `shift` [x, y].
   - `set`: [actions] that are already true when the shot opens. Anything that changes between two pictures (a hidden prop, a turned head, another colour) goes here, or the shot opens on the old picture for a moment.
 - `do`: who, act, on.
   - person: pose, face, move, turn, look, colour, clear, open, close, pins, calm, touch, letgo, swell, sneeze. `open` with legR, legs, armL, torso, head or bust (head and chest) turns only that part to glass; body turns all of it. `"bones": false` hides the skeleton, brain and head vessels, so one organ is easy to see.
@@ -67,7 +68,7 @@ A wrong name stops the run with the list of right ones. `film.py list` prints ev
 | `shell` | a housing or pipe: `size` [across, high], `wall`, `open` |
 | `coil` `spring` | `size` [across, high], or [wide, high, deep] for a square coil; `turns`, `layers`, `thick` |
 | `gear` `fan` | face the camera: `size` across, `teeth`, `hole`; `blades`, `twist`, `hub`, `wide` (slim blades, as on a wind turbine); both `deep` |
-| `label` | `text`, `size` (height), `color`: a letter or word painted on, faces the camera. For what the real thing carries too: N and S on a magnet, a brand-free plate, a gauge scale. Never to explain a bad picture |
+| `label` | `text`, `size` (height), `wide` (the room it has: long words get smaller), `color`: a letter or word painted on, faces the camera. For what the real thing carries too: N and S on a magnet, a brand-free plate, a gauge scale. Never to explain a bad picture |
 | `group` | `parts` that stay together; `spin`, `axis`: they turn when the object is told to `run` |
 | `ring` | `size` across, `thick`; it faces the camera, `turn` [90, 0, 0] lays it flat |
 | `lathe` | `profile` [[radius, height], ...] from bottom to top: bottle, bulb, bowl, wheel, rocket; `open` |

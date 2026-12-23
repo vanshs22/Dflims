@@ -16,7 +16,7 @@ import { car, clinic, body as insideBody, skinBlock } from './worlds.js';
 /** three.js objects of a film's own: things/<file>.js in its project folder. export default (c, kit) => ({ group, mats?, update?(fill, t, turned, flow, phase), part?(name) }). c = its entry in the cast, kit = { THREE, look, build } */
 const OWN = {};
 export async function loadThings(F) {
-  const all = castOf(F).filter(({ c }) => c.is === 'ready'); if (all.length) { const R = await (await fetch(new URL('./ready.json', import.meta.url))).json(); for (const { c } of all) { if (!R[c.model]) throw new Error(`ready object "${c.model}"? Use ${Object.keys(R)}`); Object.assign(c, { is: 'build', parts: R[c.model].parts }); } }
+  const all = castOf(F).filter(({ c }) => c.is === 'ready' || c.is === 'stream'); if (all.length) { const R = await (await fetch(new URL('./ready.json', import.meta.url))).json(); for (const { c } of all) { if (!R[c.model]) throw new Error(`ready object "${c.model}"? Use ${Object.keys(R)}`); Object.assign(c, { is: c.is === 'stream' ? 'stream' : 'build', parts: R[c.model].parts }); } }
   for (const { c } of castOf(F)) if (c.is === 'custom' && !OWN[c.file]) OWN[c.file] = (await import(new URL(`things/${c.file}.js`, location.href).href)).default;
 }
 function custom(c) {
@@ -110,6 +110,12 @@ const LATE = { nod: 0.08, turnHead: 0.08, elbow: 0.06, wrist: 0.1, hand: 0.16, c
 /** things made of several parts. Each returns { group, mats, update(amount, t) } */
 const MODELS = {
   planet, lock, helmet, build, water, crowd, custom,
+  /** many copies of one finished object flying from "at" to "to" while it is told to "flow": banknotes, coins, books. "count", "size" of each, "spread" in metres, "arc" how high they rise, "speed" */
+  stream: (c) => {
+    const N = c.count ?? 24, one = build({ parts: c.parts }), g = new THREE.Group(), r = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }, D = (c.to || [0, 1, 0]).map((v, j) => v - (c.at || [0, 0, 0])[j]), K = []; one.update(0, 0); const w = c.spread ?? 0.25, z = c.each ?? 0.4;
+    for (let i = 0; i < N; i++) { const q = one.group.clone(true); g.add(q); K.push(q); }
+    return { group: g, mats: one.mats, stream: true, update(k, t, turned, flow, phase) { K.forEach((q, i) => { const s = phase * 0.4 * (c.speed ?? 1) + (c.flow ? 1 : 0) - i / N, u = s - Math.floor(s), e = Math.min(1, u * 8, (1 - u) * 8); q.visible = s > 0 && flow > 0.02 && e > 0.02; q.scale.setScalar(Math.max(1e-3, z * e * Math.min(1, flow))); q.position.set(...D.map((v, j) => v * u + (r(i, j) - 0.5) * 2 * w * (0.3 + 0.7 * Math.sin(Math.PI * u)))); q.position.y += (c.arc ?? 0.4) * 4 * u * (1 - u); q.rotation.set((r(i, 4) - 0.5) * 2 + t * (1 + 2 * r(i, 5)), r(i, 6) * 6.28 + t * (r(i, 7) - 0.5) * 3, (r(i, 8) - 0.5) * 2 + t * (r(i, 9) - 0.5) * 2); }); } };
+  },
   /** a block of skin, fat and muscle; "fill" pushes air in under the skin */
   skinblock: () => { const b = skinBlock(); return { group: b.group, mats: [], update: b.update }; },
   scalpel: () => { const g = new THREE.Group(), steel = new THREE.MeshPhysicalMaterial({ color: '#C9D2DA', metalness: 0.85, roughness: 0.28 }), s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.0065, 0.012, 0.006, 0.036); s.lineTo(-0.003, 0.036); s.lineTo(0, 0); const bl = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.0008, bevelSize: 0.0003, bevelThickness: 0.0003 }), steel), h = new THREE.Mesh(new THREE.CapsuleGeometry(0.0042, 0.1, 6, 16), steel); h.scale.z = 0.5; h.position.set(0.0015, 0.09, 0); g.add(bl, h); g.children.forEach((m) => (m.castShadow = true)); return { group: g, mats: [steel] }; },
@@ -170,6 +176,8 @@ export const VERBS = {
   },
   thing: {
     move: [1, (a, e, t, d) => a.tr.pos.key(t, d, e.to)], turn: [0.8, (a, e, t, d) => a.tr.turn.key(t, d, e.to)], tilt: [0.8, (a, e, t, d) => a.tr.tilt.key(t, d, e.to)], show: [0.45, (a, e, t, d) => a.tr.show.key(t, d, 1)], hide: [0.35, (a, e, t, d) => a.tr.show.key(t, d, 0)],
+    /** new words on a painted label, from this moment on */
+    write: [0, (a, e, t) => { if (!a.M?.write) throw new Error(`${a.n} has no label to write on`); a.M.write(e.part || 'card', e.to); (a.notes ||= []).push({ t, part: e.part || 'card', to: e.to }); a.notes.sort((x, y) => x.t - y.t); }],
     grow: [0.6, (a, e, t, d) => a.tr.size.key(t, d, e.to ?? 1.5)], colour: [0.6, (a, e, t, d) => { const c = colour(e.to); a.tr.tint.key(t, d, [c.r, c.g, c.b, e.amount ?? 0.85, e.glow ?? 0]); }],
     // a machine: its spinning parts turn (turns a second), current runs through its wires
     run: [1, (a, e, t, d) => a.tr.run.key(t, d, e.speed ?? 0.5)], stop: [0.8, (a, e, t, d) => a.tr.run.key(t, d, 0)], flow: [0.5, (a, e, t, d) => a.tr.flow.key(t, d, e.amount ?? 1)],
@@ -190,7 +198,7 @@ function drawBig(q, t) {
     say(q.base || 'normal', 'left', x0, y + 138, '#fff', 50); say(`${q.text || ''} ${Math.round(v)}×`.trim(), 'center', 540, y - 100, '#FFD52E', 130 * (1 + 0.12 * g)); ctx.restore(); return;
   }
   const u = t - q.t, n = q.count ? Math.min(q.count[1], q.count[0] + Math.floor(u / (q.over ?? 1.5) * (q.count[1] - q.count[0] + 1))) : null, step = q.count ? (u % ((q.over ?? 1.5) / (q.count[1] - q.count[0] + 1))) : u, live = !q.count || u < (q.over ?? 1.5) ? step : 1, pop = live < 0.1 ? 0.75 + 0.35 * (live / 0.1) : 1 + 0.1 * Math.max(0, 1 - (live - 0.1) / 0.1), text = q.count ? `${q.label ? q.label + ' ' : ''}${n}` : q.text, out = clamp((q.e - t) / 0.12);
-  ctx.save(); ctx.globalAlpha = out; ctx.translate(540, q.y ?? 420); ctx.scale(pop, pop); ctx.font = `900 ${q.size ?? (q.count ? 130 : 250)}px Inter`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = q.count ? 22 : 34; ctx.strokeStyle = '#14161C'; ctx.strokeText(text, 0, 0); ctx.fillStyle = q.color || '#FFD52E'; ctx.fillText(text, 0, 0); ctx.restore();
+  ctx.save(); ctx.globalAlpha = out; ctx.translate(540, q.y ?? 420); ctx.scale(pop, pop); ctx.font = `900 ${q.size ?? (q.count ? 130 : 250)}px Inter`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = q.count ? 22 : 34; ctx.strokeStyle = '#14161C'; const wide = ctx.measureText(text).width; if (wide > 900) ctx.scale(900 / wide, 900 / wide); ctx.strokeText(text, 0, 0); ctx.fillStyle = q.color || '#FFD52E'; ctx.fillText(text, 0, 0); ctx.restore();
 }
 
 const FLOOR = ['studio', 'room', 'place', 'clinic', 'workshop', 'land', 'city'];   // worlds with a floor at y = 0
@@ -224,7 +232,7 @@ export function buildFilm(E, F) {
       else {
         a.obj = new THREE.Group(); a.spinner = new THREE.Group(); a.obj.add(a.spinner); sc.add(a.obj); a.mats = [];
         if (c.is === 'prop') { const m = A.models[`${si}:${n}`].scene; m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m), z = b.getSize(V()); if (c.height) m.scale.multiplyScalar(c.height / z.y); m.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(m), q = b2.getCenter(V()); m.position.sub(V(q.x, b2.min.y, q.z)); a.spinner.add(m); m.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material = o.material.clone(); a.mats.push(o.material); } }); a.mid = b2.getSize(V()).y / 2; }
-        else if (MODELS[c.is]) { a.M = MODELS[c.is](c); a.mats = a.M.mats; const q = Array.isArray(c.size) ? 1 : c.size || 1; a.M.group.scale.setScalar(q); a.M.group.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(a.M.group); a.mid = b.min.y > -0.02 && c.is !== 'crowd' && c.is !== 'water' ? (b.min.y + b.max.y) / 2 : 0; a.spinner.add(a.M.group); }   // made standing on its own zero: the camera looks at its middle, not at its feet
+        else if (MODELS[c.is]) { a.M = MODELS[c.is](c); a.mats = a.M.mats; const q = Array.isArray(c.size) ? 1 : c.size || 1; a.M.group.scale.setScalar(q); a.M.group.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(a.M.group); a.mid = b.min.y > -0.02 && c.is !== 'stream' && c.is !== 'crowd' && c.is !== 'water' ? (b.min.y + b.max.y) / 2 : 0; a.spinner.add(a.M.group); }   // made standing on its own zero: the camera looks at its middle, not at its feet
         else if (SHAPES[c.is]) { const m = new THREE.Mesh(SHAPES[c.is](), c.mat ? surfaceLook(c.mat, colour(c.color || 'white')) : new THREE.MeshPhysicalMaterial({ color: colour(c.color || 'white'), roughness: 0.35, clearcoat: 0.6, vertexColors: c.is === 'pencil' })); m.castShadow = m.receiveShadow = c.mat !== 'glass'; m.userData.noAO = c.mat === 'glass'; m.scale.set(...(Array.isArray(c.size) ? c.size : [c.size || 0.3, c.size || 0.3, c.size || 0.3])); a.spinner.add(m); a.mats.push(m.material); a.mid = 0; }
         else throw new Error(`"${n}" is "${c.is}": use person, prop, organ, ${Object.keys(FIBRES)}, ${Object.keys(SPRAYS)}, ${Object.keys(SHAPES)}, ${Object.keys(MODELS)}`);
         for (const m of a.mats) m.userData = { c: m.color.clone(), e: m.emissive.clone() };
@@ -237,13 +245,15 @@ export function buildFilm(E, F) {
     const heard = (c, at) => { if (at) Object.defineProperty(c, 'pan', { enumerable: true, get: () => { pose(c.t); place(c.t); const x = at().project(cam).x; return +(clamp(Number.isFinite(x) ? x : 0, -1, 1) * 0.55).toFixed(2); } }); return c; };
 
     // where a name points: "man.footR", "chair", "nerve.kneesideR" or [x, y, z]
-    const find = (q) => { if (Array.isArray(q)) return () => V(...q); const [n, p] = String(q).split('.'), a = cast[n]; if (!a) throw new Error(`nobody called "${n}" in scene ${si + 1}: ${Object.keys(cast)}`);
+    const several = (q) => Array.isArray(q) && typeof q[0] === 'string', boxOf = (q) => { const B = new THREE.Box3(); for (const s of q) { const [n, p] = s.split('.'), a = cast[n]; if (a.kind === 'person') { const at = find(s)(); if (p) B.expandByPoint(at); else { const y = a.obj.getWorldPosition(V()); B.expandByPoint(y).expandByPoint(y.clone().add(V(0, 1.8, 0))).expandByPoint(at.clone().add(V(0.3, 0, 0.2))).expandByPoint(at.clone().add(V(-0.3, 0, -0.2))); } } else if (a.kind === 'thing') { const o = p && a.M?.part?.(p); if (o) B.expandByObject(o, true); else partsIn(a).forEach(([, b]) => B.union(b)); } else B.expandByPoint(find(s)()); } return B; };
+    const find = (q) => { if (several(q)) { q.forEach((s) => find(s)); return () => boxOf(q).getCenter(V()); } if (Array.isArray(q)) return () => V(...q); const [n, p] = String(q).split('.'), a = cast[n]; if (!a) throw new Error(`nobody called "${n}" in scene ${si + 1}: ${Object.keys(cast)}`);
       if (a.kind === 'person') { const k = p || 'body'; if (!a.P.has(k)) a.P.at(k); return () => a.P.at(k); } if (a.kind === 'fibre') return () => cast[a.c.of].P.at(p || a.c.path[a.c.path.length >> 1]);
       if (a.kind === 'organ') return () => cast[a.c.of].P.at('organ:' + a.c.part); if (a.kind === 'spray') return find(a.c.at);
       if (p && a.M?.part) { const o = a.M.part(p); if (!o) throw new Error(`"${q}": no part named "${p}"`); return () => o.getWorldPosition(V()); }
       return () => V(0, a.mid || 0, 0).applyMatrix4(a.obj.matrixWorld); };
     /** "size": "fit": just far enough to see the whole thing or part, in all its states */
-    const fit = (q, [az, el]) => { const [n, p] = String(q).split('.'), a = cast[n]; if (a?.kind !== 'thing') return a?.kind === 'person' ? 2.1 : 1; const o = p && a.M?.part?.(p), B = new THREE.Box3(); for (const k of o ? [0] : [0, 1, 2]) { a.M?.update?.(k, 0); a.obj.updateMatrixWorld(true); if (o) B.setFromObject(o, true); else partsIn(a).forEach(([, b]) => B.union(b)); } const z = B.getSize(V()); const c = Math.abs(Math.cos(az * Math.PI / 180)), s = Math.abs(Math.sin(az * Math.PI / 180)), e = el * Math.PI / 180; return Math.max((z.y * Math.cos(e) + (z.x * s + z.z * c) * Math.abs(Math.sin(e))) * 1.4, (z.x * c + z.z * s) * 2, 0.05); };
+    const fit = (q, [az, el]) => { const [n, p] = String(q).split('.'), a = cast[n]; if (a?.kind !== 'thing') return a?.kind === 'person' ? 2.1 : 1; const o = p && a.M?.part?.(p), B = new THREE.Box3(); for (const k of o ? [0] : [0, 1, 2]) { a.M?.update?.(k, 0); a.obj.updateMatrixWorld(true); if (o) B.setFromObject(o, true); else partsIn(a).forEach(([, b]) => B.union(b)); } return far(B, [az, el]); };
+    const far = (B, [az, el]) => { const z = B.getSize(V()); const c = Math.abs(Math.cos(az * Math.PI / 180)), s = Math.abs(Math.sin(az * Math.PI / 180)), e = el * Math.PI / 180; return Math.max((z.y * Math.cos(e) + (z.x * s + z.z * c) * Math.abs(Math.sin(e))) * 1.4, (z.x * c + z.z * s) * 2, 0.05); };
     const camKeys = [], hits = [], tags = [], bigs = [], cuts = [];
     S.beats.forEach((b, bi) => {
       const li = b.say ? line++ : null, start = li == null ? (T.lines[line - 1]?.end ?? 0) : L(li), id = `scene ${si + 1} beat ${bi + 1}`;
@@ -259,7 +269,7 @@ export function buildFilm(E, F) {
         if (s && (typeof e.sfx === 'string' || !cues.some((c) => Math.abs(c.t - t) < 0.12))) cues.push(heard({ t, type: s, gain: e.gain ?? (typeof e.sfx === 'string' ? 0.5 : au[1] ?? 0.5) }, () => (a.obj ? a.obj.getWorldPosition(V()) : find(e.who.includes('.') || a.kind !== 'person' ? e.who : n)())));
       };
       cams.forEach((c, i) => { const o = camKeys[camKeys.length - 1] || {}, look = c.look ?? o.look, from = c.from ?? o.from ?? 'front-left', ft = Array.isArray(from) ? from : FROM[from]; if (!ft) throw new Error(`${id}: camera from "${from}"? Use ${Object.keys(FROM)} or [degrees round, degrees up]`);
-        const size = c.size ?? o.size ?? 'medium', h = size === 'fit' ? fit(look, ft) : typeof size === 'number' ? size : SIZES[size]; if (!h) throw new Error(`${id}: camera size "${size}"? Use ${Object.keys(SIZES)}`);
+        const size = c.size ?? o.size ?? 'medium', h = size === 'fit' ? (several(look) ? 1 : fit(look, ft)) : typeof size === 'number' ? size : SIZES[size]; if (!h) throw new Error(`${id}: camera size "${size}"? Use ${Object.keys(SIZES)}`);
         const first = bi === 0 && i === 0, t = first ? -99 : Math.max(0, when(c) - (c.cut ? 0 : c.on ? 0.35 : 0.25)); if (c.cut && !first) { cuts.push(t); allCuts.push(t); }   // a cut lands with the actions of its own moment, never before them
         camKeys.push({ look, from, size, fn: find(look), az: ft[0], el: ft[1], h, t, dur: c.cut ? 0 : c.over ?? 1.3, cut: !!c.cut, push: c.push ?? 0.02, shift: c.shift || [0, 0], id });
         if (c.set && !c.cut && !first) throw new Error(`${id}: "set" belongs to a camera with "cut": true`); for (const e of c.set || []) doIt(e, t, true); });
@@ -304,6 +314,7 @@ export function buildFilm(E, F) {
     const pose = (t) => {
       steady(t); W.tick?.(t); stand(t);
       for (const a of Object.values(cast)) if (a.kind === 'thing') {
+        if (a.notes) for (const p of new Set(a.notes.map((q) => q.part))) a.M.write(p, a.notes.filter((q) => q.part === p && q.t <= t).pop()?.to);
         if (a.M?.fade) a.M.fade.opacity = 0.4 * clamp(a.tr.show.at(t) * a.tr.size.at(t)); if (a.M?.update) a.M.update(a.tr.fill.at(t), t, sample(a.turned, t), a.tr.flow.at(t), sample(a.flowed, t));
         const q = a.tr.tint.at(t); for (const m of a.mats) { m.color.copy(m.userData.c).lerp(new THREE.Color(q[0], q[1], q[2]), q[3]); m.emissive.copy(m.userData.e).add(new THREE.Color(q[0] * q[4], q[1] * q[4], q[2] * q[4])); }
       }
@@ -336,6 +347,7 @@ export function buildFilm(E, F) {
     const grid = (t, q) => { const o = []; for (let n = Math.ceil((t - REACH) / G); n * G < t + REACH; n++) o.push([clamp(n * G, q.from, Math.max(q.from, q.to)), Math.cos(Math.PI / 2 * (n * G - t) / REACH) ** 2]); return o; };
     const steady = (t) => { const q = part(t); for (const [u] of grid(t, q)) { let m = seen.get(u); if (!m) seen.set(u, (m = new Map())); if (q.keys.every((k) => m.has(k))) continue; stand(u); for (const k of q.keys) m.set(k, k.fn()); } };
     const calm = (k, t, q) => { const p = V(); let w = 0; for (const [u, x] of grid(t, q)) { p.addScaledVector(seen.get(u).get(k), x); w += x; } return p.multiplyScalar(1 / w); };
+    camKeys.forEach((k, i) => { if (k.size !== 'fit' || !several(k.look)) return; const e = Math.min(S.beats.length ? (camKeys[i + 1]?.t ?? k.t + 3) : 0, k.t + 6), at = (t) => { pose(Math.max(0, t)); return far(boxOf(k.look), [k.az, k.el]); }; k.h = Math.max(at(k.t + 0.02), at(e - 0.05)); });   // all of them, at the start and at the end of the shot
     const aim = (t) => { const q = part(t); let c = null; for (const k of q.keys) { const p = calm(k, t, q), x = c && k.dur > 0 ? io((t - k.t) / k.dur) : 1, kh = k.h * Math.exp(-k.push * clamp(t - Math.max(k.t, at0), 0, 6)); if (!c) { c = { p, az: k.az, el: k.el, h: kh, sx: k.shift[0], sy: k.shift[1] }; continue; }
       const far = c.p.distanceTo(p), arch = k.cut ? 0 : Math.max(0, Math.log(Math.min(2.2, far * 1.5) / Math.max(c.h, kh))) * 4 * x * (1 - x); c = { p: c.p.clone().lerp(p, x), az: c.az + ((((k.az - c.az) % 360) + 540) % 360 - 180) * x, el: c.el + (k.el - c.el) * x, h: Math.exp(Math.log(c.h) + (Math.log(kh) - Math.log(c.h)) * x + arch), sx: c.sx + (k.shift[0] - c.sx) * x, sy: c.sy + (k.shift[1] - c.sy) * x }; } return c; };
     const place = (t) => {

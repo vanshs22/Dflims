@@ -68,8 +68,8 @@ def unpack(F):
     R = json.loads((SKILL / 'overlay/ready.json').read_text()); bad = []
     for s in F.get('scenes', []):
         for n, c in s.get('cast', {}).items():
-            if c.get('is') != 'ready': continue
-            if c.get('model') in R: c.update(is_='ready', **{'is': 'build', 'parts': R[c['model']]['parts']})
+            if c.get('is') not in ('ready', 'stream'): continue
+            if c.get('model') in R: c.update(is_='ready', **{'is': 'stream' if c['is'] == 'stream' else 'build', 'parts': R[c['model']]['parts']})
             else: bad.append(f'{n}: no ready object "{c.get("model")}". There are: {", ".join(R)}')
     return bad
 
@@ -124,6 +124,9 @@ def field_problems(F):
         t = f'scene {i + 1} beat {j + 1}'
         for k in set(b) - BEAT: out.append(f'{t}: a beat has no "{k}"; use {", ".join(sorted(BEAT))}')
         for c in as_list(b.get('cam')):
+            L = c.get('look'); cast = F['scenes'][i].get('cast', {}); L = L if isinstance(L, list) and L and isinstance(L[0], str) else [L] if isinstance(L, str) else []
+            for q in L:
+                if q.split('.')[0] not in cast: out.append(f'{t}: the camera looks at "{q}", which is not in the cast: {", ".join(cast)}')
             for k in set(c) - CAM: out.append(f'{t}: "cam" has no "{k}"; use {", ".join(sorted(CAM))}')
         for e in b.get('do', []) + [x for c in as_list(b.get('cam')) for x in c.get('set', [])]:
             if e.get('act') not in V: out.append(f'{t}: no action "{e.get("act")}"; use {", ".join(sorted(V))}'); continue
@@ -224,7 +227,7 @@ def show_all():
     S = STUDIO / 'assets/shared'; names = lambda d, g: sorted(p.stem if p.is_file() else p.name for p in (S / d).glob(g)); s = (SKILL / 'overlay/film.js').read_text(); o = (SKILL / 'overlay/objects.js').read_text(); n = (SKILL / 'overlay/lands.js').read_text(); keys = lambda t, a, b: re.findall(r'^  (\w+): ', t[t.index(a):t.index(b, t.index(a))], re.M)
     row = lambda k, v: print(f'{k}: {" ".join(v)}'); row('people', names('cast', '*.glb')); row('props on disk (more: fetch_assets.py props <word>)', names('props', '*')); row('skies on disk (more: fetch_assets.py skies <word>)', names('hdri', '*.hdr')); row('music', [f'assets/music/{p.name}' for p in sorted((S / 'music').glob('*'))])
     print('finished objects, {"is": "ready", "model": ...}:'); [print(f'  {k}: {v["about"]}') for k, v in json.loads((SKILL / 'overlay/ready.json').read_text()).items()]
-    row('worlds', ['studio', 'room', 'place', 'micro', 'space', 'car', 'clinic', 'body'] + re.findall(r'\w+', n[n.index('LANDS = {') + 9:n.index('};', n.index('LANDS = {'))])); row('sprays', keys((SKILL / 'overlay/spray.js').read_text(), 'SPRAYS = {', '\n};')); row('ready objects', ['planet', 'lock', 'helmet', 'water', 'crowd', 'skinblock', 'scalpel', 'fog']); row('parts for "build"', keys(o, 'const FORMS = {', '\n};')); row('"mat"', ['glass', 'glow'] + re.findall(r'(\w+): \[', o[o.index('const LOOKS'):o.index('\n};', o.index('const LOOKS'))]))
+    row('worlds', ['studio', 'room', 'place', 'micro', 'space', 'car', 'clinic', 'body'] + re.findall(r'\w+', n[n.index('LANDS = {') + 9:n.index('};', n.index('LANDS = {'))])); row('sprays', keys((SKILL / 'overlay/spray.js').read_text(), 'SPRAYS = {', '\n};')); row('other objects', ['planet', 'stream', 'lock', 'helmet', 'water', 'crowd', 'skinblock', 'scalpel', 'fog']); row('parts for "build"', keys(o, 'const FORMS = {', '\n};')); row('"mat"', ['glass', 'glow'] + re.findall(r'(\w+): \[', o[o.index('const LOOKS'):o.index('\n};', o.index('const LOOKS'))]))
     kinds = {}; [kinds.setdefault(x.split('-')[0], []).append(x) for x in names('sfx', '*.wav')]; print('sounds:'); [print('  ' + ' '.join(v)) for v in kinds.values()]; print('  made by the mixer: ' + ' '.join(LAYERED))
 
 def show_object(P, F, n):
@@ -269,7 +272,7 @@ def look(P, F):
     dark = {r['t'] for r in rep if r and r['world'] == 'space'}   # black round one thing is right in space
     for t in T:   # one plain surface fills the picture: the subject is behind something
         im = Image.open(d / f't{t:.2f}.jpg').convert('L').resize((90, 160)).crop((4, 4, 86, 104)); e = ImageStat.Stat(im.filter(ImageFilter.FIND_EDGES).crop((2, 2, 80, 98))).mean[0]
-        if e < (.6 if t in dark else 2.2): r = next((r for r in rep if r and r['t'] == t), None); bad.append(f'{t}s: nearly empty picture. ' + (f"The camera looks at {r['look']} = {r['at']} from {r['d']} m, {r['h']} m high; in the frame: {', '.join(r['sees']) or 'nothing'}; not in it: {', '.join(r['away']) or 'nothing'}" if r else 'The subject is covered or missing'))
+        if e < (.6 if t in dark else 2.2): r = next((r for r in rep if r and r['t'] == t), None); bad.append(f'{t}s: nearly empty picture. ' + (f"The camera looks at {r['look']} = {r['at']} from {r['d']} m, {r['h']} m high; in the frame: {', '.join(r['sees']) or 'nothing'}; not in it: {', '.join(r['away']) or 'nothing'}" + '. Name what must be seen and let the camera measure: "look": [' + ', '.join(f'"{x}"' for x in r['sees'][:2] or ['name']) + '], "size": "fit"' if r else 'The subject is covered or missing'))
     fs = [d / f't{t:.2f}.jpg' for t in T]; cols = 6; S = Image.new('RGB', (cols * 300, (len(fs) + cols - 1) // cols * 533))
     for i, f in enumerate(fs):
         im = Image.open(f).resize((300, 533)); ImageDraw.Draw(im).text((6, 6), f'shot {sum(c <= T[i] + 1e-6 for c in C)}  {T[i]}s', fill='white', stroke_width=2, stroke_fill='black'); S.paste(im, (i % cols * 300, i // cols * 533))

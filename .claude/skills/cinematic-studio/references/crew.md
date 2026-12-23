@@ -12,7 +12,7 @@ Seven jobs make one film. `film.py crew <name>` reads the project's files, says 
 **Job:** find an angle worth a stranger's half minute, and make sure it is true.
 **Read:** references/story.md steps 1 to 3, references/science.md.
 **Do:** score the topic. Under 8 of 10, look for a stranger angle in the same topic. Pick the shape. Collect facts, each with the source that saw it first; a video or a blog that repeats it is not a source. Write what the film must not claim. List what must be shown and whether it exists (`film.py list`).
-**Hand on:** `story.md` parts 1 to 3, `sources` in `film.json`.
+**Hand on:** `story.md` parts 1 to 3, `sources` in `film.json` as a list of texts, each "who, what: https://...". Search the web for the number or event, open the page itself, and write down the sentence that says it. No sentence, no fact.
 **Send back:** nothing comes before you. Say no to a topic that has no hidden thing to show or no source.
 
 ## Writer
