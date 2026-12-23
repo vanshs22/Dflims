@@ -140,6 +140,9 @@ def name_problems(F, shared=None):
     for i, s in enumerate(F.get('scenes', [])):
         cast = s.get('cast', {})
         if s.get('beats') and not s['beats'][0].get('cam'): out.append(f'scene {i + 1}: the first beat needs "cam"')
+        poses = re.findall(r'^  (\w+):', (t := (SKILL / 'overlay/person.js').read_text())[t.index('POSES = {'):], re.M)
+        for n, c in cast.items():
+            if c.get('is') == 'person' and c.get('pose', 'stand') not in poses[:poses.index('walk') + 1]: out.append(f'{n}: no pose "{c["pose"]}". There are: {", ".join(poses[:poses.index("walk") + 1])}')
         if shared:
             for n, c in cast.items():
                 f = {'person': f"cast/{c.get('model')}.glb", 'prop': f"props/{c.get('model')}/model.gltf"}.get(c.get('is'))
