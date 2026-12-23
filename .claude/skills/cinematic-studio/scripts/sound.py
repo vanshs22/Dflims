@@ -69,7 +69,7 @@ def master(x, goal=-14.0, top=-1.0):
 
 def main(P):
     sp = importlib.util.spec_from_file_location('mix', P / 'tools/mix.py'); M = importlib.util.module_from_spec(sp); sp.loader.exec_module(M); M.SFX_DIR = str(P / 'assets/sfx')
-    cj = json.loads((P / 'data/cues.json').read_text()); script = json.loads((P / 'script.json').read_text()); lines = json.loads((P / 'data/lines.json').read_text())['lines']; dur = float(cj['duration']); N = int(dur * SR) + SR // 10; M.DUR, M.N = dur, N; cues = cj['cues']
+    cj = json.loads((P / 'data/cues.json').read_text()); script = json.loads((P / 'script.json').read_text()); lines = json.loads((P / 'data/lines.json').read_text())['lines']; dur = float(cj['duration']); N = int(dur * SR) + (0 if script.get('loop') else SR // 10); M.DUR, M.N = dur, N; cues = cj['cues']
     v = M.load_audio(P / 'data/narration.wav').mean(1); v = ff(v, 'highpass=f=80,acompressor=threshold=-22dB:ratio=2:attack=6:release=90:makeup=4,equalizer=f=4000:t=q:w=1:g=2.5,deesser=i=0.35')[:, 0]; pk = np.sqrt(np.mean(v[np.abs(v) > .01] ** 2)) * db(9.5); v = ff(v, f'alimiter=level=false:limit={min(1, pk):.4f}:attack=2:release=40')[:, 0]; voice = np.zeros(N); n = min(N, len(v)); voice[:n] = v[:n]
     talk = np.zeros(N, bool)
     for l in lines: talk[int(l['start'] * SR):int(l['end'] * SR)] = True
@@ -100,7 +100,9 @@ def main(P):
         if n > 0 and i >= 0:
             p = (c.get('pan', 0) + 1) * np.pi / 4; L, R = np.cos(p) * 1.414, np.sin(p) * 1.414; fx[i:i + n, 0] += x[:n] * L; fx[i:i + n, 1] += x[:n] * R
             for k, (dl, g) in enumerate([(.019, .10), (.027, .10), (.041, .06), (.053, .06)]): j = i + int(dl * SR); m = min(n, N - j); y = signal.sosfilt(room, x[:m]) if m > 0 else x[:0]; fx[j:j + m, k % 2] += y * g   # the room answers a little, different on each side
-    raw = np.stack([voice, voice], 1) + music + fx; out = master(raw)[:N]; out = np.pad(out, ((0, N - len(out)), (0, 0))); wavfile.write(P / 'data/mix.wav', SR, (np.clip(out, -1, 1) * 32767).astype(np.int16))
+    raw = np.stack([voice, voice], 1) + music + fx; out = master(raw)[:N]; out = np.pad(out, ((0, N - len(out)), (0, 0)))
+    if script.get('loop'): n = int(.015 * SR); out[:n] *= np.linspace(0, 1, n)[:, None]; out[-n:] *= np.linspace(1, 0, n)[:, None]   # the replay joins end to start: no click
+    wavfile.write(P / 'data/mix.wav', SR, (np.clip(out, -1, 1) * 32767).astype(np.int16))
     k = np.sqrt(np.mean(out[talk] ** 2) / np.mean(raw[talk] ** 2)); rep = measure(out); rms = lambda x: 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9); rep['music_under'] = round(rms(voice[talk]) - rms(music[talk]), 1); rep['voice_over_rest'] = round(rms(voice[talk]) - rms((music + fx)[talk]), 1)
     rep['big'] = [dict(t=round(t, 2), over=round(float(20 * np.log10(np.abs(out[int(t * SR):int((t + .5) * SR)]).max() / (np.percentile(np.abs(k * voice[talk]), 99.9) + 1e-9))), 1)) for t in big]; rep['cues'] = len(cues)
     (P / 'data/sound.json').write_text(json.dumps(rep)); print(f"sound: {rep['lufs']:.1f} LUFS, range {rep['range']:.1f}, true peak {rep['peak']:.1f} dB, music {rep['music_under']} dB under the voice, biggest hits {[b['over'] for b in rep['big']]} dB over speech, {len(cues)} cues")

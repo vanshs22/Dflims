@@ -147,11 +147,15 @@
        "cut": true
       },
       {
-       "look": "gen.rotor",
-       "size": 1.25,
+       "look": [
+        0,
+        0.8,
+        0
+       ],
+       "size": 1.5,
        "from": [
-        10,
-        14
+        -10,
+        52
        ],
        "on": "battery",
        "cut": true,
@@ -172,6 +176,14 @@
        "act": "look",
        "to": "gen.rotor",
        "on": "lid"
+      },
+      {
+       "who": "gen",
+       "act": "run",
+       "speed": 0.08,
+       "on": "battery",
+       "over": 0.6,
+       "sfx": false
       }
      ],
      "sfx": [
@@ -190,10 +202,10 @@
      "cam": [
       {
        "look": "gen.rotor",
-       "size": 1.2,
+       "size": 0.95,
        "from": [
-        -22,
-        16
+        -30,
+        26
        ],
        "on": 0,
        "cut": true
@@ -201,13 +213,13 @@
       {
        "look": [
         0,
-        0.72,
+        0.9,
         0
        ],
-       "size": 0.95,
+       "size": 0.8,
        "from": [
-        30,
-        30
+        36,
+        48
        ],
        "on": "copper",
        "cut": true
@@ -280,41 +292,8 @@
    },
    "beats": [
     {
-     "say": "A still magnet does nothing.",
-     "key": "still",
-     "see": "one magnet hangs over a coil; the needle of the meter does not move",
-     "cam": {
-      "look": [
-       0,
-       0.68,
-       0
-      ],
-      "size": 1.55,
-      "from": [
-       16,
-       10
-      ],
-      "on": 0,
-      "cut": true,
-      "push": 0.06
-     },
-     "do": [
-      {
-       "who": "mag",
-       "act": "shake",
-       "amount": 0.25,
-       "on": "nothing"
-      }
-     ],
-     "music": {
-      "level": 0.35,
-      "on": 0
-     },
-     "gap": 0.25
-    },
-    {
-     "say": "But move it...",
-     "key": "move",
+     "say": "Now push a magnet into a coil.",
+     "key": "push",
      "see": "the magnet plunges into the coil, light runs through the wire, the needle jumps",
      "do": [
       {
@@ -325,14 +304,14 @@
         0.7,
         0
        ],
-       "on": "move",
+       "on": "push",
        "over": 0.42,
        "sfx": "whoosh-fast-soft"
       },
       {
        "who": "demo",
        "act": "flow",
-       "on": "move",
+       "on": "push",
        "delay": 0.06,
        "over": 0.15
       },
@@ -340,14 +319,14 @@
        "who": "demo",
        "act": "fill",
        "amount": 1,
-       "on": "move",
+       "on": "push",
        "delay": 0.1,
        "over": 0.16,
        "sfx": "move-spring"
       }
      ],
      "hit": {
-      "on": "move",
+      "on": "push",
       "delay": 0.12,
       "amount": 0.6,
       "play": "impact-medium-firm",
@@ -355,24 +334,47 @@
      },
      "music": {
       "level": 1.1,
-      "on": "move"
+      "on": 0
      },
-     "gap": 0.35
+     "gap": 0.35,
+     "cam": {
+      "look": [
+       0,
+       0.72,
+       0
+      ],
+      "size": 1.75,
+      "from": [
+       16,
+       10
+      ],
+      "on": 0,
+      "cut": true,
+      "push": 0.06,
+      "shift": [
+       0,
+       0.07
+      ]
+     }
     },
     {
      "say": "and it shoves the electricity along the wire.",
      "key": "shoves",
      "see": "very close: beads of light race round the copper as the magnet slides up and down",
      "cam": {
-      "look": "demo.coil",
-      "size": 0.62,
+      "look": "demo",
+      "size": 1.25,
       "from": [
-       -14,
-       8
+       -34,
+       24
       ],
       "on": 0,
       "cut": true,
-      "push": 0.05
+      "push": 0.12,
+      "shift": [
+       0,
+       0.05
+      ]
      },
      "do": [
       {
@@ -510,16 +512,24 @@
      "see": "the magnets on their shaft start to turn, faster and faster",
      "cam": {
       "look": "gen.rotor",
-      "size": 1.25,
+      "size": 1.35,
       "from": [
-       -8,
-       14
+       36,
+       6
       ],
       "on": 0,
       "cut": true,
       "push": 0.08
      },
      "do": [
+      {
+       "who": "gen",
+       "act": "run",
+       "speed": 0.2,
+       "on": 0,
+       "over": 0.2,
+       "sfx": false
+      },
       {
        "who": "gen",
        "act": "run",
@@ -548,14 +558,14 @@
      "cam": [
       {
        "look": [
-        -0.05,
-        0.68,
+        0,
+        0.75,
         0
        ],
-       "size": 1.3,
+       "size": 1.1,
        "from": [
-        14,
-        22
+        8,
+        66
        ],
        "on": 0,
        "cut": true
@@ -563,13 +573,13 @@
       {
        "look": [
         0,
-        1.02,
+        1.0,
         0
        ],
-       "size": 2.1,
+       "size": 2.5,
        "from": [
-        -20,
-        9
+        -52,
+        6
        ],
        "on": "lamp",
        "cut": true,
@@ -661,8 +671,8 @@
    },
    "beats": [
     {
-     "say": "Falling water can spin it.",
-     "key": "water",
+     "say": "Water or steam can turn it.",
+     "key": "turn",
      "see": "water crashes onto the wheel of the same generator; it spins, the lamp on top burns",
      "cam": {
       "look": [
@@ -686,156 +696,6 @@
        "gain": 0.7
       }
      ]
-    }
-   ]
-  },
-  {
-   "world": {
-    "is": "workshop",
-    "color": "#5A3B30"
-   },
-   "cast": {
-    "gen": {
-     "is": "ready",
-     "model": "generator",
-     "at": [
-      0,
-      0.0,
-      0
-     ],
-     "fill": 1,
-     "run": 1.0,
-     "flow": 1
-    },
-    "lamp": {
-     "is": "ready",
-     "model": "lamp",
-     "at": [
-      0,
-      1.03,
-      0
-     ],
-     "fill": 1
-    },
-    "pipe": {
-     "is": "build",
-     "at": [
-      -0.95,
-      0.3,
-      0.12
-     ],
-     "parts": [
-      {
-       "is": "tube",
-       "path": [
-        [
-         -0.5,
-         0.0,
-         0
-        ],
-        [
-         -0.2,
-         0.0,
-         0
-        ],
-        [
-         0.02,
-         0.08,
-         0
-        ],
-        [
-         0.2,
-         0.2,
-         0
-        ]
-       ],
-       "thick": 0.13,
-       "mat": "steel"
-      },
-      {
-       "is": "shell",
-       "size": [
-        0.19,
-        0.05
-       ],
-       "wall": 0.04,
-       "turn": [
-        0,
-        0,
-        -60
-       ],
-       "at": [
-        0.17,
-        0.185,
-        0
-       ],
-       "mat": "iron"
-      },
-      {
-       "is": "box",
-       "size": [
-        0.08,
-        0.26,
-        0.1
-       ],
-       "at": [
-        -0.25,
-        -0.17,
-        0
-       ],
-       "mat": "iron"
-      }
-     ]
-    },
-    "s": {
-     "is": "steam",
-     "at": [
-      -0.72,
-      0.5,
-      0.12
-     ],
-     "dir": [
-      1,
-      0.55,
-      0.1
-     ],
-     "on": true,
-     "count": 900,
-     "speed": 1.5,
-     "spread": 0.16,
-     "size": 0.03,
-     "life": 0.9
-    }
-   },
-   "beats": [
-    {
-     "say": "So can steam.",
-     "key": "steam",
-     "see": "a pipe blasts steam at the wheel; the magnets race, the lamp burns",
-     "cam": {
-      "look": [
-       -0.2,
-       0.8,
-       0
-      ],
-      "size": 2.0,
-      "from": [
-       -18,
-       8
-      ],
-      "on": 0,
-      "cut": true,
-      "push": 0.08
-     },
-     "sfx": [
-      {
-       "play": "hiss",
-       "on": 0,
-       "dur": 1.0,
-       "gain": 0.6
-      }
-     ],
-     "gap": 0.3
     }
    ]
   },
@@ -939,23 +799,22 @@
    },
    "beats": [
     {
-     "say": "So when you flip a switch tonight, somewhere, a magnet is probably spinning for you.",
-     "key": "magnet",
+     "say": "So when you flip a switch tonight,",
+     "key": "switch",
      "see": "a woman in a dark room; her lamp comes on and lights her face",
      "cam": {
       "look": [
-       0.13,
-       1.2,
-       0
+       "her",
+       "lamp"
       ],
-      "size": 1.5,
+      "size": "fit",
       "from": [
-       12,
+       24,
        6
       ],
       "on": 0,
       "cut": true,
-      "push": 0.06
+      "push": 0.07
      },
      "do": [
       {
@@ -1007,38 +866,31 @@
    },
    "beats": [
     {
-     "say": "And it never touches the wire.",
-     "key": "never",
-     "see": "back in the machine: the magnets whirl past the copper and never touch it",
+     "say": "a spinning magnet is probably why",
+     "key": "magnet",
+     "see": "back to the lit lamp on the machine, the magnets whirling under it",
      "cam": {
       "look": [
-       0.02,
-       0.62,
-       0.1
+       0,
+       1.02,
+       0
       ],
-      "size": 1.05,
+      "size": 2.15,
       "from": [
-       14,
-       12
+       -24,
+       16
       ],
+      "push": 0.08,
       "on": 0,
-      "cut": true,
-      "push": 0.06
+      "cut": true
      },
      "music": {
-      "level": 0.7,
+      "level": 1.0,
       "on": 0
-     },
-     "sfx": [
-      {
-       "play": "rumble",
-       "on": 0,
-       "dur": 2.4,
-       "gain": 0.45
-      }
-     ]
+     }
     }
    ]
   }
- ]
+ ],
+ "loop": true
 }

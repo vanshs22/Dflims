@@ -178,7 +178,7 @@ def chunks(line, key=None):
 def write_script(P, F):
     L = [{'text': b['say'], 'caps': chunks(b['say'], b.get('key')), **({'gap': b['gap']} if 'gap' in b else {})} for _, _, b in beats(F) if b.get('say')]
     v = F.get('voice', {})
-    (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'am_michael'), 'speed': v.get('speed', 1.05), 'lead': v.get('lead', 0.1), 'outro': v.get('outro', 0.4), 'gap': v.get('gap', 0.16),
+    (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'am_michael'), 'speed': v.get('speed', 1.05), 'lead': v.get('lead', 0.1), 'outro': v.get('outro', 0.05 if F.get('loop') else 0.4), 'loop': bool(F.get('loop')), 'gap': v.get('gap', 0.16),
         'music': F.get('music', 'bed_documentary'), 'lines': L}, indent=1))
 
 BLUR = '''    const RATE = +(new URLSearchParams(location.search).get('fps') || 30);
@@ -188,8 +188,11 @@ def sync(P):
     for f in [*(SKILL / 'overlay').glob('*.js'), SKILL / 'overlay/ready.json']: shutil.copy(f, P / 'src/core' / f.name)
     shutil.copy(SKILL / 'template/shots.js', P / 'src/shots.js'); m = P / 'src/main.js'; t = m.read_text()   # motion blur: only where something moves fast, never across a cut, as long as half a picture
     m.write_text(re.sub(r'(    const RATE = .*\n)?    OP\.draw = BLUR < 2.*', lambda _: BLUR, t).replace(' drawCaption(t);', ' drawCaption(window.__capT ?? t);'))   # words stay sharp
+    m = P / 'src/core/captions.js'; m.write_text(m.read_text().replace(*CAPEND))
     m = P / 'src/core/moods.js'; t = m.read_text()
     if 'MOODS' not in t: m.write_text(t.replace('t * f * 2.7', 't * f * 0.43') + '\nexport { P as MOODS };\n')   # a tremble no picture rate can show only flickers
+
+CAPEND = ('end = T.lines[c.line].end + 0.1;', 'end = Math.min(T.lines[c.line].end + 0.1, (T.lines[c.line + 1]?.start ?? 1e9) - 0.07);')   # a caption must not spill over the cut into the next shot
 
 def run(cmd, P, **env):
     e = {**os.environ, **env}
@@ -257,6 +260,73 @@ def show_object(P, F, n):
     bad = [f"{q['who']} is under the floor (down to {q['y']} m): raise the whole object, its \"at\" is its middle" for x in R for q in x['low']] + [f'{k or "a part"} at {xyz} touches nothing: does it hang in the air?' for k, *xyz in r['loose']]
     print('\n'.join('- ' + b for b in dict.fromkeys(bad)) or 'EVERY PART IS HELD AND ABOVE THE FLOOR'); print('Look at the picture: would a stranger name this thing without a label? What is missing next to a real photo of it?')
 
+def same_view(a, b):
+    """two camera states (__film.probe) that a viewer would call the same picture"""
+    far = lambda p, q: sum((x - y) ** 2 for x, y in zip(p, q)) ** .5; h = max(a['h'], b['h'])
+    return far(a['camera'], b['camera']) < .3 * h and far(a['aim'], b['aim']) < .15 * h and min(a['h'], b['h']) > .75 * h
+
+def repeats(P, F, C):
+    """shots that show the viewer a picture already seen. With "loop" the last may repeat the first"""
+    mid = [round((a + b) / 2, 2) for a, b in zip(C, C[1:])]
+    S = json.loads(run(['node', 'tools/capture.mjs', 'eval', '(' + json.dumps(mid) + ').map(t => __film.probe(t))'], P, QS='&res=0.1&aa=0'))
+    worlds = [s.get('world', {}).get('is', 'studio') for s in F['scenes']]; starts = json.loads(run(['node', 'tools/capture.mjs', 'eval', '__film.scenes()'], P, QS='&res=0.1&aa=0'))
+    w = [worlds[max(i for i, s in enumerate(starts) if s <= t)] for t in mid]; out = []
+    for j in range(len(mid)):
+        if F.get('loop') and j == len(mid) - 1: continue
+        i = next((i for i in range(j) if S[i] and S[j] and w[i] == w[j] and same_view(S[i], S[j])), None)
+        if i is not None: out.append(f'shot {j + 1} ({mid[j]}s) shows the same view as shot {i + 1}: change side, height or distance, or show something else')
+    return out
+
+def loop_check(P, F, dur):
+    """the last frame beside the first: a loop is seamless when they match"""
+    from PIL import Image, ImageChops, ImageStat
+    T = [0.0, round(dur - 1 / 30, 3)]; run(['node', 'tools/capture.mjs', 'frames', 'review/loop', ','.join(map(str, T))], P, QS='&res=0.6&nocaps=1')
+    a, b = (Image.open(P / f'review/loop/t{t:.2f}.jpg').convert('RGB') for t in T)
+    S = Image.new('RGB', (600, 533)); S.paste(b.resize((300, 533)), (0, 0)); S.paste(a.resize((300, 533)), (300, 0)); S.save(P / 'review/loop.jpg', quality=90)
+    d = sum(ImageStat.Stat(ImageChops.difference(a.resize((90, 160)), b.resize((90, 160)))).mean) / 3; print(P / 'review/loop.jpg', f'(last | first) difference {d:.1f} of 255')
+    miss = sorted(set(F['scenes'][0].get('cast', {})) ^ set(F['scenes'][-1].get('cast', {})))
+    return [f'loop: the last picture does not run into the first (difference {d:.0f}, over 8). Give the last scene the same cast and settings as the first' + (f'; only in one of them: {", ".join(miss)}' if miss else '')] if d > 8 else []
+
+def frames(P):
+    """every frame of the preview: one-frame pops, long stills, and numbered sheets of 60 to read by eye"""
+    from PIL import Image, ImageDraw, ImageChops, ImageStat
+    d = P / 'review/frames'; shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-i', P / 'renders/preview.mp4', '-vf', 'scale=216:384', '-qscale:v', '3', d / '%05d.jpg'], check=True)
+    F = sorted(d.glob('*.jpg')); G = [Image.open(f).convert('L').crop((0, 0, 216, 240)) for f in F]; diff = lambda a, b: ImageStat.Stat(ImageChops.difference(a, b)).mean[0]   # above the captions
+    step = [diff(a, b) for a, b in zip(G, G[1:])]; bad = [f'frame {i + 1}: one-frame pop' for i in range(1, len(G) - 1) if min(step[i - 1], step[i]) > 12 and diff(G[i - 1], G[i + 1]) < 4]
+    for i, n in runs(step): bad.append(f'frames {i + 1}-{i + n + 1}: {n / 30:.1f} s with next to no change')
+    for k in range(0, len(F), 60):
+        S = Image.new('RGB', (10 * 216, 6 * 384))
+        for i, f in enumerate(F[k:k + 60]):
+            x = Image.open(f); q = ImageDraw.Draw(x); q.rectangle([0, 0, 58, 18], fill='black'); q.text((4, 3), f.stem, fill='yellow'); S.paste(x, (i % 10 * 216, i // 10 * 384))
+        S.save(d / f'sheet-{k // 60:02d}.jpg', quality=88)
+    print(f'{len(F)} frames, sheets: {d}/sheet-*.jpg'); print('\n'.join('- ' + b for b in bad) or 'NO POPS OR LONG STILLS')
+
+def runs(step, low=.6, least=45):
+    """[(first index, length)] of stretches with next to no change"""
+    out, n = [], 0
+    for i, v in enumerate(step + [1e9]):
+        if v < low: n += 1; continue
+        if n >= least: out.append((i - n, n))
+        n = 0
+    return out
+
+def join_db(x, sr):
+    """loudness of the last and the first 50 ms: what the ear gets at the replay"""
+    import numpy as np
+    n = sr // 20; level = lambda s: 20 * float(np.log10(np.sqrt(np.mean(s.astype(float) ** 2)) + 1e-9)); return level(x[-n:]), level(x[:n])
+
+def listen(P, F):
+    """what the mix measures, and (with Earshot installed) what is in it"""
+    from scipy.io import wavfile
+    sr, x = wavfile.read(P / 'data/mix.wav'); x = x / 32768; r = json.loads((P / 'data/sound.json').read_text())
+    print(f"{len(x) / sr:.2f} s, {r['lufs']:.1f} LUFS, range {r['range']:.1f}, true peak {r['peak']:.1f} dB, music {r['music_under']} dB under the voice")
+    if F.get('loop'): a, b = join_db(x, sr); print(f'loop join: end {a:.0f} dB, start {b:.0f} dB' + (' - a jump the ear hears; match the music "level" of the last and first beat' if abs(a - b) > 12 else ''))
+    print('cues:', ', '.join(f"{c['t']:.2f} {c['type']}" for c in json.loads((P / 'data/cues.json').read_text())['cues']))
+    exe = os.environ.get('EARSHOT') or shutil.which('earshot')
+    if not exe: return print('Earshot is not installed, so nothing has listened to the mix: github.com/Leonxlnx/earshot (set EARSHOT to its command)')
+    print(subprocess.run([exe, 'timeline', str(P / 'data/mix.wav')], text=True, capture_output=True, env={**os.environ, 'EARSHOT_OFFLINE': '1'}).stdout)
+
 def look(P, F):
     dur = json.loads((P / 'data/lines.json').read_text())['duration']; C = [0] + cuts_of(P) + [dur]; T = sorted({round(t, 2) for a, b in zip(C, C[1:]) for t in ((a + .1, b - .08) if b - a < 1.6 else (a + .1, (a + b) / 2, b - .08))})
     d = P / 'review/look'; shutil.rmtree(d, ignore_errors=True)
@@ -279,7 +349,8 @@ def look(P, F):
     fs = [d / f't{t:.2f}.jpg' for t in T]; cols = 6; S = Image.new('RGB', (cols * 300, (len(fs) + cols - 1) // cols * 533))
     for i, f in enumerate(fs):
         im = Image.open(f).resize((300, 533)); ImageDraw.Draw(im).text((6, 6), f'shot {sum(c <= T[i] + 1e-6 for c in C)}  {T[i]}s', fill='white', stroke_width=2, stroke_fill='black'); S.paste(im, (i % cols * 300, i // cols * 533))
-    S.save(P / 'review/look.jpg', quality=90); print(P / 'review/look.jpg'); print('\n'.join('- ' + b for b in bad) or 'FRAMING OK'); return bad
+    S.save(P / 'review/look.jpg', quality=90); bad += repeats(P, F, C) + (loop_check(P, F, dur) if F.get('loop') else [])
+    print(P / 'review/look.jpg'); print('\n'.join('- ' + b for b in bad) or 'FRAMING OK'); return bad
 
 KINDS = {'ideal': 3, 'nearby': 3, 'casual': 2, 'skeptic': 1, 'fan': 1}
 WHY = ('slow', 'confusing', 'preachy', 'seen-it', 'unbelievable', 'ugly', 'too-long', 'not-for-me')
@@ -308,10 +379,10 @@ def scroll(P, F):
         sheet.append(f'{a:4.1f}-{t:4.1f}s  SAID: {b.get("say", "(no words)")}\n             SEEN: {b.get("see", "")}')
     body = '\n'.join(sheet); key = hashlib.md5(body.encode()).hexdigest()[:8]; flip = int(key, 16) % 2; (P / 'review').mkdir(exist_ok=True); R = [a for a in (json.loads(q.read_text()) for q in sorted((P / 'review').glob('scroll-[123].json'))) if a.get('key') == key]; A = {k: [v for a in R for v in a[k]] for k in ('viewers', 'control')}
     if R:
-        V, C = A['viewers'], A['control']; print(f"{len(R)} readers. Stayed to the end: this film {sum(v.get('second') is None for v in V)} of {len(V)}, the dull control {sum(v.get('second') is None for v in C)} of {len(C)} (a rehearsal; a difference of a few people is chance)"); print('\n'.join('- ' + x for x in tally(V)) or 'nobody left'); print('Fix what several people name, ignore the count.'); return True
+        V, C = A['viewers'], A['control']; print(f"{len(R)} readers. Stayed to the end: this film {sum(v.get('second') is None for v in V)} of {len(V)}, the dull control {sum(v.get('second') is None for v in C)} of {len(C)} (a rehearsal; a difference of a few people is chance)"); print('\n'.join('- ' + x for x in tally(V)) or 'nobody left'); print(f"Watched it again: this film {sum(bool(v.get('again')) for v in V)} of {len(V)}, the control {sum(bool(v.get('again')) for v in C)}"); print('Fix what several people name, ignore the count.'); return True
     (P / 'review/scroll.txt').write_text(f"""Ten different strangers see two shorts, A and B, in their feed, hours apart. Play each one alone, neither kind nor harsh, never changing an earlier answer. SEEN is the 3D animation on screen; it is not spoken.
 Cast: {', '.join(f'{n} {k}' for k, n in KINDS.items())} (ideal = made for them, nearby = same interests, casual = no stake, skeptic = tired of such videos, fan = easy to please).
-Each says the second they would scroll away, or null if they stay to the end; why (one of: {', '.join(WHY)}); the exact words or picture at that moment, and what would have kept them.
+Each says the second they would scroll away, or null if they stay to the end; why (one of: {', '.join(WHY)}); the exact words or picture at that moment, and what would have kept them. For those who stay: "again" true if the ending made them watch it again.
 
 SHORT A
 {CONTROL if flip else body}
@@ -319,7 +390,7 @@ SHORT A
 SHORT B
 {body if flip else CONTROL}
 
-Write review/scroll-N.json (N = your reader number, 1, 2 or 3), the same ten people in the same order in both lists: {{"key": "{key}", "{'control' if flip else 'viewers'}": [ten answers to short A], "{'viewers' if flip else 'control'}": [ten answers to short B]}}. One answer looks like this: {{"kind": "ideal", "who": "...", "second": 4.5, "why": "slow", "said": "...", "keep": "..."}}
+Write review/scroll-N.json (N = your reader number, 1, 2 or 3), the same ten people in the same order in both lists: {{"key": "{key}", "{'control' if flip else 'viewers'}": [ten answers to short A], "{'viewers' if flip else 'control'}": [ten answers to short B]}}. One answer looks like this: {{"kind": "ideal", "who": "...", "second": 4.5, "why": "slow", "said": "...", "keep": "...", "again": false}}
 """); print(P / 'review/scroll.txt'); print('NOT TESTED YET: give that sheet, and nothing else, to three fresh readers (numbers 1, 2, 3); then run this again'); return True
 
 def motion_problems(d, fps):
@@ -365,6 +436,10 @@ def self_test():
              [{'say': 'But the nerve is squeezed flat here, and nothing gets through to the brain.', 'see': 'a nerve is squeezed under the knee', 'cam': {'look': 'man'}}] * 3}]}
     good['question'] = 'why does it go numb'; assert 'first second' not in ' '.join(story_notes(good)) and '"see"' not in ' '.join(story_notes(good)); assert name_problems(good) == []
     g2 = json.loads(json.dumps(good)); g2['scenes'][0]['beats'][0].update(do=[], sfx=[]); assert 'first second' in ' '.join(story_notes(g2))
+    cam = {'camera': [0, 1, 2], 'aim': [0, 1, 0], 'h': 2.0}; assert same_view(cam, {**cam, 'camera': [.2, 1, 2]}) and not same_view(cam, {**cam, 'camera': [2, 1, 0]}) and not same_view(cam, {**cam, 'h': 1.0})
+    assert runs([1] * 5 + [0] * 50 + [1]) == [(5, 50)] and runs([0] * 10) == []
+    import numpy as np; x = np.r_[np.full(800, .001), np.full(800, .5)]; a, b = join_db(x, 8000); assert a - b > 40
+    assert 'T.lines[c.line + 1]' in CAPEND[1]
     assert tally([{'second': None}] * 7 + [{'second': 12, 'why': 'slow', 'said': 'x', 'keep': 'y'}] * 3)[0].startswith('3 left, slow')
     assert motion_problems([2] * 60, 15) == [] and 'frozen' in motion_problems([2] * 14 + [.1] * 40, 15)[0] and 'changes fast' in motion_problems([2] * 14 + [20] * 7 + [2] * 14, 15)[0] and motion_problems([2] * 14 + [90] + [2] * 14, 15) == []
     bad = json.loads(json.dumps(good)); bad['scenes'][0]['beats'][0]['do'][0]['on'] = 'banana'; assert 'banana' in name_problems(bad)[0]
@@ -425,6 +500,8 @@ if __name__ == '__main__':
     if mode == 'scroll': sys.exit(0 if scroll(P, F) else 1)
     if mode == 'look' and look(P, F): sys.exit(1)
     if mode == 'mute': mute(P)
+    if mode == 'frames': frames(P)
+    if mode == 'listen': listen(P, F)
     if mode == 'smooth':
         sys.path.insert(0, str(SKILL / 'scripts')); import motion_check; j = motion_check.jumps(motion_check.probe(P)); print('\n'.join('- look at: ' + x for x in j) or 'SMOOTH')
     if mode == 'clip':

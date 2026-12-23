@@ -20,6 +20,7 @@ Seven jobs make one film. `film.py crew <name>` reads the project's files, says 
 **Read:** references/story.md from step 4, and only the facts in `story.md`.
 **Do:** write three hooks that differ in kind, not in wording, and choose one. Write the lines. After each, write what the viewer now wonders; if that is nothing, the line goes. Say it aloud: short words, one idea, a verb you can film. End on the answer, then lead back to the first picture.
 **Where viewers leave:** a row of examples (name only one or two, and show them happening to this same thing); words the picture must hit one by one ("red, blue, red, blue"); a line about something standing still.
+**The join:** see story.md section 6. If the film loops, write the last and first line together and say them aloud one after the other.
 **Hand on:** `story.md` parts 4 to 6, `remember` and `question` in `film.json`.
 **Send back to the producer:** a fact you need that has no source.
 
@@ -43,6 +44,7 @@ Seven jobs make one film. `film.py crew <name>` reads the project's files, says 
 **Job:** put picture, voice, music, effects and silence on the right word.
 **Read:** references/film-file.md, references/sound.md, `story.md`.
 **Do:** write the beats. The thing happens on the word that names it. Cut for a reason: something new to see, or a blow that must land. Hold when it must sink in. Build up before the biggest moment, then go quiet. Everything the new picture needs at a cut goes in its `set`. Run `film.py check` until it says FILE OK and answer its notes.
+**No picture twice:** `film.py look` names shots that show the same view. Change side, height or distance.
 **Hand on:** a finished `film.json`.
 **Send back to the director:** a cut you can give no reason for.
 
@@ -50,6 +52,7 @@ Seven jobs make one film. `film.py crew <name>` reads the project's files, says 
 **Job:** find what is broken before anybody watches.
 **Read:** references/viewers.md.
 **Do:** run `film.py look`, `film.py smooth` and `film.py mute`. Look at every picture of `review/look.jpg` at full size: is the thing whole, clear of the captions, touching what it should, the same as in the last picture? Fix what is broken yourself if it is one field; send the rest to the job that made it.
+**Every frame and the sound:** after a preview, `film.py frames <name>` (one-frame pops, long stills, numbered sheets to read, all of them) and `film.py listen <name>` (loudness, loop join, cues, and what Earshot hears if installed). Numbers cannot say it sounds good: a person listens.
 **Hand on:** `review/analysis-<key>.md` (the command prints the key): what you ran and its result, what you fixed, and the three weakest moments with the reason.
 
 ## Critic

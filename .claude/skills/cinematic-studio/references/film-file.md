@@ -3,7 +3,7 @@
 One `film.json` describes the whole short. `scripts/film.py` checks it, speaks it and renders it. Nobody writes three.js. `film.py new <name> --shape <shape>` gives you a finished starter in that shape: keep its form, replace every line and picture.
 
 ## Top level
-`title`, `remember` (the one sentence a viewer repeats), `question` (what the first picture makes people ask), `sources` (2+), `voice` {name, speed, outro}, `music` (a file in `assets/music/`), `scenes`.
+`loop` (true: the end runs into the start, see story.md), `title`, `remember` (the one sentence a viewer repeats), `question` (what the first picture makes people ask), `sources` (2+), `voice` {name, speed, outro}, `music` (a file in `assets/music/`), `scenes`.
 
 ## Scene
 - `world`: `{"is": "studio", "color": "#62C6F2"}` (default, plain and bright), `room` (floor, wall), `place` (sky), `micro` (color, fog), `space` (black, stars), `car` (a moving road; pose `drive`), `clinic`, `body` (inside someone; color, edge). `workshop` (machine hall with lamps and windows: the place for anything metal; color, floor), `land` (`kind`: grass desert snow rock mars moon lava; `relief` metres of hills, `trees`, `rocks`, `fog` 0 to 1), `sea` (`waves` metres), `city` (a street; `tall`, `"night": true`). In all of these the middle is flat ground at height 0: stand things there. `"light": 0.3` on a world makes it darker (1 is normal). `"sharp": true` on a scene keeps the whole depth in focus.

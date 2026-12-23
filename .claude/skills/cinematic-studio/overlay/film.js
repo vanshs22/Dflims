@@ -212,7 +212,7 @@ function describe(a) {
   return { size: z.toArray().map((v) => +v.toFixed(2)), parts: P.length, from: all.min.toArray().map((v) => +v.toFixed(2)), loose: P.filter((_, i) => String(top(i)) !== main && !stands.has(top(i))).map(([k, b]) => [k, ...b.getCenter(V()).toArray().map((v) => +v.toFixed(2))]), low: lowParts(a) };
 }
 export function buildFilm(E, F) {
-  const shots = [], cues = [], report = [], probes = [], alone = {}, allHits = [], allCuts = []; let line = 0;
+  const shots = [], cues = [], report = [], probes = [], alone = {}, allHits = [], allCuts = []; let line = 0, opening = null;   // "loop": the last picture runs into the first
   const cam = new THREE.PerspectiveCamera(30, 1080 / 1920, 0.02, 200);
   scenesOf(F).forEach((S, si) => {
     const W = WORLDS[S.world?.is || 'studio'](S.world || {}), sc = W.scene, cast = {}, first = line, at0 = si === 0 ? 0 : L(line) - 0.06;
@@ -289,6 +289,8 @@ export function buildFilm(E, F) {
     }
     const sample = (arr, t) => { const f = clamp(t, 0, T.dur + 1.9) * 30, i = Math.floor(f); return arr[i] + ((arr[i + 1] ?? arr[i]) - arr[i]) * (f - i); };
 
+    if (F.loop && si === F.scenes.length - 1) for (const a of Object.values(cast)) if (a.kind === 'thing') for (const k of ['turned', 'flowed']) { const end = sample(a[k], T.dur); a[k] = a[k].map((v) => v - end); }
+
     /** a place on the skin, moved out with any swelling there */
     const onSkin = (name, t) => { const q = find(name)(), [n, p] = String(name).split('.'), o = cast[n]; if (o?.kind !== 'person') return q; for (const [w, s] of Object.entries(o.sw)) { const c = o.P.at(w), k = s.k.at(t), d = c.distanceTo(o.P.at(p || 'body')); if (Math.abs(k) < 1e-4) continue; const out = c.clone().sub(o.P.at(/^neck/.test(w) ? 'neck' : 'head')); out.y = 0; q.addScaledVector(out.normalize(), k * Math.exp(-(d * d) / (s.size * s.size))); } return q; };
     // where everybody and everything stands at time t (no colours, tubes or sprays)
@@ -354,8 +356,13 @@ export function buildFilm(E, F) {
       const c = aim(t), az = (c.az + 3.2 * Math.sin(t * 0.42)) * Math.PI / 180, el = (c.el + 1.0 * Math.sin(t * 0.31 + 1)) * Math.PI / 180, h = c.h * (1 + 0.02 * Math.sin(t * 0.5)), dist = h / (2 * Math.tan(cam.fov * Math.PI / 360)), look = c.p.clone().add(V(-c.sx * h * Math.cos(az), -(0.07 + c.sy) * h, c.sx * h * Math.sin(az)));
       cam.position.set(look.x + dist * Math.sin(az) * Math.cos(el), Math.max(0.03, look.y + dist * Math.sin(el)), look.z + dist * Math.cos(az) * Math.cos(el)); cam.near = Math.min(0.05, dist * 0.1); cam.updateProjectionMatrix(); cam.lookAt(look); for (const q of hits) { const u = t - q.t; if (u > 0 && u < 0.8) { const f = q.k * 0.016 * Math.exp(-u * 6) * (1 - io(u / 0.8)); cam.rotateX(f * Math.sin(u * 34)); cam.rotateY(-f * Math.sin(u * 27)); cam.rotateZ(f * 0.5 * Math.sin(u * 23)); } } cam.updateMatrixWorld(true);
       const b = h > 6 ? h * 0.8 : clamp(h * 0.8, 0.35, 3), away = b > 3 ? b * 1.5 : 4, K = W.key; K.target.position.copy(c.p); K.position.copy(c.p).add(V(-2.4, 2.9, 1.9).applyAxisAngle(V(0, 1, 0), W.follow ? az : 0).normalize().multiplyScalar(away)); Object.assign(K.shadow.camera, { left: -b, right: b, top: b, bottom: -b, near: 0.5, far: b > 3 ? away * 2.2 : 9 }); K.shadow.camera.updateProjectionMatrix(); K.target.updateMatrixWorld(true);
+      if (F.loop && opening && si === F.scenes.length - 1) {   // glide into the camera of the first frame over the end of the last shot
+        const from = Math.max(part(T.dur - 0.01).from, T.dur - 1.6), x = io(clamp((t - from) / (T.dur - from), 0, 1));
+        if (x > 0) { cam.position.lerp(opening.position, x); cam.quaternion.slerp(opening.quaternion, x); cam.near += (opening.near - cam.near) * x; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true); return { ...c, h: h + (opening.h - h) * x, dist: dist + (opening.dist - dist) * x }; }
+      }
       return { ...c, h, dist };
     };
+    if (F.loop && si === 0) { pose(0); const c = place(0); opening = { position: cam.position.clone(), quaternion: cam.quaternion.clone(), near: cam.near, h: c.h, dist: c.dist }; }
     let drawn = false;
     shots.push({ scene: sc, id: `S${String(si + 1).padStart(2, '0')}`, at: at0, note: S.beats.map((b) => b.see).filter(Boolean).join(' / '), transition: si && S.enter ? { type: S.enter, dur: 0.4 } : undefined, draw(lt, d, t, blit) {
       if (!drawn) { drawn = true; this.draw(lt, d, t, () => {}); }   // the first drawing of a scene comes out slightly different (some positions settle in it): do it twice, so slices join
@@ -375,7 +382,7 @@ export function buildFilm(E, F) {
   const probe = (t) => probes.map((f) => f(t)).find(Boolean) || null;
   /** how many moments to mix into one picture: one where little moves, up to n where something flies past */
   window.__blur = (t, fps, n) => { const a = probe(t), b = probe(window.__sameShot(t, t + 0.5 / fps)); let far = 0; for (const k in a) if (Array.isArray(a[k]) && b?.[k]) far = Math.max(far, Math.hypot(...a[k].map((v, i) => v - b[k][i])) / (k === 'camera' || k === 'aim' ? a.h : 1)); return clamp(Math.ceil(far / 0.002), 1, n); };
-  window.__film = { probe, alone: (n, t) => alone[n]?.(t) || null, hits: () => allHits, casters: (i, t) => { shots[i].draw(0, 0, t, () => {}); const o = []; shots[i].scene.traverseVisible((m) => m.isMesh && m.castShadow && o.push([m.name, m.material.name || m.material.type, m.geometry.attributes.position.count])); return o; }, cuts: () => allCuts.filter((c, i) => c > 0 && c - (allCuts[i - 1] ?? -9) > 0.02), report: (t) => report.map((f) => f(t)).find(Boolean) || null, list: () => ({ verbs: Object.fromEntries(Object.entries(VERBS).map(([k, v]) => [k, Object.keys(v)])), poses: Object.keys(POSES), worlds: WORLD_NAMES, things: [...Object.keys(SHAPES), ...Object.keys(MODELS)], colors: Object.keys(COLORS), sizes: Object.keys(SIZES), from: Object.keys(FROM) }) };
+  window.__film = { scenes: () => shots.map((q) => q.at), probe, alone: (n, t) => alone[n]?.(t) || null, hits: () => allHits, casters: (i, t) => { shots[i].draw(0, 0, t, () => {}); const o = []; shots[i].scene.traverseVisible((m) => m.isMesh && m.castShadow && o.push([m.name, m.material.name || m.material.type, m.geometry.attributes.position.count])); return o; }, cuts: () => allCuts.filter((c, i) => c > 0 && c - (allCuts[i - 1] ?? -9) > 0.02), report: (t) => report.map((f) => f(t)).find(Boolean) || null, list: () => ({ verbs: Object.fromEntries(Object.entries(VERBS).map(([k, v]) => [k, Object.keys(v)])), poses: Object.keys(POSES), worlds: WORLD_NAMES, things: [...Object.keys(SHAPES), ...Object.keys(MODELS)], colors: Object.keys(COLORS), sizes: Object.keys(SIZES), from: Object.keys(FROM) }) };
   void Le; return { shots, cues };
 }
 const line0 = (F, si) => F.scenes.slice(0, si).reduce((n, s) => n + s.beats.filter((b) => b.say).length, 0);
