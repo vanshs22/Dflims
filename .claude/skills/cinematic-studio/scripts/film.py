@@ -331,28 +331,21 @@ def loop_check(P, F, dur):
     return [f'loop: the last picture does not run into the first (difference {d:.0f}, over 8). Give the last scene the same cast and settings as the first' + (f'; only in one of them: {", ".join(miss)}' if miss else '')] if d > 8 else []
 
 def frames(P):
-    """every frame of the preview: one-frame pops, long stills, and numbered sheets of 60 to read by eye"""
-    from PIL import Image, ImageDraw, ImageChops, ImageStat
-    d = P / 'review/frames'; shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True)
-    subprocess.run(['ffmpeg', '-v', 'error', '-i', P / 'renders/preview.mp4', '-vf', 'scale=216:384', '-qscale:v', '3', d / '%05d.jpg'], check=True)
-    F = sorted(d.glob('*.jpg')); G = [Image.open(f).convert('L').crop((0, 0, 216, 240)) for f in F]; diff = lambda a, b: ImageStat.Stat(ImageChops.difference(a, b)).mean[0]   # above the captions
-    step = [diff(a, b) for a, b in zip(G, G[1:])]; bad = [f'frame {i + 1}: one-frame pop' for i in range(1, len(G) - 1) if min(step[i - 1], step[i]) > 12 and diff(G[i - 1], G[i + 1]) < 4]
-    for i, n in runs(step): bad.append(f'frames {i + 1}-{i + n + 1}: {n / 30:.1f} s with next to no change')
+    """every frame of the preview: release gates (tone, renderer, still holds), one-frame pops, and numbered sheets of 60 to read by eye"""
+    from PIL import Image, ImageDraw
+    sys.path.insert(0, str(SKILL / 'scripts')); import frame_check, motion_check
+    d = P / 'review/frames'; shutil.rmtree(d, ignore_errors=True); d.mkdir(parents=True); V = P / 'renders/preview.mp4'
+    subprocess.run(['ffmpeg', '-v', 'error', '-i', V, '-vf', 'scale=216:384', '-qscale:v', '3', d / '%05d.jpg'], check=True)
+    F = sorted(d.glob('*.jpg')); G, fps = motion_check.pictures(V); S_ = frame_check.scene(P)
+    bad, notes, m = frame_check.tone(frame_check.video_frames(V), 10, S_['cuts']); bad += frame_check.renderer_problems(S_['gl']) + motion_check.holds(G, fps); notes += motion_check.pops(G, fps)
+    frame_check.contact_sheet(V, json.loads((P / 'data/lines.json').read_text())['lines'], P / 'review/qa_contact_sheet.png')
     for k in range(0, len(F), 60):
         S = Image.new('RGB', (10 * 216, 6 * 384))
         for i, f in enumerate(F[k:k + 60]):
             x = Image.open(f); q = ImageDraw.Draw(x); q.rectangle([0, 0, 58, 18], fill='black'); q.text((4, 3), f.stem, fill='yellow'); S.paste(x, (i % 10 * 216, i // 10 * 384))
         S.save(d / f'sheet-{k // 60:02d}.jpg', quality=88)
-    print(f'{len(F)} frames, sheets: {d}/sheet-*.jpg'); print('\n'.join('- ' + b for b in bad) or 'NO POPS OR LONG STILLS')
-
-def runs(step, low=.6, least=45):
-    """[(first index, length)] of stretches with next to no change"""
-    out, n = [], 0
-    for i, v in enumerate(step + [1e9]):
-        if v < low: n += 1; continue
-        if n >= least: out.append((i - n, n))
-        n = 0
-    return out
+    print(f"{len(F)} frames, sheets: {d}/sheet-*.jpg; luma {m['luma']}, near black {m['black_pct']}%; {P / 'review/qa_contact_sheet.png'}")
+    print('\n'.join('- ' + b for b in bad) or 'FRAMES OK'); print('\n'.join('- look at: ' + n for n in notes)); return bad
 
 def join_db(x, sr):
     """loudness of the last and the first 50 ms: what the ear gets at the replay"""
@@ -504,6 +497,8 @@ def look(P, F):
         for n in sorted({n for r in filter(None, rep) for n in r.get(k, [])}): print('look at:', f"{n} ({next(r['t'] for r in rep if r and n in r.get(k, []))}s) {say}")
     S.save(P / 'review/look.jpg', quality=90); bad += (rig(P, dur) if any(c.get('is') == 'person' for s in F['scenes'] for c in s.get('cast', {}).values()) else []) + physics(P, F, dur) + (loop_check(P, F, dur) if F.get('loop') else [])
     for x in repeats(P, F, C) + happening(P, F, dur): print('look at:', x)   # advice only: a story may want a repeat
+    sys.path.insert(0, str(SKILL / 'scripts')); import frame_check; S_ = frame_check.scene(P)   # advice: the release gate is film.py frames / qa.py
+    for x in frame_check.renderer_problems(S_['gl']) + frame_check.view_gaps(S_['p'], S_['cuts']) + ([f"{len(S_['cuts'])} hard cuts: check each one earns its place"] if len(S_['cuts']) > 2 else []): print('look at:', x)
     print(P / 'review/look.jpg'); print('\n'.join('- ' + b for b in bad) or 'FRAMING OK'); return bad
 
 KINDS = {'ideal': 3, 'nearby': 3, 'casual': 2, 'skeptic': 1, 'fan': 1}
@@ -605,7 +600,6 @@ def self_test():
     good['question'] = 'why does it go numb'; assert 'first second' not in ' '.join(story_notes(good)) and '"see"' not in ' '.join(story_notes(good)); assert name_problems(good) == []
     g2 = json.loads(json.dumps(good)); g2['scenes'][0]['beats'][0].update(do=[], sfx=[]); assert 'first second' in ' '.join(story_notes(g2))
     cam = {'camera': [0, 1, 2], 'aim': [0, 1, 0], 'h': 2.0}; assert same_view(cam, {**cam, 'camera': [.2, 1, 2]}) and not same_view(cam, {**cam, 'camera': [2, 1, 0]}) and not same_view(cam, {**cam, 'h': 1.0})
-    assert runs([1] * 5 + [0] * 50 + [1]) == [(5, 50)] and runs([0] * 10) == []
     still = {'camera': [0, 0, 0], 'h': 1.0, 'where': {'coin': [0, 1, 0]}}
     assert rush([still, {**still, 'where': {'coin': [0, .96, 0]}}], 4) < .25 and rush([still, {**still, 'camera': [0, -3, 0]}], 2) > 1
     assert invisible('Air catches it.', {'coin': {'is': 'build'}}, [still]) == 'Air' and invisible('Air catches it.', {'coin': {'is': 'airflow'}}, [still]) is None and invisible('It lands.', {}, [still]) is None
@@ -692,7 +686,7 @@ if __name__ == '__main__':
     if mode == 'scroll': sys.exit(0 if scroll(P, F) else 1)
     if mode == 'look' and look(P, F): sys.exit(1)
     if mode == 'mute': mute(P, F)
-    if mode == 'frames': frames(P)
+    if mode == 'frames' and frames(P): sys.exit(1)
     if mode == 'listen': listen(P, F)
     if mode == 'smooth':
         sys.path.insert(0, str(SKILL / 'scripts')); import motion_check; j = motion_check.jumps(motion_check.probe(P)); print('\n'.join('- look at: ' + x for x in j) or 'SMOOTH')
