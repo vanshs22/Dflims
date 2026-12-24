@@ -6,6 +6,8 @@ Simulated viewers find weak moments. They cannot tell you how many real people w
 **Before anything is built**, test the words: `film.py scroll <name> --script` (the pictures are what `see` says they should be).
 **After it is built**, the readers must get what is on screen, not what was meant: `film.py mute <name>` makes `review/beats.jpg` (a row per spoken line). A fresh helper who knows nothing describes each row into `review/seen-<key>.txt`. Where that differs from `see`, the director changes the shot.
 
+Ask the director too, against references/story.md: does each line cause the next, is there a "but" turn by about 13 s, does it stop on the payoff (no outro, plea or filler reaction)?
+
 1. `film.py scroll <name>` writes `review/scroll.txt`: what is said and seen, second by second.
 2. Give that file, and nothing else, to three fresh readers (new subagents or chats). Do not say what you hope for. Each writes `review/scroll-N.json`.
 3. `film.py scroll <name>` again lists the reasons, most common first. A reason from two readers about the same moment is worth a fix. One voice is worth a thought.
