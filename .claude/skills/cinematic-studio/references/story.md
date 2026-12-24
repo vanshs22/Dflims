@@ -112,7 +112,7 @@ Whichever you use, the last picture should run into the first, so the replay fee
 **The loop** (the strongest join, when the story allows it): the last line is an open sentence that the first line completes. It must read well both times.
 - Last: "So when you flip a switch tonight, ... a spinning magnet is probably why"
 - First, heard again: "this lamp is on, and nothing touches its wire."
-Put `"loop": true` in `film.json`. Give the last scene the same cast as the first. The camera then glides back to the first frame, spinning parts meet their starting angle, and there is no silent tail. `film.py look` writes `review/loop.jpg` (last frame beside first) and warns if they differ. A story that must end on a resting fact should not loop.
+An open line that a stranger hears as cut off loses more than the loop wins (viewers named it as the reason to leave); if in doubt, finish the sentence. Put `"loop": true` in `film.json`. Give the last scene the same cast as the first. The camera then glides back to the first frame, spinning parts meet their starting angle, and there is no silent tail. `film.py look` writes `review/loop.jpg` (last frame beside first) and warns if they differ. A story that must end on a resting fact should not loop.
 
 ## 7. Words
 | Weak | Better | Why |
