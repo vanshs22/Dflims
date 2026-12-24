@@ -24,7 +24,8 @@ A narrator talking over someone who stands still is the most common way these fi
 - Say it when it is seen. The word and its picture belong to the same moment.
 - Keep the subject clear of the captions, which sit at about 72 to 84 % of the height, and of the top tag.
 - Colour means one thing for the whole film. Red is danger, or red is his shirt, never both.
-- If you need an arrow to explain it, try a closer camera first.
+- If you need an arrow to explain it, try a closer camera first, then `glow` on the part (references/film-file.md). Prefer glow to arrows.
+- At most 2 floating labels on screen at once.
 
 ## One world, action then consequence
 - Every cut shows what the last picture did: the hand lets go, the penny passes the windows, it lands. Same place, same direction, or show the way there.
@@ -51,6 +52,10 @@ There is no right number of cuts and no right length. Ask:
 - Must it sink in, be read or be compared? Hold.
 - Cut on an action, or just before the word that names the new thing.
 - Short pictures belong where things happen fast. A long one is a way of saying "look at this".
+
+## Film-wide fields in `film.json`
+- `"hook_type"`: what the first line is: `premise` (If or When), `effect` (odd result, no cause yet) or `clock` (time running out).
+- `"medical": true`: a body or health film. `script_lint.py` then wants "you" in at least 1 sentence in 4; deliver with "not medical advice".
 
 ## Light and style by subject
 | Subject | World in `film.json` | Look |
