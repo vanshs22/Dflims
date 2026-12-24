@@ -13,6 +13,20 @@ Films made from `film.json` use the table in SKILL.md instead. Here all must pas
 
 Strip: `ffmpeg -i x.mp4 -vf "fps=2,scale=180:320,tile=10x4" -frames:v 1 strip.jpg`
 
+## Release gates (both routes)
+`scripts/qa.py <project> --video x.mp4` must say QA OK on the final MP4. It checks:
+
+| Measure | Pass |
+|---|---|
+| mean luma (median frame) | 0.42 to 0.65 |
+| near black | under 15% of the picture |
+| still hold | none over 0.5 s |
+| loudness | -14 ±1 LUFS |
+| true peak | -1.5 dBTP or lower |
+| voice over music | 18 to 21 LU |
+
+Too dark or too bright: change the light preset (`light`), not the colours one by one. Something invisible inside: a `cut` cutaway or the `glow` verb (references/film-file.md).
+
 ## Gate 3: score every shot 1-5, write the lowest and why
 - **Says the line:** would a muted viewer get the point?
 - **Object quality:** reads as a real thing, with joints joined, materials distinct, no primitive-shape look.
