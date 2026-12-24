@@ -1,9 +1,11 @@
 {
- "title": "What Happens If You Fall Into A Black Hole",
+ "title": "Fall into a black hole? 🕳️",
+ "shape": "what-if",
+ "hook_type": "premise",
  "voice": "am_michael",
- "speed": 1.02,
- "lead": 0.15,
- "outro": 0.5,
+ "speed": 0.9,
+ "lead": 0.1,
+ "outro": 0.05,
  "gap": 0.12,
  "music": "bed",
  "sources": [
@@ -14,34 +16,64 @@
  ],
  "lines": [
   {
-   "text": "What if you fell into a black hole?",
-   "caps": "What if | you fell | into a | black hole?",
-   "gap": 0.14
+   "text": "If you fall into a small black hole, watch your feet.",
+   "caps": "If you fall | into a small | black hole, | watch your feet.",
+   "gap": 0.12
   },
   {
-   "text": "Near a small one, gravity pulls your feet harder than your head,",
-   "caps": "Near a | small one, | gravity pulls | your feet | harder | than your head,",
-   "gap": 0.14
+   "text": "At first, its gravity just pulls you in, faster and faster.",
+   "caps": "At first, | its gravity | just pulls you in, | faster | and faster.",
+   "gap": 0.12
   },
   {
-   "text": "stretching you like spaghetti until you rip apart.",
-   "caps": "stretching you | like spaghetti | until you | rip apart.",
-   "gap": 0.14
+   "text": "But your feet are closer to it than your head.",
+   "caps": "But your feet | are closer to it | than your head.",
+   "gap": 0.12
   },
   {
-   "text": "But a giant one? You slip inside in one piece.",
-   "caps": "But a | giant one? | You slip | inside | in one piece.",
-   "gap": 0.14
+   "text": "So your feet get pulled much harder than your head.",
+   "caps": "So your feet | get pulled | much harder | than your head.",
+   "gap": 0.12
   },
   {
-   "text": "Your friend watches you slow down, turn red, and fade.",
-   "caps": "Your friend | watches you | slow down, | turn red, | and fade.",
-   "gap": 0.14
+   "text": "You stretch longer and longer, like a noodle.",
+   "caps": "You stretch | longer | and longer, | like a noodle.",
+   "gap": 0.12
   },
   {
-   "text": "They never see you go in.",
-   "caps": "They never | see you | go in.",
-   "gap": 0.14
+   "text": "Then the pull wins and tears you apart.",
+   "caps": "Then the pull wins | and tears you | apart.",
+   "gap": 0.12
+  },
+  {
+   "text": "All this happens before you even reach the edge.",
+   "caps": "All this happens | before you even | reach the edge.",
+   "gap": 0.3
+  },
+  {
+   "text": "Now fall into a giant black hole instead.",
+   "caps": "Now fall into | a giant | black hole | instead.",
+   "gap": 0.12
+  },
+  {
+   "text": "This time you slip past the edge in one piece.",
+   "caps": "This time | you slip past | the edge | in one piece.",
+   "gap": 0.12
+  },
+  {
+   "text": "But your friend, watching from a ship, never sees you cross.",
+   "caps": "But your friend, | watching from | a ship, | never sees | you cross.",
+   "gap": 0.12
+  },
+  {
+   "text": "To your friend, you slow, turn red, and fade.",
+   "caps": "To your friend, | you slow, | turn red, | and fade.",
+   "gap": 0.3
+  },
+  {
+   "text": "You are inside, with no way out. To them, you never arrived.",
+   "caps": "You are inside, | with no way out. | To them, | you never | arrived.",
+   "gap": 0.12
   }
  ]
 }

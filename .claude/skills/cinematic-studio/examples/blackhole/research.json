@@ -6,7 +6,13 @@
     "https://science.nasa.gov/universe/what-happens-when-something-gets-too-close-to-a-black-hole/",
     "https://en.wikipedia.org/wiki/Spaghettification"
    ],
-   "status": "established"
+   "status": "established",
+   "lines": [
+    2,
+    3,
+    4,
+    5
+   ]
   },
   {
    "claim": "Stellar-mass holes tear an object apart outside the horizon",
@@ -14,7 +20,11 @@
     "https://science.nasa.gov/universe/what-happens-when-something-gets-too-close-to-a-black-hole/",
     "https://en.wikipedia.org/wiki/Spaghettification"
    ],
-   "status": "established"
+   "status": "established",
+   "lines": [
+    5,
+    6
+   ]
   },
   {
    "claim": "Supermassive horizon can be crossed intact",
@@ -22,7 +32,11 @@
     "https://en.wikipedia.org/wiki/Spaghettification",
     "https://en.wikipedia.org/wiki/Event_horizon"
    ],
-   "status": "established"
+   "status": "established",
+   "lines": [
+    7,
+    8
+   ]
   },
   {
    "claim": "Distant observer sees the faller slow, redden and fade, never crossing",
@@ -30,7 +44,11 @@
     "https://imagine.gsfc.nasa.gov/educators/blackholes/imagine/imagine_book.pdf",
     "https://en.wikipedia.org/wiki/Event_horizon"
    ],
-   "status": "established"
+   "status": "established",
+   "lines": [
+    9,
+    10
+   ]
   },
   {
    "claim": "Faller notices nothing odd in own time; no return",
@@ -38,7 +56,11 @@
     "https://imagine.gsfc.nasa.gov/educators/blackholes/imagine/imagine_book.pdf",
     "https://en.wikipedia.org/wiki/Event_horizon"
    ],
-   "status": "established"
+   "status": "established",
+   "lines": [
+    8,
+    11
+   ]
   }
  ],
  "cut": [

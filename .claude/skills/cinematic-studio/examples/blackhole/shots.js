@@ -1,7 +1,8 @@
-// WHAT HAPPENS IF YOU FALL INTO A BLACK HOLE — one shot per storyboard row.
+// FALL INTO A BLACK HOLE — 12 beats, one per line. One continuous camera: man, camera and sky are all functions of the
+// film clock, so a beat boundary is never a jump. The two dissolves are the only changes of place.
 import * as THREE from 'three';
-import { clamp, lerp, seg, eio, eo } from './core/lib.js';
-import { L, Wd, T } from './core/timing.js';
+import { clamp, lerp, seg, eio } from './core/lib.js';
+import { L, Wd } from './core/timing.js';
 import { camera } from './core/engine.js';
 import { move, shake, spring, rate, noise1 } from './core/kit.js';
 import { blackHole, astronaut, ship, arrow, debris } from './core/space.js';
@@ -20,127 +21,84 @@ export function buildShots(E) {
   const cam = camera(30);
   const LOOK = { ao: 0, aperture: 0, bloom: 0.55, bloomThreshold: 0.82, vignette: 0.42, grain: 0.02, warm: 0.02, exposure: 1.0 };
 
-  const HOLE = [0, -2.5, -2.5];                                            // where the head turns when he looks at it
-  const reset = () => { friend.visible = red.visible = blue.visible = false; bits.update(0, 0); man.group.position.set(0, 0, 0); man.group.rotation.set(0, 0, 0); man.group.scale.setScalar(1); man.set(); };
-  const shot = (id, at, note, transition, bg, draw, still = false) => S.push({ id, at, note, transition, draw(lt, d, t, blit) {
-    reset(); const k = clamp(lt / d), o = draw(lt, k, t, d) || {};
-    man.set(o);
-    if (!window.__dry) { BH.update(typeof bg === 'function' ? bg(k, lt) : bg, t); E.render(scene, cam, { ...LOOK, ...o.look, t }); }
-    blit(); window.__fig = { id, still, ...man.probe(cam) };
-  } });
   const cue = (t, type, gain = 0.5, dur) => CUES.push({ t: +t.toFixed(3), type, gain, ...(dur ? { dur } : {}) });
-  const cut = (i) => (i === 0 ? 0 : L(i) - 0.06);
+  const HOLE = [0, -2.5, -2.5];                                            // where the head turns when he looks at it
   const word = (w, i, pre = 0.1) => Wd(w, i) - pre;
-  const out = eo;                                                          // cameras are already moving on the cut
+  const see = word('black', 0, 0.15), feet = word('feet', 3), headAt = word('head', 3), s1 = word('longer', 4), s2 = word('noodle', 4), rip = word('tears', 5, 0.05);
+  const giant = L(7) - 0.06, slip = word('slip', 8), out = L(9) - 0.06, redAt = word('turn', 10, 0.2), away = L(11) - 0.06, end = L(11) + 4.4;
 
-  // 1 · tumbling in, then he sees it: head snaps down, arms grab at nothing
-  const see = word('black', 0, 0.15);
-  shot('S01', 0, 'tumbles, then sees the hole', null, (k) => ({ dist: lerp(20, 12, out(k)), up: -0.17, side: 0.05, azim: -0.12 + 0.2 * k }), (lt, k, t) => {
-    const panic = spring(t - see, 2.2, 0.35);
-    man.group.position.set(-0.05 + 0.08 * noise1(t, 3), 0.75 - 0.6 * k, 0); man.group.rotation.set(0.3 - 0.2 * panic, -1.5 + 1.7 * out(k), 0.9 - 0.75 * out(k));
-    man.act(t, { flail: 0.25 + 0.6 * panic, fear: panic, look: HOLE, turn: clamp(panic) });
-    move(cam, 'dolly', k, { from: [-0.5, 0, 8], to: [0.25, 0.35, 5], target: [0, 0.25, 0], curve: out });
-    shake(cam, t, see, 0.07);
-  });
-  cue(0.05, 'rumble', 0.6, 2); cue(see, 'whoosh', 0.7);
+  // Catmull-Rom through [time, ...values] keys: the motion flows through every key instead of stopping on it
+  const kf = (t, K) => {
+    const n = K.length - 1; let i = 0; while (i < n - 1 && t > K[i + 1][0]) i++;
+    const a = K[i], b = K[i + 1], h = b[0] - a[0], u = clamp((t - a[0]) / h), u2 = u * u, u3 = u2 * u;
+    const slope = (j, c) => (j === 0 || j === n ? 0 : (K[j + 1][c] - K[j - 1][c]) / (K[j + 1][0] - K[j - 1][0]));
+    return a.slice(1).map((v, c) => (2 * u3 - 3 * u2 + 1) * v + (u3 - 2 * u2 + u) * h * slope(i, c + 1) + (3 * u2 - 2 * u3) * b[c + 1] + (u3 - u2) * h * slope(i + 1, c + 1));
+  };
+  // camera: [t, x, y, z, look x, look y, look z] · sky: [t, dist, elev, up, azim], one list per place
+  const CAM = [
+    [[0, -0.5, 0, 8, 0, 0.25, 0], [L(1), 0.2, 0.35, 5.6, 0, 0.25, 0], [L(2), 0.6, -0.1, 6.2, 0.05, -0.3, 0], [L(3), 0.3, -0.45, 6.1, 0.15, -0.45, 0],
+     [L(4), 0.2, 0.3, 6, 0, 0.1, 0], [L(5), 2.5, 0.35, 7.6, 0, -0.35, 0], [L(6), -2.4, 0.5, 7.4, 0, -0.45, 0], [giant, 0, 2.4, 10, 0, -0.9, 0]],
+    [[giant, 0, 0.1, 6, 0, 0.05, 0], [L(8), 0, 0.1, 17, 0, 0.05, 0], [slip + 0.6, 0.45, 0.55, 3.8, 0, 0.42, 0], [out, -0.1, 0.72, 2.6, 0, 0.42, 0]],
+    [[out, -0.5, 1.6, 12, 0, 0.5, 0], [L(10), 0.1, 0.7, 9.5, 0, 0.35, 0], [away, 0.1, 0.4, 4.6, 0, 0.25, 0], [end, 0, 0.2, 9, 0, 0, 0]],
+  ];
+  const SKY = [
+    [[0, 20, 0.14, -0.17, -0.12], [L(1), 13, 0.14, -0.17, 0], [L(2), 12, 0.55, -0.3, 0], [L(4), 12, 0.55, -0.34, 0.1], [L(5), 14, 0.5, -0.28, 0.3], [L(6), 15, 0.45, -0.25, -0.2], [giant, 22, 0.4, -0.15, -0.2]],
+    [[giant, 16, 0.22, -0.08, 0], [L(8), 6.6, 0.22, -0.08, 0.3], [slip + 0.6, 3.4, 0.5, -0.5, 0.3], [out, 3.4, 0.5, -0.5, 0.35]],
+    [[out, 17, 0.24, -0.14, 0], [L(10), 13, 0.2, -0.2, 0], [away, 9.5, 0.18, -0.3, 0], [end, 20, 0.14, -0.14, 0]],
+  ];
+  const slow = (t) => rate(t - out, redAt - out + 0.6, 2.6, 0.04);          // one clock that keeps slowing, so he never stops all at once
 
-  // 2 · looks over at the small hole and recoils from it
-  const small = word('small', 1);
-  shot('S02', cut(1), 'turns to the small hole and recoils', null, (k) => ({ dist: 27 - 6 * out(k), elev: 0.32, up: -0.05, side: -0.2 }), (lt, k, t) => {
-    const r = spring(t - small, 2.4, 0.4);
-    man.group.position.set(0.05 + 0.25 * r, -0.1 + 0.12 * r, -0.4 * r); man.group.rotation.set(-0.25 * r, -0.75 + 0.45 * r, -0.3 * r);
-    man.act(t, { flail: 0.7 * r, fear: 0.3 + 0.7 * r, look: [-3, -0.5, -4], turn: spring(lt - 0.1, 2.5, 0.6) });
-    move(cam, 'dolly', k, { from: [0.9, 0.9, 5.2], to: [-0.4, 0.45, 5.8], target: [0.15, 0.25, 0], curve: out });
-  });
-  cue(small, 'whoosh', 0.6);
+  function frame(world, t) {
+    friend.visible = red.visible = blue.visible = false; bits.update(0, 0);
+    const p = man.group.position.set(0, 0, 0), r = man.group.rotation.set(0, 0, 0);
+    let o = {}, look = {};
+    if (world === 0) {                                                      // the small hole: stretched and torn outside its edge
+      const upright = eio(seg(t, see, L(2))), pull = spring(t - feet, 3, 0.35), small = spring(t - headAt, 3, 0.45), scared = clamp(spring(t - see, 2.2, 0.35));
+      const stretch = 0.16 * pull + 0.25 * spring(t - s1, 2.6, 0.35) + 0.45 * spring(t - s2, 2.6, 0.35);
+      const u = seg(t, rip - 0.25, rip + 0.85), tear = u * u * (3 - 2 * u), line = lerp(-3.6, 1.35, tear);
+      p.set(0.08 * noise1(t, 3) * (1 - upright), 0.75 * (1 - eio(seg(t, 0, L(2)))) - 0.15 * pull, 0);
+      r.set(lerp(0.3, -0.08, upright), lerp(-1.5, 0.2, upright), lerp(0.9, -0.05, upright));
+      man.act(t, { flail: 0.45 + 0.3 * pull, fear: scared, look: t < L(2) ? HOLE : t < L(4) ? [0.1, -2, 1] : [0, 0.6, 6], turn: scared, reach: spring(t - L(4), 2, 0.6) * (1 - tear), tear });
+      red.visible = pull > 0.01 && t < L(4); red.position.set(0.56, -0.12 + 0.03 * Math.sin(t * 16), 0.25); red.scale.set(1.35 * pull, 1.15 * pull, 1.35 * pull);
+      blue.visible = small > 0.01 && t < L(4); blue.position.set(0.55, 0.6, 0.2); blue.scale.set(0.75 * small, 0.6 * small, 0.75 * small);
+      bits.update(t, clamp(tear * 3), { top: clamp(line, -1.6, 1.0) });
+      o = { stretch: stretch + 0.35 * tear, cut: tear > 0 ? line : -99 };
+      look = { exposure: 1 + 0.5 * Math.max(0, 1 - Math.abs(t - rip) / 0.15) };
+    } else if (world === 1) {                                              // the giant one: in one piece
+      const calm = seg(t, L(8), L(8) + 0.6), pat = spring(t - slip, 2.5, 0.55) * (1 - seg(t, slip + 0.9, slip + 1.3)), dark = eio(seg(t, slip, out));
+      r.set(lerp(0.3, -0.08, calm), lerp(-0.4, 0.15, seg(t, giant, out)), lerp(0.5, 0, calm));
+      man.act(t, { flail: 0.5 * (1 - calm), pat, look: calm ? [lerp(-2.5, 2.5, spring(t - slip - 1, 1.6, 0.6)), 0.5, 3] : HOLE });
+      o = { close: dark, disk: 1 - 0.5 * dark, fov: lerp(0.9, 1.5, seg(t, L(8), slip + 0.6)) };
+      look = { exposure: lerp(0.75, 1, calm), bloom: lerp(0.3, 0.55, calm), vignette: 0.42 + 0.3 * dark };
+    } else {                                                                // seen from the ship: slows, reddens, fades
+      const q = slow(t);
+      friend.visible = t < away; friend.position.set(-2.4 + 1.5 * spring(t - out, 1.4, 0.65), 1.7, 0.6); friend.rotation.set(0.15, 0.6, -0.15); friend.scale.setScalar(0.8);
+      p.set(0.1, -0.2 * eio(seg(t, out, away)), 0); r.set(0.05, 0.1, -0.25);
+      man.act(out + q, { phase: out + q, flail: 0.45, reach: clamp(spring(t - out - 0.2, 1.8, 0.6)), look: [-0.6, 1.2, 1] });
+      o = { red: eio(seg(t, redAt, redAt + 0.8)), fade: 0.35 * eio(seg(t, redAt + 0.9, away)) + 0.65 * eio(seg(t, away + 1.5, end - 0.5)) };
+    }
+    man.set(o);
+    const [x, y, z, lx, ly, lz] = kf(t, CAM[world]), [dist, elev, up, azim] = kf(t, SKY[world]);
+    cam.position.set(x, y, z); cam.lookAt(lx, ly, lz);
+    if (world === 0) { shake(cam, t, feet, 0.09); shake(cam, t, s1, 0.08); shake(cam, t, s2, 0.12); shake(cam, t, rip, 0.22, 0.3); }
+    return { view: { dist, elev, up, azim, ...o }, look };
+  }
 
-  // 3 · the two pulls: feet yanked hard on "feet", head barely on "head"
-  const feet = word('feet', 1), headAt = word('head', 1);
-  shot('S03', word('gravity', 1), 'feet yanked down, small pull at the head', null, { dist: 12, elev: 0.55, up: -0.3 }, (lt, k, t) => {
-    const a = spring(t - feet, 3, 0.35), b = spring(t - headAt, 3, 0.45), grav = spring(lt, 2, 0.5);
-    man.group.rotation.set(0, 0.25 * noise1(t * 0.8, 5), -0.1 + 0.2 * k); man.group.position.y = -0.3 - 0.1 * a;
-    man.act(t, { flail: 0.9 * grav * (1 - 0.35 * a), fear: 0.5 + 0.5 * a, straight: 0.3 * a, look: [0.1, -2, 1], turn: clamp(a) });
-    red.visible = a > 0.01; red.position.set(0.56, -0.02 - 0.1 * a + 0.03 * Math.sin(t * 16), 0.25); red.scale.set(1.35 * a, 1.15 * a, 1.35 * a);
-    blue.visible = b > 0.01; blue.position.set(0.55, 0.6, 0.2); blue.scale.set(0.75 * b, 0.6 * b, 0.75 * b);
-    move(cam, 'track', k, { from: [1.5, 0.3, 6.8], to: [0.3, -0.45, 6.1], target: [0.15, -0.1, 0], targetTo: [0.15, -0.45, 0], curve: out });
-    shake(cam, t, feet, 0.09);
-    return { stretch: 0.16 * a };
-  });
-  cue(feet, 'thud', 0.8); cue(headAt, 'tock', 0.6);
-
-  // 4 · stretch in two yanks, feet first, hands clawing for the lens
-  const s1 = word('stretching', 2), s2 = word('spaghetti', 2);
-  shot('S04', cut(2), 'yanked longer twice, reaching out', null, (k) => ({ dist: 12, elev: 0.55, up: -0.34, azim: k * 0.3 }), (lt, k, t) => {
-    const a = spring(t - s1, 2.6, 0.35), b = spring(t - s2, 2.6, 0.35);
-    man.group.position.y = 0.05; man.group.rotation.set(-0.12, -0.2 + 0.08 * noise1(t * 6, 2), 0.05 * noise1(t * 9, 4));
-    man.act(t, { flail: 0.55 * (1 - b), reach: spring(lt - 0.15, 2, 0.6), fear: 1, look: [0, 0.6, 6] });
-    move(cam, 'dolly', k, { from: [0.2, 0.45, 5.6], to: [-0.1, -0.35, 8.2], target: [0, 0.15, 0], targetTo: [0, -0.35, 0], curve: out });
-    shake(cam, t, s1, 0.08); shake(cam, t, s2, 0.12);
-    return { stretch: 0.3 * a + 0.55 * b };
-  });
-  cue(s1, 'slide', 0.7, 0.8); cue(s2, 'slide', 0.8, 0.8);
-
-  // 5 · torn apart from the feet up, limbs tumbling off, strands pouring into the hole
-  const rip = word('rip', 2, 0.05);
-  shot('S05', word('until', 2), 'comes apart from the feet up', null, (k) => ({ dist: 14, elev: 0.5, up: -0.28, azim: 0.25 - 0.5 * k }), (lt, k, t) => {
-    const u = seg(t, rip - 0.25, rip + 0.85), tear = u * u * (3 - 2 * u), line = lerp(-3.6, 1.35, tear);
-    man.group.position.y = 0.05; man.group.rotation.set(-0.12, 0.2, 0.1 * noise1(t * 14, 6) * (1 - tear));
-    man.act(t, { fear: 1, reach: 1 - tear, tear, look: [0, -3, 1] });
-    bits.update(t, clamp(tear * 3), { top: clamp(line, -1.6, 1.0) });
-    move(cam, 'orbit', k, { target: [0, -0.35, 0], radius: 7.4, height: 0.7, a0: 0.55, a1: -0.4, curve: out });
-    shake(cam, t, rip, 0.22, 0.3);
-    return { stretch: 0.85 + 0.35 * tear, cut: line, look: { exposure: 1 + 0.5 * Math.max(0, 1 - Math.abs(t - rip) / 0.15) } };
-  });
-  cue(rip, 'crunch', 0.9, 0.9); cue(rip + 0.35, 'crunch', 0.6, 0.7);
-
-  // 6 · "but": whole again, the camera rushes back to show how big this one is
-  shot('S06', cut(3), 'pull back: a giant black hole', { type: 'zoomblur', dur: 0.35 }, (k) => ({ dist: lerp(16, 6.6, out(k)), elev: 0.22, up: -0.08, azim: 0.3 * k }), (lt, k, t) => {
-    man.group.scale.setScalar(0.55); man.group.position.set(0.3 - 0.3 * k, 0.45 - 0.55 * k, 0); man.group.rotation.set(0.3, -0.4 + 1.6 * k, 0.5 - 0.7 * k);
-    man.act(t, { flail: 0.5, look: HOLE });
-    move(cam, 'dolly', k, { from: [0, 0.1, 2.6], to: [0, 0, 10.5], target: [0, 0.05, 0], curve: (x) => 1 - Math.pow(1 - x, 4) });
-    return { look: { exposure: 0.75, bloom: 0.3 } };
-  });
-  cue(cut(3), 'rumble', 0.8, 2.5);
-
-  // 7 · in one piece: pats his chest, looks around, relaxes
-  const slip = word('slip', 3);
-  shot('S07', slip, 'checks he is whole', null, (k) => ({ dist: 3.4, elev: 0.5, up: -0.5, fov: 1.5, disk: 1 - 0.5 * k, close: eio(clamp(k * 1.15)) }), (lt, k, t) => {
-    const pat = spring(lt - 0.05, 2.5, 0.55) * (1 - seg(lt, 0.9, 1.25));
-    man.group.rotation.set(-0.08, -0.25 + 0.4 * k, 0.08 * Math.sin(t * 1.3));
-    man.act(t, { pat, look: [lerp(-2.5, 2.5, spring(lt - 1.0, 1.6, 0.6)), lerp(-0.6, 1.2, k), 3], turn: seg(lt, 0.5, 0.8) });
-    move(cam, 'dolly', k, { from: [0.45, 0.55, 3.8], to: [-0.1, 0.72, 2.3], target: [0, 0.42, 0], curve: out });
-    return { look: { vignette: 0.42 + 0.3 * k } };
+  const NOTES = ['tumbles, then sees the hole', 'swings feet first and speeds up', 'the feet are nearest', 'two unequal pulls', 'stretches long', 'comes apart',
+    'still outside the edge', 'a giant one: whole again', 'inside, in one piece', 'the ship watches', 'slows and turns red', 'never arrives'];
+  const at = (i) => (i === 0 ? 0 : i === 7 ? giant : i === 9 ? out : L(i) - 0.06);
+  NOTES.forEach((note, i) => {
+    const world = i < 7 ? 0 : i < 9 ? 1 : 2, id = 'S' + String(i + 1).padStart(2, '0');
+    S.push({ id, at: at(i), note, transition: i === 7 || i === 9 ? { type: 'dissolve', dur: 0.3 } : null, draw(lt, d, t, blit) {
+      const f = frame(world, t);
+      if (!window.__dry) { BH.update(f.view, t); E.render(scene, cam, { ...LOOK, ...f.look, t }); }
+      blit(); window.__fig = { id, still: i === 11, ...man.probe(cam) };
+    } });
   });
 
-  // 8/9/10 · seen from the ship: one clock that keeps slowing, so he never stops all at once
-  const t8 = cut(4), slow = (t) => rate(t - t8, cut(5) - t8, 2.6, 0.04);
-  shot('S08', t8, 'ship watches him, he reaches for it', null, { dist: 17, elev: 0.24, up: -0.14, side: 0.1 }, (lt, k, t) => {
-    const p = slow(t);
-    friend.visible = true; friend.position.set(-1.5 + 1.1 * spring(lt, 1.4, 0.65), 1.0, 0.6); friend.rotation.set(0.15, 0.9 - 0.55 * out(k), -0.15); friend.scale.setScalar(0.58);
-    man.group.scale.setScalar(0.62); man.group.position.set(0.18 + 0.08 * out(k), -0.05 - 0.45 * out(k), 0); man.group.rotation.set(0, -0.35, -0.3 - 0.2 * out(k));
-    man.act(t8 + p, { phase: t8 + p, flail: 0.45, reach: clamp(spring(lt - 0.2, 1.8, 0.6)), look: [-0.6, 1.2, 1] });
-    move(cam, 'crane', k, { from: [-0.5, 1.3, 7.8], to: [0.1, 0.45, 6.2], target: [0, 0.25, 0], curve: out });
-  });
-  cue(t8, 'whoosh', 0.55);
-
-  const redAt = word('turn', 4, 0.2);
-  shot('S09', redAt, 'slows to a stop, turns red', null, { dist: 9.5, elev: 0.18, up: -0.3 }, (lt, k, t) => {
-    const p = slow(t);
-    man.group.rotation.set(0.1, 0.3, -0.22);
-    man.act(t8 + p, { phase: t8 + p, flail: 0.45, reach: 1, look: [0, 0.5, 6] });
-    move(cam, 'dolly', k, { from: [-0.4, 0.55, 5], to: [0.1, 0.4, 3.6], target: [0, 0.25, 0], curve: out });
-    return { red: eio(seg(lt, 0.05, 0.7)), fade: 0.35 * eio(seg(lt, 0.9, 1.7)) };
-  });
-  cue(redAt + 0.3, 'shimmer', 0.65, 1.3);
-
-  shot('S10', cut(5), 'frozen red figure fades at the edge', { type: 'dissolve', dur: 0.25 }, (k) => ({ dist: lerp(11, 20, eio(k)), elev: 0.14, up: -0.14 }), (lt, k) => {
-    const p = slow(cut(5));
-    man.group.scale.setScalar(0.5); man.group.position.set(-0.05, 0.3, 0); man.group.rotation.set(0.1, 0.25, -0.2);
-    man.act(t8 + p, { phase: t8 + p, flail: 0.45, reach: 1 });
-    move(cam, 'hold', k, { from: [0, 0, 7], target: [0, 0, 0] });
-    return { red: 1, fade: 0.25 + 0.75 * eio(clamp(k * 1.1)) };
-  }, true);
-  cue(cut(5), 'tock', 0.7);
+  cue(0.05, 'rumble', 0.6, 2); cue(see, 'whoosh', 0.7); cue(feet, 'thud', 0.8); cue(headAt, 'tock', 0.6);
+  cue(s1, 'slide', 0.7, 0.8); cue(s2, 'slide', 0.8, 0.8); cue(rip, 'crunch', 0.9, 0.9); cue(rip + 0.35, 'crunch', 0.6, 0.7);
+  cue(giant, 'rumble', 0.8, 2.5); cue(out, 'whoosh', 0.55); cue(redAt + 0.3, 'shimmer', 0.65, 1.3); cue(away, 'tock', 0.7);
 
   return { shots: S, cues: CUES };
 }
