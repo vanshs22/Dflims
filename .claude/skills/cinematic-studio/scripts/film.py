@@ -598,6 +598,7 @@ def watch(P, F):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', V, '-vf', f'fps=2,scale=200:-1,tile=12x{-(-int(L["duration"] * 2 + 1) // 12)}', '-frames:v', '1', P / 'review/watch.jpg'], check=True); print(P / 'review/watch.jpg'); print('\n'.join('- BROKEN ' + x for x in bad) or 'NOTHING BROKEN'); print('\n'.join('- look at: ' + x for x in notes)); return bad
 
 def self_test():
+    assert 'sink' in action_fields()['fall'] and {'gel-block', 'dummy-head'} <= set(json.loads((SKILL / 'overlay/ready.json').read_text()))
     good = {'remember': 'a squeezed nerve goes quiet', 'object': 'the nerve as a cable', 'before': 'foot glows with feeling', 'after': 'foot goes grey and dead', 'sources': ['a', 'b'],
             'scenes': [{'cast': {'man': {'is': 'person', 'model': 'x'}}, 'beats': [{'say': 'If you cross your legs too long, your foot falls asleep.', 'see': 'a man sits, one foot turns grey', 'cam': {'look': 'man'}, 'sfx': [{'play': 'pop', 'on': 0}], 'do': [{'who': 'man', 'act': 'pose', 'to': 'sit', 'on': 'cross'}, {'who': 'man', 'act': 'face', 'to': 'pain'}, {'who': 'man', 'act': 'face', 'to': 'happy'}]}] +
              [{'say': 'But the nerve is squeezed flat here, and nothing gets through to the brain.', 'see': 'a nerve is squeezed under the knee', 'cam': {'look': 'man'}}] * 3}]}

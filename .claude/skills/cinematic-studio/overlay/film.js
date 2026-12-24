@@ -195,7 +195,7 @@ export const VERBS = {
   thing: {
     // true falling: "on" is the moment it LANDS. "onto": a place or thing (nothing = the floor). "drag": top speed m/s. "over": seconds the fall is seen for
     // "slowmo": the last "near" metres take this many seconds, so the eye sees it arrive
-    fall: [0, (a, e, t, d) => { a.falls.push({ land: t, onto: e.onto, from: e.from, over: d, drag: e.drag || 0, bounce: e.bounce ?? 0.35, tumble: e.tumble ?? 0, slowmo: e.slowmo || 0, near: e.near ?? 0.45 }); a.falls.sort((x, y) => x.land - y.land); }],
+    fall: [0, (a, e, t, d) => { a.falls.push({ land: t, onto: e.onto, from: e.from, over: d, drag: e.drag || 0, bounce: e.sink ? 0 : e.bounce ?? 0.35, sink: e.sink || 0, tumble: e.tumble ?? 0, slowmo: e.slowmo || 0, near: e.near ?? 0.45 }); a.falls.sort((x, y) => x.land - y.land); }],
     // it flies apart into pieces that fall and stay. "inside": colour of what was in it
     break: [0, (a, e, t) => { a.broke = { t, n: e.pieces ?? 26, power: e.power ?? 1, inside: e.inside }; }],
     // a part flies in from "from" metres away and is seated on the word
@@ -364,6 +364,7 @@ export function buildFilm(E, F) {
           if (f) { const u = f.d > 0 ? Math.min(1, (t - f.start) / f.d) : 1, p0 = f.go, p1 = f.end, fast = f.H - f.near, s = t - (f.land - f.slowmo);
             const k = (f.slowmo && s > 0 ? fast + f.near * Math.min(1, s / f.slowmo) : fallen(u * f.T, f.drag)) / f.H, across = f.slowmo && s > 0 ? 1 : u; a.obj.position.set(p0.x + (p1.x - p0.x) * across, p0.y + (p1.y - p0.y) * k, p0.z + (p1.z - p0.z) * across);
             if (t > f.land && f.bounce > 0) { const [y, w] = hop(t - f.land, f.up, f.floor - p1.y, f.bounce); const o = f.away || V(0.58, 0, 0.81); a.obj.position.set(p1.x + 0.43 * o.x * w * Math.min(1, f.up), p1.y + y, p1.z + 0.43 * o.z * w * Math.min(1, f.up)); }
+            if (t > f.land && f.sink) a.obj.position.y -= f.sink * (1 - (1 - Math.min(1, (t - f.land) / f.sunk)) ** 2);   // goes in at the speed it came with and is braked to a stop
             a.obj.rotation.x += f.tumble * Math.PI * 2 * (Math.min(t, f.land) - f.start) * (1 - io((t - f.land) / 0.25)); } }
         if (a.broke && t >= a.broke.t) a.obj.visible = false;
         for (const q of hits) if (q.squash === a.n && t > q.t && t < q.t + 0.6) { const u = t - q.t, s = 1 - 0.18 * Math.exp(-u * 7) * Math.sin(u * 24); a.obj.scale.y *= s; a.obj.scale.x /= Math.sqrt(s); a.obj.scale.z /= Math.sqrt(s); }   // struck: it gives, then springs back
@@ -404,10 +405,11 @@ export function buildFilm(E, F) {
           const from = V(...(f.from || a.tr.pos.at(Math.max(0, f.land - (f.over || 1))))); let end, floor = off.y;
           if (!f.onto) end = V(from.x, floor, from.z);
           else if (Array.isArray(f.onto)) end = V(...f.onto).add(off);
-          else { const [n, p] = String(f.onto).split('.'), o = cast[n]; if (!o) throw new Error(`"onto": "${f.onto}" is not in the cast`); if (o.kind === 'thing' && !p) { const q = new THREE.Box3().setFromObject(o.obj, true); end = V((q.min.x + q.max.x) / 2, q.max.y, (q.min.z + q.max.z) / 2).add(off); } else { end = find(f.onto)().clone();
+          else { const [n, p] = String(f.onto).split('.'), o = cast[n]; if (!o) throw new Error(`"onto": "${f.onto}" is not in the cast`); if (o.kind === 'thing' && !p) { o.M?.update?.(o.tr.fill.at(t), t, sample(o.turned, t), o.tr.flow.at(t), sample(o.flowed, t)); o.obj.updateMatrixWorld(true); const q = new THREE.Box3().setFromObject(o.obj, true); end = V((q.min.x + q.max.x) / 2, q.max.y, (q.min.z + q.max.z) / 2);
+            /* on what is really under it, not on the top of its box */ const solid = []; o.obj.children.forEach((c) => c.traverseVisible((m) => m.isMesh && solid.push(m))); const [hit] = new THREE.Raycaster(end.clone().setY(q.max.y + 1), V(0, -1, 0)).intersectObjects(solid, false); if (hit) end.y = hit.point.y; end.add(off); } else { end = find(f.onto)().clone();
             if (o.kind === 'person') { const n = end.clone().sub(o.P.at('head')).normalize(), h = box.getSize(V()).multiplyScalar(0.5); f.away = V(n.x, 0, n.z).normalize(); f.tumble = Math.round(f.tumble * 2 * (f.over || 1)) / 2 / (f.over || 1); end.addScaledVector(n, h.multiply(n).length()).add(V().subVectors(a.obj.position, box.getCenter(V()))); } else end.add(off); } }   // on the skin, touching it from outside, right way up as it lands
           const H = from.y - end.y; if (H <= 0.001) throw new Error(`${a.n} cannot fall: it starts at ${from.y.toFixed(2)} m, not above where it lands (${end.y.toFixed(2)} m). Give "from" or a higher "at"`);
-          f.near = f.slowmo ? Math.min(f.near, H * 0.9) : 0; const T0 = fallTime(H - f.near, f.drag), d = f.over || T0; Object.assign(f, { go: from, end, floor: FLOOR.includes(S.world?.is || 'studio') ? floor : -1e3, H, T: T0, d, start: f.land - f.slowmo - d, up: Math.min(f.onto ? 0.8 : 1.3, f.bounce * (fallen(T0, f.drag) - fallen(T0 - 0.02, f.drag)) / 0.02) });
+          f.near = f.slowmo ? Math.min(f.near, H * 0.9) : 0; const T0 = fallTime(H - f.near, f.drag), d = f.over || T0; Object.assign(f, { go: from, end, floor: FLOOR.includes(S.world?.is || 'studio') ? floor : -1e3, H, T: T0, d, start: f.land - f.slowmo - d, sunk: clamp(2 * f.sink / (f.slowmo ? f.near / f.slowmo : (fallen(T0, f.drag) - fallen(T0 - 0.02, f.drag)) / 0.02), 0.12, 0.8), up: Math.min(f.onto ? 0.8 : 1.3, f.bounce * (fallen(T0, f.drag) - fallen(T0 - 0.02, f.drag)) / 0.02) });
         }
       }
     };
