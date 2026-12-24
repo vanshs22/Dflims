@@ -19,6 +19,7 @@
  "music": "assets/music/sneaky-adventure.mp3",
  "scenes": [
   {
+   "is_establishing": true,
    "world": {
     "is": "clinic"
    },

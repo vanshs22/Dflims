@@ -469,12 +469,21 @@ def rig(P, dur, step=1 / 15):
     for a in range(0, math.ceil(dur), 12): rows += json.loads(run(['node', 'tools/capture.mjs', 'eval', f'(()=>{{const o=[];for(let t={a};t<{min(a + 12, dur)};t+={step})o.push(...__film.rig(t));return o}})()'], P, QS='&res=0.1&aa=0'))
     bad = rig_problems(rows); print(f'RIG {"BROKEN" if bad else "OK"}: {len(rows)} poses' + (f", neck yaw up to {max(abs(q['yaw']) for q in rows):.0f}, knees {min(min(q['kneeL'], q['kneeR']) for q in rows):.0f}..{max(max(q['kneeL'], q['kneeR']) for q in rows):.0f}, eyelids {min(min(q['lidL'], q['lidR']) for q in rows):.2f}..{max(max(q['lidL'], q['lidR']) for q in rows):.2f}" if rows else '')); return bad
 
+def opening_problems(F):
+    """the first picture says where we are, and every arrow has a name"""
+    out = [f'scene {i + 1}: arrow "{n}" has no name: add "label": "GRAVITY" (or what it is) in the cast' for i, s in enumerate(F.get('scenes', [])) for n, c in s.get('cast', {}).items() if c.get('is') == 'arrow' and not str(c.get('label') or '').strip()]
+    s = (F.get('scenes') or [{}])[0]; w = s.get('world') or {}; k = w.get('is', 'studio')
+    if s.get('is_establishing') is not True: out.append('scene 1 does not say "is_establishing": true: its first picture shows who, where and how big, in one look')
+    things = [n for n, c in s.get('cast', {}).items() if c.get('is') not in ('person', 'arrow', 'airflow', *SPRAY_KINDS) and not {'stick', 'of'} & set(c)]   # what is worn or inside a body is no place
+    if why := f'"{k}" is an empty backdrop' if k in ('studio', 'micro', 'body') else 'a "place" without "sky" is a plain colour' if k == 'place' and not w.get('sky') else 'a "room" with nothing but people in it could be anywhere' if k == 'room' and not things else '': out.append(f'scene 1 shows no place: {why}. Open somewhere a stranger can name (a street, a roof, a furnished room), then go close')
+    return out
+
 def look(P, F):
     dur = json.loads((P / 'data/lines.json').read_text())['duration']; C = [0] + cuts_of(P) + [dur]; T = sorted({round(t, 2) for a, b in zip(C, C[1:]) for t in ((a + .1, b - .08) if b - a < 1.6 else (a + .1, (a + b) / 2, b - .08))})
     d = P / 'review/look'; shutil.rmtree(d, ignore_errors=True)
     from concurrent.futures import ThreadPoolExecutor; J = int(os.environ.get('JOBS', 3)); d.mkdir(parents=True)
     with ThreadPoolExecutor(J) as pool: list(pool.map(lambda q: run(['node', 'tools/capture.mjs', 'frames', 'review/look', ','.join(map(str, q))], P, QS='&res=0.6'), [T[i::J] for i in range(J) if T[i::J]]))   # each browser takes every third picture
-    rep = json.loads(run(['node', 'tools/capture.mjs', 'eval', '(' + json.dumps(T) + ').map(t => __film.report(t))'], P, QS='&res=0.1&aa=0')); bad = []
+    rep = json.loads(run(['node', 'tools/capture.mjs', 'eval', '(' + json.dumps(T) + ').map(t => __film.report(t))'], P, QS='&res=0.1&aa=0')); bad = opening_problems(F)
     low = {}; [low.setdefault(q['who'].split('.')[0], {}).update({q['who'].split('.')[-1]: q['y']}) for r in rep if r for q in r['low']]
     for n, q in low.items(): bad.append(f'{n}: under the floor, so nobody sees it: {", ".join(list(q)[:6])}{f" and {len(q) - 6} more" if len(q) > 6 else ""} (down to {min(q.values())} m). Raise the whole object; its "at" is its middle')
     for r in filter(None, rep):
@@ -601,6 +610,9 @@ def self_test():
     assert invisible('Air catches it.', {'coin': {'is': 'build'}}, [still]) == 'Air' and invisible('Air catches it.', {'coin': {'is': 'airflow'}}, [still]) is None and invisible('It lands.', {}, [still]) is None
     assert 'spray' not in SPRAY_KINDS and len(SPRAY_KINDS) > 3
     ok = {'who': 'man', 't': 1, 'yaw': -45, 'kneeL': -1, 'kneeR': 120, 'lidL': 0, 'lidR': 1.05}; assert rig_problems([ok, None]) == [] and all(w in ' '.join(rig_problems([{**ok, **q}])) for q, w in (({'yaw': -51}, 'against the trunk'), ({'kneeR': -3}, 'backwards'), ({'lidL': 1.2}, 'eyelid'), ({'lidR': -.1}, 'eyelid')))
+    first = lambda world, cast={}, **k: opening_problems({'scenes': [{'is_establishing': True, 'world': world, 'cast': cast, **k}]}); man = {'is': 'person'}; assert first({'is': 'skyscraper'}) == [] and first({'is': 'room'}, {'man': man, 'desk': {'is': 'build'}}) == [] and first({'is': 'place', 'sky': 'x'}) == []
+    for w in ({}, {'is': 'micro'}, {'is': 'place'}, {'is': 'room'}): assert 'shows no place' in ' '.join(first(w, {'man': man, 'hat': {'is': 'helmet', 'stick': 'man.head'}, 'leak': {'is': 'puff'}})), w
+    assert 'is_establishing' in first({'is': 'city'}, is_establishing=False)[0] and '"up" has no name' in first({'is': 'city'}, {'up': {'is': 'arrow', 'label': ' '}})[0] and first({'is': 'city'}, {'up': {'is': 'arrow', 'label': 'LIFT'}}) == []
     s = lambda *n: {'cast': {k: {'is': 'ball'} for k in n}}; assert detours([s('coin'), s('coin'), s('pen')]) == ['pen'] and detours([s('coin'), s('coin'), s('pen', 'coin')]) == []
     import numpy as np; x = np.r_[np.full(800, .001), np.full(800, .5)]; a, b = join_db(x, 8000); assert a - b > 40
     assert 'T.lines[c.line + 1]' in CAPEND[1]
@@ -609,6 +621,7 @@ def self_test():
     t = json.loads(json.dumps(good)); t['scenes'][0]['cast']['man']['turn'] = [0, 90, 0]; assert 'one number' in ' '.join(field_problems(t))
     bad = json.loads(json.dumps(good)); bad['scenes'][0]['beats'][0]['do'][0]['on'] = 'banana'; assert 'banana' in name_problems(bad)[0]
     said = lambda f: ' '.join(story_notes(f)); full = json.loads((SKILL / 'template/case.json').read_text()); assert story_notes(full) == [], story_notes(full); C = lambda: json.loads(json.dumps(full)); every = lambda f: [b for s in f['scenes'] for b in s['beats']]
+    for f in (SKILL / 'template').glob('*.json'): assert opening_problems(json.loads(f.read_text())) == [], (f.name, opening_problems(json.loads(f.read_text())))
     for n in {v[0] for v in SHAPES.values()}: assert field_problems(json.loads((SKILL / f'template/{n}.json').read_text())) == [], field_problems(json.loads((SKILL / f'template/{n}.json').read_text()))
     f = C(); every(f)[1]['do'] = [{'who': 'man', 'act': 'colour', 'color': 'red'}]; q = ' '.join(field_problems(f)); assert 'has no "color"' in q and 'needs "to"' in q, q
     f = C(); every(f)[0]['say'] = 'He held in a sneeze and the trapped air ripped a hole in his windpipe.'; assert 'gives the answer away' in said(f)

@@ -18,6 +18,7 @@
  "music": "assets/music/envision.mp3",
  "scenes": [
   {
+   "is_establishing": true,
    "world": {
     "is": "space"
    },
