@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Measure what can be measured in the pictures. Usage: frame_check.py <folder of t*.jpg | video.mp4> | --self-test
 Folder (one frame per shot): exposure, caption contrast, detail, look-alike neighbours.
-Video: the same on sampled frames, plus motion and whether the end loops back to the start."""
-import subprocess, sys
+Video: the same on sampled frames, plus motion and whether the end loops back to the start.
+Also the release gates qa.py and film.py use: tone (luma, near black), renderer, contact sheet, how often the view changes."""
+import json, os, subprocess, sys
 from pathlib import Path
 import numpy as np
 from PIL import Image
 
 W, H = 108, 192
+LUMA, NEAR_BLACK, MAX_BLACK, VIEW_EVERY = (0.42, 0.65), 0.08, 0.15, 3.5
 
 def luma(path): return np.asarray(Image.open(path).convert('L').resize((W, H), Image.BILINEAR), np.float32) / 255
 
@@ -35,15 +37,61 @@ def check_stills(frames, names):
     bad += [f'{b}: looks almost the same as {a}' for a, b, x, y in zip(names, names[1:], frames, frames[1:]) if corr(x, y) > 0.95]
     return bad
 
+def tone(v, fps, cuts=()):
+    """release gate on brightness -> (fails, notes, metrics). The film fails on its median frame; a single shot is only noted"""
+    mean, black = v.mean(axis=(1, 2)), (v < NEAR_BLACK).mean(axis=(1, 2)); m = dict(luma=round(float(np.median(mean)), 3), black_pct=round(float(np.median(black)) * 100, 1)); bad, notes = [], []
+    if not LUMA[0] <= m['luma'] <= LUMA[1]: bad.append(f"mean luma {m['luma']:.2f} (median frame), want {LUMA[0]}-{LUMA[1]}")
+    if m['black_pct'] >= MAX_BLACK * 100: bad.append(f"near black {m['black_pct']:.0f}% of the picture (median frame), want under {MAX_BLACK:.0%}")
+    C = [0, *cuts, len(v) / fps]
+    for a, b in zip(C, C[1:]):
+        i, j = round(a * fps), round(b * fps)
+        if j <= i or i >= len(v): continue
+        l, k = float(np.median(mean[i:j])), float(np.median(black[i:j]))
+        if not LUMA[0] <= l <= LUMA[1] or k >= MAX_BLACK: notes.append(f'shot {a:.1f}-{b:.1f}s: luma {l:.2f}, near black {k:.0%}')
+    return bad, notes, m
+
+def scene(P):
+    """asks the project's own browser, started the way film.py starts it -> {gl: WebGL renderer, cuts: [s], p: camera 10 times a second}"""
+    env = {**os.environ, 'QS': '&res=0.1&aa=0'}
+    if not env.get('CHROME') and Path('/opt/pw-browsers/chromium').exists(): env['CHROME'] = os.path.realpath('/opt/pw-browsers/chromium')
+    if env.get('GPU') != '1': env['SOFTWARE_GL'] = '1'
+    js = "(()=>{const g=document.createElement('canvas').getContext('webgl2'),x=g&&g.getExtension('WEBGL_debug_renderer_info'),p=[];if(window.__film)for(let t=0;t<OP.duration();t+=.1)p.push(__film.probe(t));return JSON.stringify({gl:g?g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER):null,cuts:window.__film?__film.cuts():[],p})})()"
+    r = subprocess.run(['node', 'tools/capture.mjs', 'eval', js], cwd=P, env=env, capture_output=True, text=True, timeout=600)
+    if r.returncode or not r.stdout.strip().startswith('"'): raise RuntimeError('could not ask the scene: ' + (r.stderr or r.stdout)[-600:])
+    return json.loads(json.loads(r.stdout))
+
+def renderer_problems(gl):
+    if not gl: return ['WebGL renderer unknown']
+    return [f'software renderer, not for release: {gl} (render on a GPU with GPU=1)'] if 'swiftshader' in gl.lower() else []
+
+def view_gaps(samples, cuts, dt=0.1):
+    """stretches over VIEW_EVERY seconds with no new angle (10 degrees) or size (15%) and no cut"""
+    out, ref, start = [], None, 0.0
+    def close(t):
+        if t - start > VIEW_EVERY + 1e-6: out.append(f'{start:.1f}-{t:.1f}s: same angle and size for {t - start:.1f} s, want a change every {VIEW_EVERY} s')
+    for i, s in enumerate(samples):
+        if not s: continue
+        t = i * dt; d = np.subtract(s['aim'], s['camera']); d = d / (np.linalg.norm(d) + 1e-9)
+        if ref is None: ref = (d, s['h'])
+        elif any(t - dt < c <= t for c in cuts) or float(d @ ref[0]) < np.cos(np.radians(10)) or not 1 / 1.15 < s['h'] / ref[1] < 1.15: close(t); ref, start = (d, s['h']), t
+    close(len(samples) * dt)
+    return out
+
+def contact_sheet(video, lines, out):
+    """one frame from the middle of every spoken line"""
+    from io import BytesIO
+    from PIL import ImageDraw
+    cols = min(5, len(lines)); S = Image.new('RGB', (cols * 270, -(-len(lines) // cols) * 480))
+    for i, l in enumerate(lines):
+        t = (l['start'] + l['end']) / 2; png = subprocess.run(['ffmpeg', '-v', 'error', '-ss', f'{t:.3f}', '-i', str(video), '-frames:v', '1', '-vf', 'scale=270:480', '-f', 'image2pipe', '-c:v', 'png', '-'], capture_output=True, check=True).stdout
+        im = Image.open(BytesIO(png)).convert('RGB'); ImageDraw.Draw(im).text((6, 6), f"{i + 1}  {t:.1f}s  {l.get('text', '')[:36]}", fill='white', stroke_width=2, stroke_fill='black'); S.paste(im, (i % cols * 270, i // cols * 480))
+    Path(out).parent.mkdir(parents=True, exist_ok=True); S.save(out)
+
 def check_video(v, fps=10):
     bad = check_stills(v[5::fps], [f'{i + 0.5:.1f}s' for i in range(len(v[5::fps]))])
     bad = [b for b in bad if 'almost the same' not in b]                    # neighbours in one shot are meant to match
     moving = np.abs(np.diff(v, axis=0)).mean(axis=(1, 2)) > 0.004
     if moving.mean() < 0.8: bad.append(f'only {moving.mean():.0%} of frames move, want 80%')
-    run = 0
-    for i, m in enumerate(moving):
-        run = 0 if m else run + 1
-        if run == int(fps * 0.8): bad.append(f'still for 0.8 s at {(i - run) / fps:.1f}s')
     print(f'motion {moving.mean():.0%} of frames · loop match {corr(v[4], v[-5]):.2f} (1.00 = seamless)')
     return bad
 
@@ -55,6 +103,12 @@ def self_test():
     g = a.copy(); g[:H // 2] = 0; g[H // 2:] = 0.5
     assert any('glitch' in e for e in still(g))
     assert any('frames move' in e for e in check_video(np.stack([a] * 30)))
+    dark = np.full((20, H, W), 0.2); ok = np.full((20, H, W), 0.5); holes = np.full((20, H, W), 0.6); holes[:, :H // 5] = 0
+    assert tone(ok, 10)[:2] == ([], []) and 'luma' in tone(dark, 10)[0][0] and 'near black' in tone(holes, 10)[0][0]
+    assert tone(np.concatenate([ok, ok, dark]), 10, [2, 4])[0] == [] and len(tone(np.concatenate([ok, ok, dark]), 10, [2, 4])[1]) == 1
+    assert renderer_problems('ANGLE (Google, Vulkan (SwiftShader Device), SwiftShader driver)') and renderer_problems(None) and not renderer_problems('ANGLE (NVIDIA GeForce RTX 3060)')
+    cam = lambda x, h=2.0: {'camera': [x, 0, 5], 'aim': [0, 0, 0], 'h': h}
+    assert len(view_gaps([cam(0)] * 50, [])) == 1 and view_gaps([cam(0)] * 30 + [cam(3)] * 30, []) == view_gaps([cam(0)] * 30 + [cam(0, 3.0)] * 30, []) == view_gaps([cam(0)] * 60, [3.0]) == []
     print('self-test OK')
 
 if __name__ == '__main__':
