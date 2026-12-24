@@ -26,6 +26,11 @@ A narrator talking over someone who stands still is the most common way these fi
 - Colour means one thing for the whole film. Red is danger, or red is his shirt, never both.
 - If you need an arrow to explain it, try a closer camera first.
 
+## One world, action then consequence
+- Every cut shows what the last picture did: the hand lets go, the penny passes the windows, it lands. Same place, same direction, or show the way there.
+- Prefer hands, over-the-shoulder, silhouettes from the middle distance and cutaways. Face close-ups and walking are where a made person looks false: use them only when the story needs that face or that walk.
+- One labelled diagram beats decoration: two named arrows that become equal, nothing else moving. Lines, glows and shapes that mean nothing go out.
+
 ## Size and angle say something
 | Camera | It says |
 |---|---|

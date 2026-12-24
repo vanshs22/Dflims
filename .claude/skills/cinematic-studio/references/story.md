@@ -73,6 +73,8 @@ Say enough to make the gap clear and too little to close it. Across thousands of
 
 Write five hooks of different kinds: an effect without its cause, something that sounds wrong, a clock or a danger, an argument people have, a number that seems impossible. Have fresh readers pick. Keep the losers to test after posting.
 
+**Who, where, how high, in one look.** The first shot is one wide or first-person view a stranger can name with the sound off: a hand over a roof railing with the street far below. Close-ups come after it.
+
 The first picture is an event, not a portrait: the thing is already falling, breaking or about to hit, and the camera is where that looks biggest.
 
 **Say what is at stake, not a riddle.** "Something is holding this penny back" gives a stranger no reason to care. "People say this penny would punch through your skull" does. Where the story allows, the first picture shows the thing leaving a hand or a roof, so the drop or the danger is seen from its start.

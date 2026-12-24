@@ -1,6 +1,6 @@
 # Viewers
 
-Simulated viewers find weak moments. They cannot tell you how many real people will stay, and two runs on the same script differ by chance. So nothing here passes or fails a film. Use the reasons. The method is adapted from Scouty's MIT-licensed `scroll-test` skill (github.com/tryscouty/scouty-skills).
+Simulated viewers find weak moments. They cannot tell you how many real people will stay, and two runs on the same script differ by chance. So the scroll test passes or fails nothing; only the mute test below can stop a film. Use the reasons. The method is adapted from Scouty's MIT-licensed `scroll-test` skill (github.com/tryscouty/scouty-skills).
 
 ## Reasons people leave (script)
 **Before anything is built**, test the words: `film.py scroll <name> --script` (the pictures are what `see` says they should be).
@@ -13,7 +13,13 @@ Simulated viewers find weak moments. They cannot tell you how many real people w
 ## Mute test (pictures)
 **Two stages, both before the full render.** Stage 1, stills: `mute`, then readers answer from `review/mute.jpg`: what happens, what looks like a toy, which background is blank, what cannot be told? Fix those first; a render is not spent on a picture that fails here. Stage 2, motion and sound: `preview`, then `frames` and `listen`; stills cannot show a hovering fall or a flat voice.
 
-`film.py mute <name>` makes `review/mute.jpg`, without captions. Ask a fresh reader only: what happens here, in order? what is unclear? what looks broken? Say nothing about the topic. Where their story differs from yours, change the picture.
+`film.py mute <name>` makes `review/mute.jpg`, without captions. Give a fresh reader that picture only: no script, no sound, no topic. Ask:
+1. What is this video about?
+2. Where are we in each picture?
+3. What happens, step by step?
+4. What looks toy-like, cut off or broken?
+
+**A wrong answer to 1, 2 or 3 is a hard fail:** no full render until a new fresh reader gets it right. Change the picture, never explain it to the reader.
 
 | They say | Change |
 |---|---|
