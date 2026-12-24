@@ -79,7 +79,23 @@ def measure(x):
     r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'ebur128=peak=true', '-f', 'null', '-'], input=x.astype(np.float32).tobytes(), capture_output=True).stderr.decode().rsplit('Summary:', 1)[-1]
     g = lambda k: float(re.search(k + r':\s+(-?[\d.]+)', r).group(1)); return dict(lufs=g('I'), range=g('LRA'), peak=g('Peak'))
 
-def master(x, goal=-14.0, top=-1.0):
+LUFS, TOP, GAP = (-15.0, -13.0), -1.5, (18.0, 21.0)   # release: loudness, true peak ceiling, voice over music in LU
+
+def loud_problems(m):
+    """release gate on measured levels: {lufs, peak, music_lu (None = no music)}"""
+    bad = []
+    if not LUFS[0] <= m['lufs'] <= LUFS[1]: bad.append(f"loudness {m['lufs']:.1f} LUFS, want -14 +/- 1")
+    if m['peak'] > TOP: bad.append(f"true peak {m['peak']:.1f} dBTP, want {TOP} or lower")
+    if 'music_lu' not in m: bad.append('voice over music was never measured: mix again with sound.py')
+    elif m['music_lu'] is not None and not GAP[0] <= m['music_lu'] <= GAP[1]: bad.append(f"voice {m['music_lu']:.1f} LU above the music, want {GAP[0]:.0f}-{GAP[1]:.0f}")
+    return bad
+
+def voice_over(voice, music, talk):
+    """LU between voice and music while someone speaks; None without music"""
+    if not np.abs(music[talk]).max() > 1e-5: return None
+    return measure(np.stack([voice[talk]] * 2, 1))['lufs'] - measure(music[talk])['lufs']
+
+def master(x, goal=-14.0, top=-2.0):   # half a dB under the gate: AAC raises peaks
     push = goal - measure(x)['lufs']
     for _ in range(4):   # raise to the goal, catch only the tallest peaks, look again
         y = ff(x * db(push), f'aresample=192000,alimiter=level=false:limit={db(top - .3):.4f}:attack=2:release=60:latency=true'); m = measure(y)
@@ -120,17 +136,24 @@ def main(P):
         if n > 0 and i >= 0:
             p = (c.get('pan', 0) + 1) * np.pi / 4; L, R = np.cos(p) * 1.414, np.sin(p) * 1.414; fx[i:i + n, 0] += x[:n] * L; fx[i:i + n, 1] += x[:n] * R
             for k, (dl, g) in enumerate([(.019, .10), (.027, .10), (.041, .06), (.053, .06)]): j = i + int(dl * SR); m = min(n, N - j); y = signal.sosfilt(room, x[:m]) if m > 0 else x[:0]; fx[j:j + m, k % 2] += y * g   # the room answers a little, different on each side
+    gap = voice_over(voice, music, talk)
+    if gap is not None: music *= db(gap - sum(GAP) / 2)   # one gain for the whole score, so the story's own levels stay
     raw = np.stack([voice, voice], 1) + music + fx; out = master(raw)[:N]; out = np.pad(out, ((0, N - len(out)), (0, 0)))
     if script.get('loop'): n = int(.015 * SR); out[:n] *= np.linspace(0, 1, n)[:, None]; out[-n:] *= np.linspace(1, 0, n)[:, None]   # the replay joins end to start: no click
     wavfile.write(P / 'data/mix.wav', SR, (np.clip(out, -1, 1) * 32767).astype(np.int16))
-    k = np.sqrt(np.mean(out[talk] ** 2) / np.mean(raw[talk] ** 2)); rep = measure(out); rms = lambda x: 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9); rep['music_under'] = round(rms(voice[talk]) - rms(music[talk]), 1); rep['voice_over_rest'] = round(rms(voice[talk]) - rms((music + fx)[talk]), 1)
+    k = np.sqrt(np.mean(out[talk] ** 2) / np.mean(raw[talk] ** 2)); rep = measure(out); rms = lambda x: 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9); rep['music_under'] = round(rms(voice[talk]) - rms(music[talk]), 1); lu = voice_over(voice, music, talk); rep['music_lu'] = None if lu is None else round(lu, 1); rep['voice_over_rest'] = round(rms(voice[talk]) - rms((music + fx)[talk]), 1)
     rep['big'] = [dict(t=round(t, 2), over=round(float(20 * np.log10(np.abs(out[int(t * SR):int((t + .5) * SR)]).max() / (np.percentile(np.abs(k * voice[talk]), 99.9) + 1e-9))), 1)) for t in big]; rep['cues'] = len(cues); rep['clicks'] = clicks(fx.mean(1))
     (P / 'data/sound.json').write_text(json.dumps(rep)); print(f"sound: {rep['lufs']:.1f} LUFS, range {rep['range']:.1f}, true peak {rep['peak']:.1f} dB, music {rep['music_under']} dB under the voice, biggest hits {[b['over'] for b in rep['big']]} dB over speech, {len(cues)} cues")
+    if bad := loud_problems(rep): sys.exit('SOUND FAIL: ' + '; '.join(bad))
     if rep['clicks']: sys.exit(f"SOUND FAIL: rapid clicking under the film from {rep['clicks']} s: a repeating effect; remove or replace it")
 
 def self_test():
     q = shape([dict(start=0, end=1), dict(start=2, end=3), dict(start=4, end=5)], [3.0], [4.5], 6); assert q == ([0.0, 0, 1, 2, 3, 4, 5], [0.0, 0.0, 0.0, -2.0, -2.0, 1.5, 1.5]), q
     for n, f in MINE.items(): x = f(); assert np.isfinite(x).all() and .9 < np.abs(x).max() <= 1.001, n
-    y = master(np.stack([creak(3) + blast(3), creak(3)], 1) * .02); m = measure(y); assert abs(m['lufs'] + 14) < 1 and m['peak'] <= -.8, m; old = band(noise(3), 700, 5000) * (.5 + .5 * np.sin(2 * np.pi * 11 * t_(3))) ** 3; assert clicks(old) and not clicks(flutter(3)) and not clicks(wind(3)); print('SELF-TEST OK')
+    y = master(np.stack([creak(3) + blast(3), creak(3)], 1) * .02); m = measure(y); assert abs(m['lufs'] + 14) < 1 and m['peak'] <= TOP, m;
+    ok = dict(lufs=-14.2, peak=-1.8, music_lu=19.0); assert loud_problems(ok) == [] and loud_problems({**ok, 'music_lu': None}) == []
+    assert all(loud_problems({**ok, **q}) for q in (dict(lufs=-16), dict(peak=-1.0), dict(music_lu=12), dict(music_lu=24))) and loud_problems(dict(lufs=-14, peak=-2))
+    t = np.ones(3 * SR, bool); v = unit(band(noise(3), 200, 3000)) * .3; u = voice_over(v, np.stack([v, v], 1) * .1, t); assert abs(u - 20) < .5 and voice_over(v, np.zeros((3 * SR, 2)), t) is None, u
+    old = band(noise(3), 700, 5000) * (.5 + .5 * np.sin(2 * np.pi * 11 * t_(3))) ** 3; assert clicks(old) and not clicks(flutter(3)) and not clicks(wind(3)); print('SELF-TEST OK')
 
 if __name__ == '__main__': self_test() if '--self-test' in sys.argv else main(Path(sys.argv[1]).resolve())
