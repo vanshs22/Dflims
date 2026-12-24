@@ -1,6 +1,6 @@
 ---
 name: cinematic-studio
-description: Make a high-quality 3D explainer video (vertical 1080x1920, 30-60 s) from a topic, script or brief, rendered with three.js. Covers research with sources, hook and script, storyboard, camera and character direction, voice, captions, render and quality checks. Use for "make an explainer / science short / Zack D style video", "what happens if...", "how does X work", or any request to turn a topic into an animated video, even if only a topic is given.
+description: Make a high-quality 3D explainer video (vertical 1080x1920, 35-48 s) from a topic, script or brief, rendered with three.js. Covers research with sources, hook and script, storyboard, camera and character direction, voice, captions, render and quality checks. Use for "make an explainer / science short / Zack D style video", "what happens if...", "how does X work", or any request to turn a topic into an animated video, even if only a topic is given.
 ---
 
 # Cinematic Studio
@@ -16,10 +16,18 @@ Shapes: `case` something odd happened to one person, `belief` everyone is wrong 
 2. `python SKILL/scripts/setup.py <path to zackd-skill.zip>` (ask the user for the zip if missing).
 
 ## Ask once, only what is missing
-Topic or script, audience, length (default 35 s). Given a bare topic, take the defaults and say so.
+Topic or script, audience, length (default 35 to 48 s, 95 to 135 words; 26 to 35 s for one mechanism; about 170 words a minute). Given a bare topic, take the defaults and say so.
 
 ## Pipeline
-Only broken things stop the work: a wrong name, a missing file, an empty or covered picture, a picture that flashes, lost words, bad loudness. Everything about story, cuts and pace is a note to think about. **No tool sets the number of shots or their length; the story does.**
+In this order; each step must be done before the next:
+1. **Research** with sources (references/science.md).
+2. **Script**: the five-beat chain (references/story.md), then `script_lint.py film.json`.
+3. **Voice**: local Kokoro, so the script never leaves this machine.
+4. **Storyboard** and `film.py check`.
+5. **Draft**: `film.py preview`, then look at the contact sheet.
+6. **Final**: `film.py final`, then `qa.py <project> --video <mp4>` (references/quality.md).
+
+Only broken things stop the work: a wrong name, a missing file, an empty or covered picture, a picture that flashes, lost words, bad loudness. Everything about story, cuts and pace is a note to think about. **No tool sets the number of shots or how long each lasts; the story does.**
 **`film.py crew <name>` says whose turn it is, what is missing and what that job must do.** Run it after every step. The cards are in references/crew.md.
 **With subagents, give each job its own fresh helper:** paste it the output of `film.py brief <name> <job>`. `voice`, `look` and `preview` stop while a story part is missing.
 
@@ -34,7 +42,7 @@ Only broken things stop the work: a wrong name, a missing file, an empty or cove
 | Analyst | references/viewers.md | `film.py look`, `smooth`, `mute`, `scroll` | FRAMING OK, SMOOTH, and you **looked at every picture yourself** at full size |
 | Critic (fresh, has not seen the plan) | only `review/mute.jpg`, then `review/scroll.txt` | | the story told back from pictures is the story you meant |
 | then | | `film.py preview <name>` | NOTHING BROKEN, you looked at `review/watch.jpg`, and **the user watched it with sound and said yes** |
-| last | | `film.py final <name> --blur 4` | `scripts/qa.py` and `scripts/frame_check.py` pass on the MP4 |
+| last | | `film.py final <name> --blur 4` | `scripts/qa.py <project> --video <mp4>` says QA OK |
 
 Scripts are in `SKILL/scripts/`. A paid GPU is only for the last step, after a price and a yes.
 If `film.py list` shows no people or no sounds: `make_character.py --setup`, `make_character.py --cast`, `fetch_assets.py bones`, `fetch_assets.py sfx`. Otherwise everything is ready.
