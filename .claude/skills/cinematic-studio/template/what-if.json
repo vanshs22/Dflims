@@ -1,6 +1,7 @@
 {
- "title": "The Sun just vanished",
+ "title": "If the Sun just vanished ☀️",
  "shape": "what-if",
+ "hook_type": "premise",
  "remember": "If the Sun vanished, nothing would change for eight minutes, not even Earth's orbit.",
  "question": "What happens to us when the Sun is gone?",
  "sources": [
@@ -35,7 +36,7 @@
    },
    "beats": [
     {
-     "say": "The Sun just vanished.",
+     "say": "If the Sun vanished right now,",
      "key": "vanished",
      "see": "the Sun burns, then goes black in a blink",
      "cam": {
@@ -96,7 +97,7 @@
    },
    "beats": [
     {
-     "say": "And you have no idea.",
+     "say": "you would have no idea.",
      "key": "idea",
      "see": "someone stands in bright daylight, face to the warm sky, smiling",
      "cam": {
@@ -119,7 +120,7 @@
      ]
     },
     {
-     "say": "For eight minutes and twenty seconds, it's still a normal day.",
+     "say": "For eight minutes and twenty seconds, your day still looks normal.",
      "key": "normal",
      "see": "the minutes count up over them while nothing at all changes",
      "cam": {
@@ -385,7 +386,7 @@
    },
    "beats": [
     {
-     "say": "Then the sky switches off.",
+     "say": "Then your sky switches off.",
      "key": "off",
      "see": "daylight leaves the whole Earth at once; only city lights are left",
      "cam": {
@@ -549,7 +550,7 @@
    },
    "beats": [
     {
-     "say": "Within days, the ground starts to freeze.",
+     "say": "Within days, the ground under you starts to freeze.",
      "key": "freeze",
      "see": "the same person in the dark, lips blue, breath a white cloud",
      "cam": {
@@ -612,7 +613,7 @@
    },
    "beats": [
     {
-     "say": "The worst part? It could have happened seven minutes ago.",
+     "say": "The worst part? It could have happened seven minutes ago, and you would not know.",
      "key": "seven",
      "gap": 0.2,
      "see": "the Sun again, burning as if nothing were wrong; it flickers",

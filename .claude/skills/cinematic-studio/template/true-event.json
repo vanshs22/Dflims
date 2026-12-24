@@ -1,6 +1,7 @@
 {
- "title": "Fifteen seconds in a vacuum",
+ "title": "Fifteen seconds in a vacuum 🚀",
  "shape": "true-event",
+ "hook_type": "clock",
  "remember": "In 1966 a man's spacesuit failed in a vacuum chamber, he felt his spit boil, and he went home for lunch.",
  "question": "Does he live?",
  "sources": [
@@ -268,7 +269,7 @@
    },
    "beats": [
     {
-     "say": "His spacesuit just lost all its air.",
+     "say": "When his spacesuit lost all its air, the clock started.",
      "key": "air",
      "see": "a man in a bubble helmet stares down as white gas blasts out of his chest",
      "cam": {
@@ -668,7 +669,7 @@
      ]
     },
     {
-     "say": "Then the hose comes loose.",
+     "say": "But then the hose comes loose.",
      "key": "loose",
      "gap": 0.4,
      "see": "the hose snaps away from his chest",

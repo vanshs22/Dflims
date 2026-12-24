@@ -1,6 +1,7 @@
 {
- "title": "The five pins between a stranger and your home",
+ "title": "Five pins between a stranger and you 🔑",
  "shape": "how-it-works",
+ "hook_type": "premise",
  "remember": "A key works by lifting five pins to exactly the right height.",
  "question": "How can five little pins tell your key from any other?",
  "sources": [
@@ -171,7 +172,7 @@
    },
    "beats": [
     {
-     "say": "Five tiny pins are all that keep a stranger out of your home.",
+     "say": "When you turn your key, five tiny pins decide who gets in.",
      "key": "Five",
      "see": "inside a lock cut open: a key scrapes in and five spring-loaded pins jump on its teeth",
      "cam": {
@@ -201,7 +202,7 @@
        "who": "lock",
        "act": "fill",
        "amount": 0,
-       "on": "keep",
+       "on": "five",
        "over": 0.6,
        "sfx": false
       }
@@ -209,7 +210,7 @@
      "sfx": [
       {
        "play": "mechanical-latch-heavy",
-       "on": "stranger",
+       "on": "decide",
        "gain": 0.5
       }
      ]
@@ -290,7 +291,7 @@
    },
    "beats": [
     {
-     "say": "The wrong key lifts some too high. Others, not high enough.",
+     "say": "But the wrong key lifts some too high. Others, not high enough.",
      "key": "wrong",
      "see": "another key slides in; the pins stop at different heights around a red line",
      "cam": [

@@ -1,6 +1,7 @@
 {
- "title": "The neck that crackled",
+ "title": "The neck that crackled 🤧",
  "shape": "case",
+ "hook_type": "effect",
  "remember": "He held in one sneeze and the trapped air ripped a hole in his windpipe.",
  "question": "why does a man's neck crackle like bubble wrap?",
  "sources": [
@@ -568,6 +569,7 @@
     },
     {
      "say": "And his windpipe ripped open.",
+     "callout": {"at": "man.neckfront", "text": "TEAR", "on": "ripped", "for": 1.5},
      "key": "ripped",
      "see": "the tube bursts: ragged flaps fly outward and white air jets from the hole",
      "cam": {
