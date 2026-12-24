@@ -49,7 +49,14 @@ def shape(lines, drops, hits, dur):
         x = 1.5 if any(a - .3 <= h < end for h in hits) else -2.0 if any(a <= d < end + .1 for d in drops) else 0.0
         t += [a, max(a, b)]; g += [x, x]
     return t, g
-MINE = dict(blast=blast, thump=thump, rip=rip, hiss=hiss, squash=squash, creak=creak, crackle=crackle, riser=riser)
+def fade(x, a=.15): n = min(int(a * SR), len(x) // 2); x[:n] *= np.linspace(0, 1, n); x[-n:] *= np.linspace(1, 0, n); return x
+def wind(d=4.0, **_): t = t_(d); k = np.clip(t / (.6 * d), 0, 1); return fade(unit(band(noise(d), 120, 700) * (1 - .6 * k) + band(noise(d), 500, 2600) * (.2 + .7 * k)) * (.75 + .25 * np.sin(2 * np.pi * (.6 * t + .2 * np.sin(2.1 * t)))) * (.4 + .6 * k), .3)   # rises, then holds: top speed
+def flutter(d=2.0, **_): t = t_(d); return fade(unit(band(noise(d), 700, 5000) * (.5 + .5 * np.sin(2 * np.pi * (11 * t + .8 * np.sin(3 * t)))) ** 3))   # a flat thing flipping in air
+def whistle(d=1.6, **_): t = t_(d); f = 900 + 1500 * (t / d) ** 2; return fade(unit(np.sin(2 * np.pi * np.cumsum(f) / SR) * (t / d) ** 1.5 + .15 * band(noise(d), 1500, 6000) * (t / d)), .04)   # something diving
+def tink(d=.45, f=3100, **_): t = t_(d); return unit(sum(a * np.sin(2 * np.pi * f * m * t) * np.exp(-t * k) for a, m, k in ((1, 1, 14), (.6, 2.76, 22), (.35, 5.4, 34))) * np.minimum(1, t / .0008))
+def clink(d=.7, **_): return stack(d, (0, .8 * tink(.3, 4200)), (.13, .45 * tink(.25, 4600)), (.22, .25 * tink(.2, 4400)))   # a coin settling on stone
+def crack(d=.5, **_): t = t_(d); return unit(band(noise(d), 1200, 7000) * np.exp(-t * 60) + .8 * low(noise(d), 500) * np.exp(-t * 14) + .7 * np.sin(2 * np.pi * 55 * t) * np.exp(-t * 7))
+MINE = dict(blast=blast, thump=thump, rip=rip, hiss=hiss, squash=squash, creak=creak, crackle=crackle, riser=riser, wind=wind, flutter=flutter, whistle=whistle, tink=tink, clink=clink, crack=crack)
 
 def ff(x, chain):
     """run stereo or mono float audio through an ffmpeg filter chain"""

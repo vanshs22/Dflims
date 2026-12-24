@@ -75,6 +75,8 @@ Write five hooks of different kinds: an effect without its cause, something that
 
 The first picture is an event, not a portrait: the thing is already falling, breaking or about to hit, and the camera is where that looks biggest.
 
+**Say what is at stake, not a riddle.** "Something is holding this penny back" gives a stranger no reason to care. "People say this penny would punch through your skull" does. Where the story allows, the first picture shows the thing leaving a hand or a roof, so the drop or the danger is seen from its start.
+
 ## 5. Sequence: what do they wonder now?
 After every line, write what the viewer now wonders. The next line should answer it a little and open something bigger. Where the honest answer is "nothing", the film is over or the line is dead.
 
@@ -93,6 +95,8 @@ After every line, write what the viewer now wonders. The next line should answer
 - After it, give the detail people repeat to a friend, and something to measure it by: a grain of rice.
 - Answer the question once, clearly. Then stop.
 - **Show the claim.** A line that says "it would punch through your skull" shows a punch (on a melon or a test dummy, tagged as the myth). The truth then repeats the same picture with the real result. The difference is the payoff.
+- **A second object is for proving the point, not a detour.** Compare by showing both side by side or one after the other in the same staging, so the viewer sees why they differ. A new object that turns up late, does its own thing and vanishes loses the story.
+- **See the invisible.** A line about air, drag, gravity, pressure, heat or current has something on screen that shows it (`airflow`, `arrow`, a spray, glowing wires).
 - The last line answers the first picture. A new topic in the last line ("the real danger is something else") feels like a second video unless the first picture comes back with it.
 
 One spoken clause, one thing that visibly changes: cut, fill, grow, break, move. A clause that only explains gets a cutaway or a `big` number, never a still picture. Before the reveal word, leave a small silence (`gap` 0.25 to 0.4) and a `riser`.
@@ -124,6 +128,8 @@ Put `"loop": true` in `film.json`. Give the last scene the same cast as the firs
 - Say the plain noun again after a new picture ("the hole", not "it").
 - Read it aloud. Where you run out of breath, split. Around 3 to 3.7 words a second is lively and clear; slower for awe or fear.
 - Say "can climb to" when the source says can. Never invent a time, a motive, a number or a feeling for a real person.
+- Say it the way a person talks: "Some of them hit 200 miles an hour", not "One might well hit". A number is said once and shown once: a `big` badge replaces the number in the captions.
+- Let the voice act. A rushing line has `"pace": 1.1`, the danger or the relief `"pace": 0.95` with a short `"gap"` (0.2) before it; elsewhere keep pauses tight. Equal pauses all through sound read.
 
 ## 8. Read it as someone else
 Read only the lines, aloud, as a tired person who does not care. Mark where you would leave. Then `film.py check` (notes) and `film.py scroll` (reasons from fresh readers, references/viewers.md). Fix the line people left on.

@@ -11,6 +11,8 @@ Simulated viewers find weak moments. They cannot tell you how many real people w
 3. `film.py scroll <name>` again lists the reasons, most common first. A reason from two readers about the same moment is worth a fix. One voice is worth a thought.
 
 ## Mute test (pictures)
+**Two stages, both before the full render.** Stage 1, stills: `mute`, then readers answer from `review/mute.jpg`: what happens, what looks like a toy, which background is blank, what cannot be told? Fix those first; a render is not spent on a picture that fails here. Stage 2, motion and sound: `preview`, then `frames` and `listen`; stills cannot show a hovering fall or a flat voice.
+
 `film.py mute <name>` makes `review/mute.jpg`, without captions. Ask a fresh reader only: what happens here, in order? what is unclear? what looks broken? Say nothing about the topic. Where their story differs from yours, change the picture.
 
 | They say | Change |

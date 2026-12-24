@@ -23,7 +23,7 @@ from pathlib import Path
 import math
 SKILL = Path(__file__).resolve().parent.parent; ROOT = Path.cwd().resolve()
 STUDIO = next((p / 'work/studio/zackd' for p in [ROOT, *ROOT.parents] if (p / 'work/studio/zackd').is_dir()), None)
-LAYERED = ('blast', 'thump', 'rip', 'hiss', 'squash', 'creak', 'crackle', 'riser', 'inhale', 'bubbles', 'gulp', 'sizzle', 'thud', 'rumble', 'heartbeat', 'heartbeat_fast', 'swallow')   # made by sound.py and the engine's mixer
+LAYERED = ('blast', 'thump', 'rip', 'hiss', 'squash', 'creak', 'crackle', 'riser', 'inhale', 'bubbles', 'gulp', 'sizzle', 'thud', 'rumble', 'heartbeat', 'heartbeat_fast', 'swallow', 'wind', 'flutter', 'whistle', 'tink', 'clink', 'crack')   # made by sound.py and the engine's mixer
 WEAK = set('a an the his her its their your my our this that of to in on at by for from with and but so or as was is are it he she they who than'.split())
 FILLER = ('did you know', 'in this video', "let's dive", 'lets dive', 'welcome back', 'have you ever wondered', 'basically', 'fascinating', 'incredible', 'amazing')
 SHAPES = {'case': ('case', 'Strange case'), 'belief': ('how-it-works', 'Wrong belief'), 'what-if': ('what-if', 'What if'), 'how-it-works': ('how-it-works', 'How it works'), 'journey': ('case', 'Journey'), 'true-event': ('true-event', 'True event'), 'comparison': ('what-if', 'Comparison')}   # name: (nearest starter, its heading in story.md)
@@ -129,7 +129,7 @@ def story_notes(F):
         if key and len(end & (key | ideas(F.get('question', '')))) < 2: out.append('the last lines do not seem to answer the question; does a viewer leave knowing it?')
     return out
 
-EVENT = set('who act on over delay sfx gain part'.split()); CAM = set('look size from on cut push shift set over delay eye chase'.split()); BEAT = set('say see cam do sfx hit quiet music big tag key gap captions slow split callout'.split()); NEEDS_TO = ('colour', 'move', 'turn', 'tilt', 'pose', 'face', 'look')
+EVENT = set('who act on over delay sfx gain part'.split()); CAM = set('look size from on cut push shift set over delay eye chase'.split()); BEAT = set('say see cam do sfx hit quiet music big tag key gap pace captions slow split callout'.split()); NEEDS_TO = ('colour', 'move', 'turn', 'tilt', 'pose', 'face', 'look')
 def action_fields():
     """what each action reads, taken from the engine itself so the list is never out of date"""
     s = (SKILL / 'overlay/film.js').read_text(); a = s.index('const VERBS'); s = s[a:s.index('const kindOf', a)]; M = list(re.finditer(r'(\w+): \[[\d.]+, \(', s)); out = {}
@@ -179,6 +179,8 @@ def name_problems(F, shared=None):
                 if shared and isinstance(e.get('play'), str) and e['play'] not in LAYERED and not (shared / 'sfx' / f"{e['play']}.wav").exists(): out.append(f"{t}: no sound called {e['play']}")
     return out
 
+STAKE = re.compile(r'(\d|danger|dead|death|die|kill|broke|break|burn|poison|blood|bleed|pain|crash|hurt|skull|air$|safe|save|fifty|hundred|thousand|million|twenty|never|wrong)')
+
 def chunks(line, key=None):
     """caption text: one to three words that belong together, never across punctuation, never ending on a small word; "*" marks the one yellow word of the sentence"""
     W = line.split(); out, cur = [], []; clean = lambda w: re.sub(r"[^a-z0-9']", '', w.lower())
@@ -192,19 +194,27 @@ def chunks(line, key=None):
     for i in range(len(out) - 1, 0, -1):   # no lonely last word
         if len(out[i]) == 1 and len(out[i - 1]) < 3 and not re.search(r'[,.?!:;]$', out[i - 1][-1]) and len(' '.join(out[i - 1] + out[i])) <= 18: out[i - 1] += out.pop(i)
     k = next((i for i, w in enumerate(W) if key and clean(w).startswith(clean(key))), None)
-    if k is None: k = max(range(len(W)), key=lambda i: (clean(W[i]) not in WEAK, len(clean(W[i])), i)) if W else None
+    if k is None: k = next((i for i, w in enumerate(W) if STAKE.match(clean(w))), None)   # a number, a harm or a safety word, or nothing
     n = 0; res = []
     for c in out: res.append(' '.join(('*' if n + q == k else '') + w for q, w in enumerate(c))); n += len(c)
     return ' | '.join(res)
 
 def write_script(P, F):
-    L = [{'text': b['say'], 'caps': chunks(b['say'], b.get('key')), **({'gap': b['gap']} if 'gap' in b else {})} for _, _, b in beats(F) if b.get('say')]
+    L = [{'text': b['say'], 'caps': chunks(b['say'], b.get('key')), **({'gap': b['gap']} if 'gap' in b else {}), **({'pace': b['pace']} if 'pace' in b else {})} for _, _, b in beats(F) if b.get('say')]
     v = F.get('voice', {})
-    (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'am_michael'), 'speed': v.get('speed', 1.05), 'lead': v.get('lead', 0.1), 'outro': 0.05 if F.get('loop') else v.get('outro', 0.4), 'loop': bool(F.get('loop')), 'gap': v.get('gap', 0.16),
+    (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'am_michael'), 'speed': v.get('speed', 1.05), 'lead': v.get('lead', 0.1), 'outro': 0.05 if F.get('loop') else v.get('outro', 0.4), 'loop': bool(F.get('loop')), 'gap': v.get('gap', 0.12),
         'music': F.get('music', 'bed_documentary'), 'lines': L}, indent=1))
 
 BLUR = '''    const RATE = +(new URLSearchParams(location.search).get('fps') || 30);
     OP.draw = BLUR < 2 ? draw : (t) => { const n = window.__blur ? window.__blur(t, RATE, BLUR) : BLUR; if (n < 2) return draw(t); window.__capT = t; for (let i = 0; i < n; i++) { const u = t + (i / n - 0.5) * 0.5 / RATE; draw(window.__sameShot ? window.__sameShot(t, u) : u); XX.globalAlpha = 1 / (i + 1); XX.drawImage(cv, 0, 0); } MAIN.setTransform(1, 0, 0, 1, 0, 0); MAIN.globalAlpha = 1; MAIN.drawImage(acc, 0, 0); window.__capT = undefined; };'''
+
+def voice_pace():
+    """the studio's voice reads every line at one speed; let a line say its own with "pace" (idempotent patch)"""
+    from setup import patch
+    v = STUDIO / 'scripts/voice.py'
+    patch(v, "say = lambda text: trim(np.asarray(k.create(text, voice=voice, speed=speed, lang=lang)[0], dtype=np.float64))", "say = lambda text, p=1.0: trim(np.asarray(k.create(text, voice=voice, speed=speed * p, lang=lang)[0], dtype=np.float64))")
+    patch(v, "x = say(' '.join(S['lines'][i]['text'] for i in g))", "p = float(S['lines'][g[0]].get('pace', 1.0)); x = say(' '.join(S['lines'][i]['text'] for i in g), p)")
+    patch(v, "lens = np.array([len(say(S['lines'][i]['text'])) for i in g], dtype=float)", "lens = np.array([len(say(S['lines'][i]['text'], p)) for i in g], dtype=float)")
 
 def sync(P):
     for f in [*(SKILL / 'overlay').glob('*.js'), SKILL / 'overlay/ready.json']: shutil.copy(f, P / 'src/core' / f.name)
@@ -404,6 +414,46 @@ def happening(P, F, dur):
             elif r and r['big'].get(g['a'], 1) / r['h'] < .04: out.append(f"{g['t']}s: {g['a']} is too small to see when it hits ({r['big'][g['a']] / r['h'] * 100:.0f}% of the picture): bring the camera closer (size about 8 times the thing)")
     return out + size_notes(F, [r for q in got['r'] for r in q if r])
 
+FALLING = re.compile(r'\b(fall|falls|falling|flutters?|fluttering|dives?|diving|plunges?|on the way down)\b', re.I)
+UNSEEN = re.compile(r'\b(air|wind|drag|gravity|force|forces|pressure)\b', re.I)
+SHOWS_AIR = ('airflow', 'arrow', 'spray', 'steam', 'smoke', 'dust', 'stream', 'arrows')
+
+def rush(samples, secs):
+    """picture heights a second that go past: the camera riding along, or the thing crossing the picture"""
+    if len(samples) < 2: return 0.0
+    cam = sum(math.dist(a['camera'], b['camera']) / max(a['h'], .01) for a, b in zip(samples, samples[1:]))
+    own = max((sum(math.dist(a['where'][n], b['where'][n]) / max(a['h'], .01) for a, b in zip(samples, samples[1:]) if n in a['where'] and n in b['where']) for n in samples[0]['where']), default=0.0)
+    return max(cam, own) / max(secs, .1)
+
+def invisible(line, cast, samples):
+    """the word for a force nobody can see, when nothing on screen shows it"""
+    w = UNSEEN.search(line)
+    if not w: return None
+    shows = {n for n, c in cast.items() if any(k in str(c.get('is')) for k in SHOWS_AIR)}
+    return None if any(n in r['where'] for r in samples for n in shows) or any(str(c.get('is')) in SPRAY_KINDS for c in cast.values()) else w[0]
+
+SPRAY_KINDS = tuple(re.findall(r'^  (\w+): \{', (SKILL / 'overlay/spray.js').read_text().split('export const SPRAYS')[1].split('export function')[0], re.M))
+
+def physics(P, F, dur):
+    """a fall that hovers and a force nobody can see: both read as nothing happening"""
+    L = json.loads((P / 'data/lines.json').read_text())['lines']; said = [(i, b['say']) for i, _, b in beats(F) if b.get('say')]
+    spans = list(zip([l['start'] for l in L], [l['start'] for l in L[1:]] + [dur])); T = [[round(a + (b - a) * k / 9 + .02, 2) for k in range(9)] for a, b in spans]
+    got = json.loads(run(['node', 'tools/capture.mjs', 'eval', json.dumps(T) + '.map(q => q.map(t => __film.report(t)))'], P, QS='&res=0.1&aa=0')); bad = []
+    falls = any(d.get('act') == 'fall' for _, _, b in beats(F) for d in b.get('do', []))
+    for n, ((i, line), q, (a, b)) in enumerate(zip(said, got, spans)):
+        q = [r for r in q if r]
+        if not q: continue
+        if falls and (w := FALLING.search(line)) and (v := rush(q, b - a)) < .25: bad.append(f'line {n + 1} says "{w[0]}" but the picture hovers ({v:.2f} of a picture a second): use "fall" with the camera on the thing ("chase"), in front of something with detail')
+        if w := invisible(line, F['scenes'][i].get('cast', {}), q): bad.append(f'line {n + 1} talks about "{w}" and nothing shows it: add an "airflow" around the thing ("stick"), or an "arrow"')
+    gaps = [round(y['start'] - x['end'], 2) for x, y in zip(L, L[1:])]
+    if len(gaps) >= 5 and max(gaps) - min(gaps) < .05: print('look at:', f'every pause is {gaps[0]:.2f} s: hold longer ("gap") before the turn, run on where it rushes; "pace" reads a line faster or slower')
+    for i, s in enumerate(F.get('scenes', [])):
+        for b in s.get('beats', []):
+            for d in b.get('do', []):
+                who = str(d.get('onto', '')).split('.')[0]
+                if d.get('act') == 'fall' and s.get('cast', {}).get(who, {}).get('is') == 'person' and not any(x.get('who') == who and x.get('act') in ('react', 'flinch', 'touch', 'face') for y in s['beats'] for x in y.get('do', [])): print('look at:', f'scene {i + 1}: {who} is hit and does not react: "react" (hit, then relief)')
+    return bad
+
 def look(P, F):
     dur = json.loads((P / 'data/lines.json').read_text())['duration']; C = [0] + cuts_of(P) + [dur]; T = sorted({round(t, 2) for a, b in zip(C, C[1:]) for t in ((a + .1, b - .08) if b - a < 1.6 else (a + .1, (a + b) / 2, b - .08))})
     d = P / 'review/look'; shutil.rmtree(d, ignore_errors=True)
@@ -428,7 +478,7 @@ def look(P, F):
         im = Image.open(f).resize((300, 533)); ImageDraw.Draw(im).text((6, 6), f'shot {sum(c <= T[i] + 1e-6 for c in C)}  {T[i]}s', fill='white', stroke_width=2, stroke_fill='black'); S.paste(im, (i % cols * 300, i // cols * 533))
     for k, say in (('air', 'hangs in the air, touching nothing: rest it on the floor, a table or water, unless it is meant to float or fly'), ('cut', 'has painted words that run out of the picture: move the camera back'), ('under', 'is under the sea, where nobody can see it: to show something sinking use a "water" tank, not the sea world')):
         for n in sorted({n for r in filter(None, rep) for n in r.get(k, [])}): print('look at:', f"{n} ({next(r['t'] for r in rep if r and n in r.get(k, []))}s) {say}")
-    S.save(P / 'review/look.jpg', quality=90); bad += loop_check(P, F, dur) if F.get('loop') else []
+    S.save(P / 'review/look.jpg', quality=90); bad += physics(P, F, dur) + (loop_check(P, F, dur) if F.get('loop') else [])
     for x in repeats(P, F, C) + happening(P, F, dur): print('look at:', x)   # advice only: a story may want a repeat
     print(P / 'review/look.jpg'); print('\n'.join('- ' + b for b in bad) or 'FRAMING OK'); return bad
 
@@ -524,6 +574,10 @@ def self_test():
     g2 = json.loads(json.dumps(good)); g2['scenes'][0]['beats'][0].update(do=[], sfx=[]); assert 'first second' in ' '.join(story_notes(g2))
     cam = {'camera': [0, 1, 2], 'aim': [0, 1, 0], 'h': 2.0}; assert same_view(cam, {**cam, 'camera': [.2, 1, 2]}) and not same_view(cam, {**cam, 'camera': [2, 1, 0]}) and not same_view(cam, {**cam, 'h': 1.0})
     assert runs([1] * 5 + [0] * 50 + [1]) == [(5, 50)] and runs([0] * 10) == []
+    still = {'camera': [0, 0, 0], 'h': 1.0, 'where': {'coin': [0, 1, 0]}}
+    assert rush([still, {**still, 'where': {'coin': [0, .96, 0]}}], 4) < .25 and rush([still, {**still, 'camera': [0, -3, 0]}], 2) > 1
+    assert invisible('Air catches it.', {'coin': {'is': 'build'}}, [still]) == 'Air' and invisible('Air catches it.', {'coin': {'is': 'airflow'}}, [still]) is None and invisible('It lands.', {}, [still]) is None
+    assert 'spray' not in SPRAY_KINDS and len(SPRAY_KINDS) > 3
     import numpy as np; x = np.r_[np.full(800, .001), np.full(800, .5)]; a, b = join_db(x, 8000); assert a - b > 40
     assert 'T.lines[c.line + 1]' in CAPEND[1]
     assert tally([{'second': None}] * 7 + [{'second': 12, 'why': 'slow', 'said': 'x', 'keep': 'y'}] * 3)[0].startswith('3 left, slow')
@@ -552,7 +606,7 @@ def self_test():
     q = {'scenes': [{'cast': {'coin': {'is': 'custom', 'file': 'coin'}}}, {'cast': {'coin': {'is': 'ready', 'model': 'penny'}}}]}; n = ' '.join(size_notes(q, [{'scene': 0, 'big': {'coin': .2}}, {'scene': 1, 'big': {'coin': .019}}])); assert 'real coin' in n and 'real penny' not in n, n
     assert {'hook writer', 'director'} <= {k.lower() for k in cards_of()} and all(j in {k.lower() for k in cards_of()} for j in BRIEF)
     bad['remember'] = ''; bad['scenes'][0]['beats'][1]['see'] = ''; p = ' '.join(story_notes(bad)); assert 'remember' in p and '"see"' in p
-    assert chunks('If you sit, your foot falls asleep.') == 'If you sit, | your foot falls | *asleep.', chunks('If you sit, your foot falls asleep.'); assert '*rice.' in chunks('smaller than a grain of rice.', 'rice'); print('SELF-TEST OK')
+    assert chunks('If you sit, your foot falls asleep.') == 'If you sit, | your foot falls | asleep.', chunks('If you sit, your foot falls asleep.'); assert '*rice.' in chunks('smaller than a grain of rice.', 'rice') and '*kill.' in chunks('That could kill.'); print('SELF-TEST OK')
 
 if __name__ == '__main__':
     a = [x for x in sys.argv[1:] if not x.startswith('--')]
@@ -587,8 +641,9 @@ if __name__ == '__main__':
         if gaps > 2: N.insert(0, f'story.md still has {gaps} open places: fill it in first')
         print('\n'.join('- think about: ' + b for b in N) or 'NO NOTES')
     print('FILE OK'); write_script(P, F); t0 = time.time()
-    spoken = json.dumps([[b.get('say'), b.get('gap')] for _, _, b in beats(F)] + [F.get('voice')]); stamp = P / 'data/spoken.txt'
+    spoken = json.dumps([[b.get('say'), b.get('gap'), b.get('pace')] for _, _, b in beats(F)] + [F.get('voice')]); stamp = P / 'data/spoken.txt'
     if mode == 'voice' or (mode != 'check' and (not stamp.exists() or stamp.read_text() != spoken)):
+        sys.path.insert(0, str(SKILL / 'scripts')); voice_pace()
         print(run([sys.executable, STUDIO / 'scripts/voice.py', P], P).strip()[-300:])
         print(run([sys.executable, STUDIO / 'scripts/words.py', P], P).strip()[-300:]); stamp.write_text(spoken)
     if mode == 'scroll': sys.exit(0 if scroll(P, F) else 1)

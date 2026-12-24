@@ -39,6 +39,7 @@ Eight jobs make one film. `film.py crew <name>` reads the project's files, says 
 **Read:** references/visuals.md, `story.md`.
 **Do:** for each line decide what happens (somebody or something does something), where, how near the camera is and from which side, what the light and colour say, and what the viewer should feel. Go between the outside people know and the inside they do not. Change place, size or angle at every new idea. Pick one colour for the thing that matters and keep it all film long. List every object, person and place needed.
 **Show the claim.** When a line says something happens, it happens on screen: a thing that would smash is shown smashing (tagged as the myth if it is one), then the truth is shown with the same staging. Write for each line the verb the builder must use: `fall`, `break`, `flinch`, `move`, `fill`, `run`.
+**Show the force and the answer.** A line about air or drag has `airflow` or an `arrow`. A hit on a person gets a whole reaction (`react`: hit, then relief), with the camera near enough to see the thing that hit. A split screen is for a real comparison (myth against truth, one object against another); an action is one full picture, often seen from below looking up, or from above looking down.
 **Real sizes.** A small thing stays small: the camera comes close. A tall thing is shown tall: from its foot looking up, or from its top looking down.
 **The first picture** shows the whole thing the first line talks about, with its effect already happening. The close-up comes second. A close view must still show what the thing is.
 **Hand on:** `story.md` part 7.
@@ -56,6 +57,7 @@ Eight jobs make one film. `film.py crew <name>` reads the project's files, says 
 **Job:** put picture, voice, music, effects and silence on the right word.
 **Read:** references/film-file.md, references/sound.md, `story.md`.
 **Do:** write the beats. The thing happens on the word that names it. Cut for a reason: something new to see, or a blow that must land. Hold when it must sink in. Build up before the biggest moment, then go quiet. Everything the new picture needs at a cut goes in its `set`. Run `film.py check` until it says FILE OK and answer its notes.
+**Sound of each moment:** `wind` under a fall, `flutter` when the air catches it, `whistle` on a dive, `crack` or `blast` on the myth's smash, `tink` on a small real hit and `clink` where it comes to rest. One music bed for the film; drop it (`quiet`) before the turn; do not end a warning on a cheerful tune.
 **No picture twice:** `film.py look` names shots that show the same view; keep one only when the story means it. Change side, height or distance.
 **The effect follows the cause:** light, needle or flow runs only while the thing making it is moving. Watch the frames between two lines.
 **Hand on:** a finished `film.json`.

@@ -90,6 +90,10 @@ function skyscraper(w) {
   add(face - W2 / 2 - 0.3, H / 2, 0, W2, H, W2, glass);
   sc.add(many(new THREE.BoxGeometry(0.45, 0.55, W2), stone, floors + 1, (o, i) => { o.position.set(face - 0.22, i * step, 0); }));   // a stone band at every floor
   sc.add(many(new THREE.BoxGeometry(0.22, H, 0.3), stone, Math.round(W2 / 2) + 1, (o, i) => { o.position.set(face - 0.12, H / 2, -W2 / 2 + i * 2); }));   // upright bars between windows
+  const metal = new THREE.MeshStandardMaterial({ color: '#8D959C', roughness: 0.45, metalness: 0.6 }), rows = Math.min(floors, 90);
+  sc.add(many(new THREE.BoxGeometry(0.3, 0.08, 1.7), stone, rows * 4, (o, i) => { o.position.set(face + 0.12, Math.floor(i / 4) * step + 1.05, -3 + (i % 4) * 2); }));   // a sill under every window
+  sc.add(many(new THREE.BoxGeometry(0.42, 0.42, 0.7), metal, rows, (o, i) => { o.position.set(face + 0.2, i * step + 0.75, -5 + Math.floor(hash(i, 21) * 6) * 2); }));   // air-conditioner boxes
+  sc.add(many(new THREE.BoxGeometry(0.75, 0.2, 5), stone, Math.floor(rows / 6), (o, i) => { o.position.set(face + 0.2, i * 6 * step + 0.1, (i % 2 ? 3 : -3)); }));   // a deeper ledge every few floors
   add(face - W2 / 2 - 0.3, H + 0.15, 0, W2 + 0.3, 0.3, W2 + 0.3, stone); add(face - 0.2, H + 0.75, 0, 0.4, 0.9, W2, stone);   // roof and the low wall at its edge
   const paint = ['#C0392B', '#2E6DB4', '#E0B12E', '#D9D9D9', '#2C3E50'].map((c) => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.3, clearcoat: 1 })), dark = new THREE.MeshStandardMaterial({ color: '#14161C', roughness: 0.6 });
   for (let i = 0; i < 16; i++) { const x = i % 2 ? 4.2 : 6.8, z = 14 - i * 5.5 - 2 * hash(i, 9); add(x, 0.62, z, 1.8, 0.6, 3.9, paint[i % 5]); add(x, 1.12, z - 0.2, 1.65, 0.5, 2, dark); for (const s of [-1, 1]) for (const e of [-1.3, 1.3]) add(x + s * 0.92, 0.32, z + e, 0.2, 0.64, 0.64, dark); }   // cars, for the size of it all
