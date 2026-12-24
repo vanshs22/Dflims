@@ -5,10 +5,13 @@ Many people judge a film by its sound before they notice they are doing it. Four
 This page is craft opinion. You cannot hear the result; `film.py watch` gives numbers, and the user's ears decide.
 
 ## Voice
+- The voice is Kokoro, run locally. Scripts never leave this machine: no cloud voice.
 - Short words before the big one, so it lands clean. A `gap` after a line lets a picture speak.
 - The first word starts almost at once (`lead` about 0.06), with the hook's sound under or just before it.
 
 ## Music follows the story
+The bed is plucked, 100 to 110 BPM, about 19 dB under the voice (`fetch_assets.py tracks "" 100-110`). Foley sits on contacts: a hit, grab, step or snap sounds on the frame it touches.
+
 Do not let one tune run through from start to end. Decide where it changes:
 
 | Moment | Music |
@@ -52,5 +55,5 @@ One file rarely sounds real. A big moment has a body, a detail and a tail, and o
 - Two `hit`s in a film are plenty; the second should be smaller or stranger.
 
 ## What the mixer does for you
-The voice drops 2 dB in a line that ends in a silence and rises 1.5 dB where a heavy sound lands. Music sits about 15 dB under the voice while it plays. Loudness is set to -14 LUFS with peaks under -1 dB.
+The voice drops 2 dB in a line that ends in a silence and rises 1.5 dB where a heavy sound lands. Music sits about 19 dB under the voice while it plays (the gate takes 18 to 21 LU). Loudness is set to -14 LUFS with true peak at -1.5 dB or lower.
 `film.py preview` prints the loudness range. A film with talking from start to end reaches 2 to 4. For more, the story needs more silence: `gap` after a line, `quiet` before the turn, a moment with no words at all. Never turn the voice down for it; clear words win.
