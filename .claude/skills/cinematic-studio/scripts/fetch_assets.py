@@ -106,7 +106,9 @@ def sky(shared, n):
     credit(shared, n, by='Poly Haven', licence='CC0', url=f'https://polyhaven.com/a/{n}'); print('sky', n)
 
 def texture(shared, n):
-    d = shared / 'textures' / safe(n); j = json.loads(get(f'https://api.polyhaven.com/files/{n}'))
+    d = shared / 'textures' / safe(n)
+    if all((d / f'{x}.jpg').exists() for x in ('color', 'normal', 'rough')): return print(n, 'already there')   # no network once cached
+    j = json.loads(get(f'https://api.polyhaven.com/files/{n}'))
     for out, key in (('color', 'Diffuse'), ('normal', 'nor_gl'), ('rough', 'Rough')):
         if key in j and not (d / f'{out}.jpg').exists(): get(j[key]['1k']['jpg']['url'], d / f'{out}.jpg')
     credit(shared, n, by='Poly Haven', licence='CC0', url=f'https://polyhaven.com/a/{n}'); print('texture', n)
