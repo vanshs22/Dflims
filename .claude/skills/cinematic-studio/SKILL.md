@@ -27,7 +27,7 @@ Only broken things stop the work: a wrong name, a missing file, an empty or cove
 |---|---|---|---|
 | Producer | references/story.md 1-3, references/science.md | `film.py new <name> --shape <shape>` (`--script file.txt` if the user gave the words), `film.py list` | the topic scores 8 of 10 or you say why not; every claim has a source |
 | Hook writer | references/story.md 2, 4 | | five hooks, fresh readers pick one |
-| Writer | references/story.md 5 on | `film.py scroll <name> --script` | every line leaves a question; the viewers do not leave the script |
+| Writer | references/story.md 5 on | `film.py scroll <name> --script`; `script_lint.py film.json` (also runs inside `check`) | every line leaves a question; the viewers do not leave the script |
 | Director | references/visuals.md | | every line has something that happens, a place and a camera |
 | Builder | references/build-real.md, references/film-file.md | `film.py object <name> <thing>` | you looked at every object from all sides and a stranger could name it |
 | Editor | references/film-file.md, references/sound.md | `film.py check <name>` | FILE OK, and each note is answered or ignored for a reason |

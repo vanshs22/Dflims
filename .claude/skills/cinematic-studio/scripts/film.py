@@ -671,6 +671,9 @@ if __name__ == '__main__':
     if mode == 'object':
         if len(a) < 3: sys.exit('which object? film.py object <name> <thing>')
         show_object(P, F, a[2]); sys.exit()
+    sys.path.insert(0, str(SKILL / 'scripts')); from script_lint import of_film
+    lost, tips = of_film(F)
+    if lost and not os.environ.get('NOGATE'): print('\n'.join('- ' + x for x in lost)); sys.exit('SCRIPT FAILS: fix the words before anything is voiced or built')
     if mode == 'check':
         N = story_notes(F); old = starter_lines(); left = sum(b.get('say') in old for _, _, b in beats(F)); m = P / 'story.md'; gaps = len(BLANK.findall(m.read_text())) if m.exists() else 0
         if left: N.insert(0, f'{left} lines are still the starter\'s: write your own')
@@ -678,6 +681,7 @@ if __name__ == '__main__':
         if g.exists() and words(g.read_text()) != said: N.insert(0, f'the user gave {len(words(g.read_text()))} words, the film says {len(said)} and they are not the same: keep the user\'s words, or ask')
         if gaps > 2: N.insert(0, f'story.md still has {gaps} open places: fill it in first')
         N += [f'"{n}" turns up late and never stands beside the main thing: a detour; put them side by side, or cut it' for n in detours(F.get('scenes', []))]
+        N += tips
         print('\n'.join('- think about: ' + b for b in N) or 'NO NOTES')
     print('FILE OK'); write_script(P, F); t0 = time.time()
     spoken = json.dumps([[b.get('say'), b.get('gap'), b.get('pace')] for _, _, b in beats(F)] + [F.get('voice')]); stamp = P / 'data/spoken.txt'
