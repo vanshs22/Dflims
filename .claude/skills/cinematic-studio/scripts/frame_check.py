@@ -62,7 +62,10 @@ def scene(P):
 
 def renderer_problems(gl):
     if not gl: return ['WebGL renderer unknown']
-    return [f'software renderer, not for release: {gl} (render on a GPU with GPU=1)'] if 'swiftshader' in gl.lower() else []
+    # a GPU was asked for and the browser fell back to software in silence. Without GPU=1 software is the plan:
+    # on a machine with no GPU SwiftShader measured faster (72 ms a frame) than Mesa llvmpipe (102 ms)
+    soft = any(k in gl.lower() for k in ('swiftshader', 'llvmpipe'))
+    return [f'GPU=1 but the browser renders in software: {gl}'] if soft and os.environ.get('GPU') == '1' else []
 
 def view_gaps(samples, cuts, dt=0.1):
     """stretches over VIEW_EVERY seconds with no new angle (10 degrees) or size (15%) and no cut"""
@@ -106,7 +109,7 @@ def self_test():
     dark = np.full((20, H, W), 0.2); ok = np.full((20, H, W), 0.5); holes = np.full((20, H, W), 0.6); holes[:, :H // 5] = 0
     assert tone(ok, 10)[:2] == ([], []) and 'luma' in tone(dark, 10)[0][0] and 'near black' in tone(holes, 10)[0][0]
     assert tone(np.concatenate([ok, ok, dark]), 10, [2, 4])[0] == [] and len(tone(np.concatenate([ok, ok, dark]), 10, [2, 4])[1]) == 1
-    assert renderer_problems('ANGLE (Google, Vulkan (SwiftShader Device), SwiftShader driver)') and renderer_problems(None) and not renderer_problems('ANGLE (NVIDIA GeForce RTX 3060)')
+    os.environ.pop('GPU', None); assert not renderer_problems('SwiftShader') and renderer_problems(None); os.environ['GPU'] = '1'; assert renderer_problems('SwiftShader Device') and renderer_problems('Mesa llvmpipe') and not renderer_problems('ANGLE (NVIDIA RTX)'); os.environ.pop('GPU')
     cam = lambda x, h=2.0: {'camera': [x, 0, 5], 'aim': [0, 0, 0], 'h': h}
     assert len(view_gaps([cam(0)] * 50, [])) == 1 and view_gaps([cam(0)] * 30 + [cam(3)] * 30, []) == view_gaps([cam(0)] * 30 + [cam(0, 3.0)] * 30, []) == view_gaps([cam(0)] * 60, [3.0]) == []
     print('self-test OK')
