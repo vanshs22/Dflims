@@ -2,7 +2,7 @@
 
 You are writing for a stranger with a thumb on the screen. They stay while they want to know something. That is the whole craft: make them want to know, make them want it more, then give it to them in a way they did not expect.
 
-Nothing here is a timer or a formula. The story decides its own length, order and cuts. Lines marked **[study]** rest on published research (list at the end). Everything else is craft opinion: break it when the story is better for it.
+Cuts and order follow the story, never a timer. Length and the causal chain (below) are targets. Lines marked **[study]** rest on published research (list at the end). Everything else is craft opinion: break it when the story is better for it.
 
 Work through the steps in order and write the answers in the project's `story.md` before you touch `film.json`.
 
@@ -55,6 +55,30 @@ A channel where every film has the same skeleton looks machine-made. The example
 **Comparison.** A number too large or small to feel. *Something you know, one step up, one step up, then a step that breaks the pattern.*
 > A million seconds ago was last week. / So when was a billion? / Not last year. Not ten years ago. / Almost thirty-two years.
 
+## The chain: five beats, each causing the next
+Every shape runs on this. It is what goes in the script.
+
+| Beat | Does | Example |
+|---|---|---|
+| 1 premise | an "If" or "When" line that names the subject | When you hold in a sneeze, the air has to go somewhere. |
+| 2 first step | the first thing that follows | So the pressure jumps inside your throat. |
+| 3 "but" turn, about 8 to 13 s | breaks what the viewer now expects | But your windpipe has a weak wall. |
+| 4 escalation, two or three | each one physical, seen, and worse or bigger than the last | It tears. Air leaks into your neck. |
+| 5 payoff | the answer, abruptly, then the film ends | And your skin crackles like bubble wrap. |
+
+No outro, no plea for likes or follows, no filler reaction ("the neighbour laughed", "crazy, right?"). A line that causes nothing and follows from nothing goes.
+
+**Length.** 35 to 48 s, 95 to 135 words, at about 170 words a minute. A film about one mechanism: 26 to 35 s (75 to 95 words). `script_lint.py` notes anything outside.
+
+**Pacing by genre**
+| Genre | Premise | Where the time goes | Voice |
+|---|---|---|---|
+| body mechanism | "When you..." on the action | one path through the body, one cutaway per step | quick, small gap before the harm |
+| hidden function | the thing doing its trick | the problem, the failure, the one part that solves it | even, slows at the reveal |
+| what-if | "If X vanished..." | a beat of nothing, then consequences that grow | calm, slower for awe |
+| true event | the worst second | what led there in one line, what they tried | short sentences, tight gaps |
+| invention | the problem nobody could solve | fail, fail, the one change, the result | brisk, "so" and "but" |
+
 ## 4. Hook: the first two seconds
 The odd thing is already happening on frame 1. Three layers, each doing its own job:
 - **Picture**: the effect, large, moving. Never someone standing, a title or a greeting.
@@ -94,7 +118,7 @@ After every line, write what the viewer now wonders. The next line should answer
 - Each step costs more than the last: closer, bigger, worse or stranger.
 - Put the turn where the viewer thinks they have understood. "But the sneeze still fired."
 - Before the largest moment, take things away: music out, one still picture, a held breath. Then the largest picture and sound together.
-- After it, give the detail people repeat to a friend, and something to measure it by: a grain of rice.
+- Make the payoff the detail people repeat to a friend, with something to measure it by: a grain of rice.
 - Answer the question once, clearly. Then stop.
 - **Show the claim.** A line that says "it would punch through your skull" shows a punch (on a melon or a test dummy, tagged as the myth). The truth then repeats the same picture with the real result. The difference is the payoff.
 - **A second object is for proving the point, not a detour.** Compare by showing both side by side or one after the other in the same staging, so the viewer sees why they differ. A new object that turns up late, does its own thing and vanishes loses the story.
@@ -108,13 +132,12 @@ One spoken clause, one thing that visibly changes: cut, fill, grow, break, move.
 - The picture reaches its action on the word, or up to 0.3 s before it. Something new is to be seen about every second; nothing is ever fully still.
 - One thing is built or changed step by step in one world: a new part flies in (`arrive`) and joins the old ones, instead of a new scene for each idea.
 - The world is full (streets, fences, people, clutter), so size and motion can be read. State is shown by colour or shape changing on the same object.
-- The voice is clear, about 165 words a minute, with a pause of about 0.2 s at each new idea so the picture can be taken in. (The references run faster; this is the owner's choice.)
+- The voice is clear, about 170 words a minute, with a pause of about 0.2 s at each new idea so the picture can be taken in. (This is the owner's choice.)
 
 ## 6. Ending
-Pick one. All of them stop within a line of the answer.
+Stop on the payoff: no outro. Pick one.
 - **The first picture again**, now that it means something else. The cheapest strong ending there is.
 - **The one detail that stays**: the strange, small, true thing.
-- **It is about you now**: "So next time, just let it out." One line, never a lecture.
 
 Whichever you use, the last picture should run into the first, so the replay feels meant.
 
@@ -135,7 +158,7 @@ An open line that a stranger hears as cut off loses more than the loop wins (vie
 - One sentence, one picture, one verb: rips, slams, swells, leaks, snaps.
 - Mix lengths. A long line, then a short one. Hits harder.
 - Say the plain noun again after a new picture ("the hole", not "it").
-- Read it aloud. Where you run out of breath, split. Around 3 to 3.7 words a second is lively and clear; slower for awe or fear.
+- Read it aloud. Where you run out of breath, split. About 170 words a minute (just under 3 a second) is lively and clear; slower for awe or fear.
 - Say "can climb to" when the source says can. Never invent a time, a motive, a number or a feeling for a real person.
 - Say it the way a person talks: "Some of them hit 200 miles an hour", not "One might well hit". A number is said once and shown once: a `big` badge replaces the number in the captions.
 - Let the voice act. A rushing line has `"pace": 1.1`, the danger or the relief `"pace": 0.95` with a short `"gap"` (0.2) before it; elsewhere keep pauses tight. Equal pauses all through sound read.
