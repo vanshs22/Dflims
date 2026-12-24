@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Does the figure actually animate, and does everything move without jumps? Reads joint positions from the scene, no pixels, no rendering.
-Usage: motion_check.py <project> (needs shots that set window.__fig, see examples/blackhole) | --self-test
+"""Does the picture keep moving, does the figure animate, and does everything move without jumps?
+Usage: motion_check.py <video.mp4 | film.json project> (still holds and one-frame pops, from the pixels)
+       motion_check.py <project with shots that set window.__fig, see examples/blackhole> (joints from the scene) | --self-test
 Films made from film.json: film.py smooth <name> (uses probe and jumps below)."""
 import json, os, subprocess, sys
 from pathlib import Path
@@ -34,6 +35,34 @@ def sample(project):
     r = subprocess.run(['node', 'tools/capture.mjs', 'eval', js], cwd=project, capture_output=True, text=True, timeout=600)
     if r.returncode or not r.stdout.strip().startswith('['): sys.exit('could not sample the scene:\n' + (r.stderr or r.stdout)[-800:])
     return json.loads(r.stdout)
+
+HOLD, SEEN, POP = 0.5, 0.001, 0.02   # longest still hold (s); share of the picture that must change to be seen; to be a pop
+MW, MH = 216, 384
+def changed(a, b): return float((np.abs(a.astype(np.int16) - b) > 6).mean())
+
+def pictures(video):
+    """(gray frames with the caption band and the top note blanked, fps)"""
+    r = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'stream=r_frame_rate', '-of', 'csv=p=0', str(video)], capture_output=True, text=True, check=True).stdout.strip().split('/')
+    a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(video), '-vf', f'scale={MW}:{MH}:flags=area,format=gray', '-f', 'rawvideo', '-'], capture_output=True, check=True).stdout, np.uint8).reshape(-1, MH, MW).copy()
+    a[:, int(MH * .655):int(MH * .735)] = 0; a[:, int(MH * .1):int(MH * .15)] = 0
+    return a, float(r[0]) / float(r[1])
+
+def holds(a, fps):
+    """release gate: stretches over HOLD seconds where nothing visible changes. Compared with the first frame of the stretch, so a slow drift counts as moving"""
+    out, i = [], 0
+    for j in range(1, len(a) + 1):
+        if j < len(a) and changed(a[i], a[j]) < SEEN: continue
+        if (j - i) / fps > HOLD: out.append(f'{i / fps:.2f}s: still hold of {(j - i) / fps:.2f} s, over {HOLD}')
+        i = j
+    return out
+
+def pops(a, fps):
+    """a frame unlike both neighbours while the neighbours match: something appears or jumps for one frame"""
+    out = []
+    for i in range(1, len(a) - 1):
+        m = min(changed(a[i - 1], a[i]), changed(a[i], a[i + 1]))
+        if m > POP and changed(a[i - 1], a[i + 1]) < m / 4: out.append(f'{i / fps:.2f}s: one-frame pop ({m:.0%} of the picture)')
+    return out
 
 def probe(P, fps=60):
     """where the camera, heads, hands and things are, 60 times a second, in picture heights"""
@@ -69,10 +98,17 @@ def self_test():
     assert curve_jump(OLD_ACT)[0] > .3
     walk = lambda f, **k: jumps({'p': [{'t': i / 60, 'h': 1, 'hand': [f(i / 60), 0]} for i in range(120)], 'cuts': [], 'hits': [], **k})
     assert walk(lambda t: .3 * np.sin(3 * t)) == [] and 'hand jumps' in walk(lambda t: 2 * max(0, t - 1))[0] and walk(lambda t: 2 * max(0, t - 1), cuts=[1.0]) == [] and walk(lambda t: 2 * max(0, t - 1), hits=[1.0]) == []
+    rng = np.random.default_rng(1); pic = rng.integers(0, 255, (MH, MW), np.uint8)
+    moving = np.stack([np.roll(pic, i, 1) for i in range(30)]); frozen = np.concatenate([moving, np.repeat(moving[-1:], 20, 0), moving])
+    assert holds(moving, 30) == [] and holds(np.repeat(pic[None], 14, 0), 30) == [] and len(holds(frozen, 30)) == 1
+    blip = np.repeat(pic[None], 9, 0); blip[4, 100:200] = 0; assert len(pops(blip, 30)) == 1 and pops(moving, 30) == []
     print('self-test OK')
 
 if __name__ == '__main__':
     if sys.argv[1] == '--self-test': self_test()
     else:
-        errs = check(sample(Path(sys.argv[1])))
-        print('\n'.join(errs) or 'MOTION OK'); sys.exit(1 if errs else 0)
+        p, notes = Path(sys.argv[1]), []
+        if p.is_dir() and (p / 'film.json').exists(): p = next((v for v in (p / 'renders/final.mp4', p / 'renders/preview.mp4') if v.exists()), None) or sys.exit('no render yet: film.py preview')
+        if p.is_dir(): errs = check(sample(p))
+        else: a, fps = pictures(p); errs, notes = holds(a, fps), pops(a, fps)
+        print('\n'.join(errs + ['- look at: ' + n for n in notes]) or 'MOTION OK'); sys.exit(1 if errs else 0)
