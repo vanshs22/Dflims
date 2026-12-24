@@ -682,7 +682,8 @@ if __name__ == '__main__':
     if mode == 'voice' or (mode != 'check' and (not stamp.exists() or stamp.read_text() != spoken)):
         sys.path.insert(0, str(SKILL / 'scripts')); voice_pace()
         print(run([sys.executable, STUDIO / 'scripts/voice.py', P], P).strip()[-300:])
-        print(run([sys.executable, STUDIO / 'scripts/words.py', P], P).strip()[-300:]); stamp.write_text(spoken)
+        print(run([sys.executable, SKILL / 'scripts/timing.py', P], P).strip())
+        print(run([sys.executable, STUDIO / 'scripts/words.py', P], P, HF_HUB_OFFLINE='1').strip()[-300:]); stamp.write_text(spoken)   # offline: the model on disk, or words.py says it estimates
     if mode == 'scroll': sys.exit(0 if scroll(P, F) else 1)
     if mode == 'look' and look(P, F): sys.exit(1)
     if mode == 'mute': mute(P, F)
