@@ -47,11 +47,12 @@ export const POSES = {
   drive_sneeze: pose({ ...SIT, back: -0.03, lean: 0.34, nod: 0.12, wrist: two([-0.19, 0.875, 0.385]), elbow: two([-0.5, 0.8, 0.05]), hand: two([0.12, 0.5, 0.85]), curl: 0.9 }),
   shrug: pose({ nod: 0.05, side: 0.01, wrist: two([-0.27, 1.2, 0.3]), elbow: two([-0.34, 0.9, -0.12]), hand: two([-0.8, 0.45, 0.4]), curl: 0.18 }),
   hold_up: pose({ hand: { R: [0.1, 0.8, 0.6], L: [-0.05, -1, 0.15] }, wrist: { R: [-0.17, 1.24, 0.36], L: [0.27, 0.8, 0.06] }, elbow: { R: [-0.36, 0.98, 0.1], L: [0.45, 1, -0.4] }, curl: 0.8 }),
-  walk: (d) => { const f = (o) => { const p = ((d / 1.36 + o) % 1 + 1) % 1; return p < 0.6 ? [0.34 - 0.68 * (p / 0.6), 0] : [-0.34 + 0.68 * ((p - 0.6) / 0.4), Math.sin(((p - 0.6) / 0.4) * Math.PI)]; };
+  // a foot on the ground goes back exactly as fast as the body goes forward, and never further than the leg reaches: anything else slides
+  walk: (d) => { const L = 0.9, h = 0.3 * L, f = (o) => { const p = ((d / L + o) % 1 + 1) % 1; return p < 0.6 ? [h - L * p, 0] : [-h + 2 * h * THREE.MathUtils.smoothstep(p, 0.6, 1), Math.sin(((p - 0.6) / 0.4) * Math.PI) ** 2]; };
     const [zr, yr] = f(0), [zl, yl] = f(0.5);
-    return pose({ hips: 0.9 + 0.018 * Math.cos((d / 1.36) * Math.PI * 4), lean: 0.05, twist: zr * 0.18,
+    return pose({ hips: 0.885 + 0.01 * Math.cos(((d / L - 0.3) * Math.PI * 4)), lean: 0.05, twist: zr * 0.18,
       ankle: { R: [-0.09, 0.08 + 0.1 * yr, zr], L: [0.09, 0.08 + 0.1 * yl, zl] }, knee: two([-0.12, 0.6, 1.2]),
-      toe: { R: [-0.1, -0.25 - (zr < -0.1 ? 0.5 : -0.25 * yr), 1], L: [0.1, -0.25 - (zl < -0.1 ? 0.5 : -0.25 * yl), 1] },
+      toe: { R: [-0.1, -0.25 - 0.25 * yr, 1], L: [0.1, -0.25 - 0.25 * yl, 1] },
       wrist: { R: [-0.27, 0.84, -zr * 0.75 + 0.06], L: [0.27, 0.84, -zl * 0.75 + 0.06] } }); },
 };
 Object.assign(POSES, {
@@ -156,7 +157,7 @@ const turnOf = (b) => b.getWorldQuaternion(new THREE.Quaternion());
 export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, cap = null, mask = null } = {}) {
   const H = heroMan(gltf, A, { hair }), group = new THREE.Group(); group.add(H.group);
   const B = H.B, wp = (b) => { b.updateWorldMatrix(true, false); return b.getWorldPosition(V()); };
-  for (const k in H.bones) { const b = H.bones[k]; b.userData.pos0 = b.position.clone(); }
+  for (const k in H.bones) { const b = H.bones[k]; b.userData.pos0 = b.position.clone(); b.userData.lid0 = b.rotation.x; }
   // glTF loading drops the dots from bone names: recover the side from the last letter
   const U = { uTint: { value: REGIONS.map(() => new THREE.Vector4(1, 1, 1, 0)) }, uGlow: { value: REGIONS.map(() => V()) }, uOpenC: { value: V() }, uOpenR: { value: 0 }, uMaskA: { value: new THREE.Vector4(1, 1, 1, 1) }, uMaskB: { value: new THREE.Vector4(1, 1, 1, 1) }, uGlove: { value: [new THREE.Vector4(0, -99, 0, 0), new THREE.Vector4(0, -99, 0, 0)] }, uGloveC: { value: new THREE.Color('#4FA3E3') }, uSwell: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 1)) }, uSwellK: { value: Array(8).fill(0) }, uSwellN: { value: Array(8).fill(0) } };
   const glass = glassBody(U), veil = glassBody(U), ghosts = [], faceBits = []; Object.assign(veil, { colorWrite: false, depthWrite: true });
@@ -189,6 +190,13 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
   for (const k in H.bones) H.bones[k].rotation.copy(H.bones[k].rotation);
   const skel = H.meshes.find((o) => o.skeleton).skeleton; skel.pose(); group.updateMatrixWorld(true);
   for (const o of [...H.meshes]) if (/hair/i.test(o.material.name)) { const hb = B('head'); hb.updateWorldMatrix(true, false); const m = sculptHair(o, H.meshes.find((q) => /body/i.test(q.material.name)), wp(hb).y + 0.045, { cap, dye: hair === '#ffffff' ? null : hair }), inv = hb.matrixWorld.clone().invert(); m.geometry.applyMatrix4(inv); sway.push(m.material.userData.sway); tintable(m.material, { ...U, uTint: { value: REGIONS.map(() => new THREE.Vector4(1, 1, 1, 0)) }, uGlow: { value: REGIONS.map(() => V()) } });   /* a red face has no red hair */ hb.add(m); if (mask) { const k = faceMask(H.meshes.find((q) => /body/i.test(q.material.name)), wp(hb), mask); k.geometry.applyMatrix4(inv); hb.add(k); } }
+  { // skin under clothes sits a little deeper, or a lifted arm pushes it through the cloth
+    const suits = H.meshes.filter((o) => /suit/i.test(o.material.name)), CELL = 0.02, grid = new Map(), key = (p) => `${Math.floor(p.x / CELL)},${Math.floor(p.y / CELL)},${Math.floor(p.z / CELL)}`;
+    for (const o of suits) for (let i = 0; i < o.geometry.attributes.position.count; i++) { const p = o.localToWorld(o.getVertexPosition(i, V())), k = key(p); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(p); }
+    for (const o of H.meshes) if (/body/i.test(o.material.name) && !o.geometry.userData.under) { const g = o.geometry, P = g.attributes.position, N = g.attributes.normal, k = 0.009 / o.getWorldScale(V()).x, nm = new THREE.Matrix3().getNormalMatrix(o.matrixWorld); g.userData.under = true;
+      for (let i = 0; i < P.count; i++) { const p = o.localToWorld(o.getVertexPosition(i, V())), n = V().fromBufferAttribute(N, i), w = n.clone().applyMatrix3(nm).normalize(); let near = false;
+        for (let x = -1; x < 2 && !near; x++) for (let y = -1; y < 2 && !near; y++) for (let z = -1; z < 2 && !near; z++) near = (grid.get(key(p.clone().add(V(x, y, z).multiplyScalar(CELL)))) || []).some((q) => { const d = q.clone().sub(p); return d.length() < CELL && d.dot(w) > -0.002; });
+        if (near) P.setXYZ(i, P.getX(i) - n.x * k, P.getY(i) - n.y * k, P.getZ(i) - n.z * k); } P.needsUpdate = true; } }
   const J = (n) => wp(B(n)), S = (B('upperleg01R') ? J('upperleg01R').y : 0.93) / 0.93;
   const marks = {}, mark = (name, bone, p) => { const b = B(bone); b.updateWorldMatrix(true, false); marks[name] = { b, p: b.worldToLocal(p.clone()) }; };
   const mid = (a, b, k, d = V()) => a.clone().lerp(b, k).add(d);
@@ -210,7 +218,7 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
   { // nose, cheeks, throat and windpipe are measured on this person's own skin
     const o = H.meshes.find((m) => /body/i.test(m.material.name)), n = o.geometry.attributes.position.count, nk = J('neck01'), pts = Array.from({ length: n }, (_, i) => o.localToWorld(o.getVertexPosition(i, V()))).filter((p) => p.y > nk.y - 0.08 && Math.abs(p.x - hd.x) < 0.09);
     const front = (y, x = 0) => pts.filter((p) => Math.abs(p.y - y) < 0.012 && Math.abs(p.x - hd.x - x) < 0.012).reduce((m, p) => (p.z > m.z ? p : m), V(hd.x + x, y, -9)), tip = pts.filter((p) => Math.abs(p.x - hd.x) < 0.012 && p.y > hd.y - 0.02 && p.y < hd.y + 0.07).reduce((m, p) => (p.z > m.z ? p : m));
-    mark('forehead', 'head', front(hd.y + 0.092).clone()); for (const [s, x] of [['R', -0.062], ['L', 0.062]]) mark('temple' + s, 'head', front(hd.y + 0.1).clone().add(V(x, 0.012, -0.028)));   /* where a hand rubs a knock without covering the eyes */ mark('crown', 'head', pts.filter((p) => Math.abs(p.x - hd.x) < 0.03).reduce((m, p) => (p.y > m.y ? p : m), V(hd.x, -9, hd.z)).clone().add(V(0, 0.012, 0)));
+    mark('forehead', 'head', front(hd.y + 0.082).clone()); for (const [s, x] of [['R', -0.062], ['L', 0.062]]) mark('temple' + s, 'head', front(hd.y + 0.1).clone().add(V(x, 0.012, -0.028)));   /* where a hand rubs a knock without covering the eyes */ mark('crown', 'head', pts.filter((p) => Math.abs(p.x - hd.x) < 0.03).reduce((m, p) => (p.y > m.y ? p : m), V(hd.x, -9, hd.z)).clone().add(V(0, 0.012, 0)));
     mark('nose', 'head', tip.clone().add(V(0, -0.004, -0.004))); for (const [s, x] of [['L', 1], ['R', -1]]) mark('nostril' + s, 'head', tip.clone().add(V(x * 0.0125, -0.003, -0.013))); for (const [s, x] of [['L', 1], ['R', -1]]) mark('wing' + s, 'head', tip.clone().add(V(x * 0.0165, 0.001, -0.007))); mark('nosein', 'head', tip.clone().add(V(0, 0.012, -0.05))); mark('throatback', 'head', V(hd.x, tip.y - 0.012, tip.z - 0.1));
     mark('mouthin', 'head', V(hd.x, tip.y - 0.045, tip.z - 0.045)); for (const [s, x] of [['L', 1], ['R', -1]]) mark('cheek' + s, 'head', front(tip.y - 0.035, x * 0.04).clone());
     let ny = nk.y, nz = 9; for (let y = tip.y - 0.075; y > nk.y - 0.07; y -= 0.004) { const f = front(y); if (f.z > -1 && f.z < nz) { nz = f.z; ny = y; } } ny += 0.046; nz = front(ny).z;   // the neck is where the profile is furthest back, under the chin
@@ -253,11 +261,21 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
   { const g = H.anatomy.group; g.position.add(hd.clone().sub(V(0, 1.639, 0.047))); group.add(g); g.updateMatrixWorld(true); B('head').attach(g); H.anatomy.boneMat.opacity = 0.35; }
 
   // ── posing ──
+  // what a neck can do, measured between the head and the top of the trunk (0 = as modelled): beyond it the trunk turns
+  const RAD = Math.PI / 180, lim = THREE.MathUtils.clamp, head0 = turnOf(B('head')), chest0 = turnOf(B('spine01')), thigh0 = {}, shin0 = {}, SHUT = 0.55;
+  for (const s of ['L', 'R']) { thigh0[s] = turnOf(B('lowerleg01' + s).parent); shin0[s] = J('foot' + s).sub(J('lowerleg01' + s)).normalize(); }
+  const since = (b, q0) => turnOf(b).multiply(q0.clone().invert()), neckNow = () => new THREE.Euler().setFromQuaternion(since(B('spine01'), chest0).invert().multiply(since(B('head'), head0)), 'YXZ');
+  const holdNeck = () => { const e = neckNow(), x = lim(e.x, -30 * RAD, 35 * RAD), y = lim(e.y, -45 * RAD, 45 * RAD), z = lim(e.z, -15 * RAD, 15 * RAD); if (x === e.x && y === e.y && z === e.z) return;
+    const h = B('head'), q = since(B('spine01'), chest0).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z, 'YXZ'))).multiply(head0); h.quaternion.copy(turnOf(h.parent).invert().multiply(q)); h.updateMatrixWorld(true); };
+  /** degrees a knee is bent, minus = backwards, read from the bones */
+  const kneeNow = (s) => { const d = wp(B('foot' + s)).sub(wp(B('lowerleg01' + s))).normalize().applyQuaternion(since(B('lowerleg01' + s).parent, thigh0[s]).invert()); return d.angleTo(shin0[s]) / RAD * (d.z > shin0[s].z ? -1 : 1); };
+  const lidBone = (e) => B('orbicularis03' + e), lidNow = (e) => 1 - (lidBone(e).rotation.x - lidBone(e).userData.lid0) / SHUT;
   const rotW = (b, q) => { b.updateWorldMatrix(true, false); const c = b.getWorldQuaternion(new THREE.Quaternion()), p = b.parent.getWorldQuaternion(new THREE.Quaternion()); b.quaternion.copy(p.invert().multiply(q.clone().multiply(c))); b.updateMatrixWorld(true); };
   const turn = (b, from, to) => rotW(b, new THREE.Quaternion().setFromUnitVectors(from.normalize(), to.normalize()));
-  const reach = (up, lo, end, T, hint, soft = 0) => {   // soft: an arm that is nearly straight gives way slowly, or the elbow jumps as it locks
-    const s = wp(up), e = wp(lo), w = wp(end), a = s.distanceTo(e), b = e.distanceTo(w), to = T.clone().sub(s), far = (a + b) * (1 - soft), len = to.length(), c = THREE.MathUtils.clamp(soft && len > far ? far + (a + b) * soft * (1 - Math.exp((far - len) / ((a + b) * soft))) : len, Math.abs(a - b) + 1e-3, (a + b) * 0.9985), d = to.normalize();
+  const reach = (up, lo, end, T, hint, soft = 0, least = 0) => {   // soft: an arm that is nearly straight gives way slowly, or the elbow jumps as it locks
+    const s = wp(up), e = wp(lo), w = wp(end), a = s.distanceTo(e), b = e.distanceTo(w), to = T.clone().sub(s), far = (a + b) * (1 - soft), len = to.length(), c = THREE.MathUtils.clamp(soft && len > far ? far + (a + b) * soft * (1 - Math.exp((far - len) / ((a + b) * soft))) : len, Math.max(least && Math.sqrt(a * a + b * b + 2 * a * b * Math.cos(least)), Math.abs(a - b) + 1e-3), (a + b) * 0.9985), d = to.normalize();   // least: how far the joint may bend
     const n = hint.clone().sub(s); n.sub(d.clone().multiplyScalar(n.dot(d))).normalize(); const x = (a * a - b * b + c * c) / (2 * c), h = Math.sqrt(Math.max(0, a * a - x * x));
+    if (soft) { const low = V(0, -1, 0).addScaledVector(d, d.y); if (low.lengthSq() > 1e-4) { low.normalize(); const y = (d.y * x + n.y * h - 0.5 * a) / Math.max(1e-6, (n.y - low.y) * h); if (y > 0) n.lerp(low, Math.min(1, y)).normalize(); } }   // an upper arm goes 30 degrees over level, no more: past that the shoulder tears
     const E = s.clone().addScaledVector(d, x).addScaledVector(n, h); turn(up, e.sub(s), E.clone().sub(s)); const e2 = wp(lo); turn(lo, wp(end).sub(e2), s.clone().addScaledVector(d, c).sub(e2));
   };
   /** the left hand closes like the right one, mirrored */
@@ -271,17 +289,21 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
     pose(P, f, t, look, touch, eyes = [0, 0], slowF = f) {   // slowF: the same face a little behind, for the head: a mouth may snap, a skull may not
       const r = B('root'); for (const k in H.bones) H.bones[k].position.copy(H.bones[k].userData.pos0);
       const lag = (k) => { const o = [0, 0, 0]; for (const [m, q] of [[slowF, 0.95], [f, -0.95]]) { const e = typeof m === 'string' ? { [m]: 1 } : m; for (const n in e) (MOODS[n]?.[k] || o).forEach((v, i) => (o[i] += v * e[n] * q)); } return o; }, hl = lag('head');
-      face(H, f, 0.92 + 0.06 * Math.sin(t * 2.1) + 0.02 * Math.sin(t * 5.3), t, { arms: 1, head: [hl[0] + P.nod + (look ? look[1] : 0), hl[1] + P.turnHead + (look ? look[0] : 0), hl[2]], neck: lag('neck'), spine: lag('spine'), look: eyes });
-      for (const e of ['L', 'R']) { const l = B('orbicularis03.' + e) || B('orbicularis03' + e); if (l && f !== 'asleep' && f !== 'sleepy' && f !== 'crash') l.rotation.x -= 0.07; if (l && P.flutter) l.rotation.x += 0.16 * P.flutter * Math.max(0, Math.sin(t * 24)); }   // this cast's lids rest a little low
+      const yaw = P.turnHead + (look ? look[0] : 0), nod = P.nod + (look ? look[1] : 0), hy = lim(yaw, -0.7, 0.7), hx = lim(nod, -0.5, 0.56), twist = P.twist + lim(yaw - hy, -0.7, 0.7), lean = P.lean + lim(nod - hx, -0.2, 0.3), nk = lag('neck');   // what the neck cannot do, the trunk does
+      face(H, f, 0.92 + 0.06 * Math.sin(t * 2.1) + 0.02 * Math.sin(t * 5.3), t, { arms: 1, head: [hl[0] + 0.6 * hx, hl[1] + 0.6 * hy, hl[2]], neck: [nk[0] + 0.4 * hx, nk[1] + 0.4 * hy, nk[2]], spine: lag('spine'), look: eyes });
+      for (const e of ['L', 'R']) { const l = B('orbicularis03.' + e) || B('orbicularis03' + e); if (l && f !== 'asleep' && f !== 'sleepy' && f !== 'crash') l.rotation.x -= 0.07; if (l && P.flutter) l.rotation.x += 0.16 * P.flutter * Math.max(0, Math.sin(t * 24)); if (l) { const u = l.userData.lid0; l.rotation.x = u + SHUT * lim(0.15 + 0.85 * (l.rotation.x - u) / SHUT, 0, 1); } }   // this cast's lids rest a little low
       group.updateMatrixWorld(true);
       const qg = group.getWorldQuaternion(new THREE.Quaternion()), W = (a) => V(a[0] * S, a[1] * S, a[2] * S).applyMatrix4(group.matrixWorld), dir = (a) => V(...a).applyQuaternion(qg);
       const want = W([P.side, P.hips, P.back]), hips = mid(wp(B('upperleg01L')), wp(B('upperleg01R')), 0.5), par = r.parent; par.updateWorldMatrix(true, false);
       r.position.copy(par.worldToLocal(wp(r).add(want.sub(hips)))); group.updateMatrixWorld(true);
       const X = dir([1, 0, 0]), Y = dir([0, 1, 0]);
-      for (const b of ['spine05', 'spine03', 'spine01']) { rotW(B(b), new THREE.Quaternion().setFromAxisAngle(X, P.lean / 3)); rotW(B(b), new THREE.Quaternion().setFromAxisAngle(Y, P.twist / 3)); }
-      if (P.lean) rotW(B('neck01'), new THREE.Quaternion().setFromAxisAngle(X, -P.lean * 0.35));
+      for (const b of ['spine05', 'spine03', 'spine01']) { rotW(B(b), new THREE.Quaternion().setFromAxisAngle(X, lean / 3)); rotW(B(b), new THREE.Quaternion().setFromAxisAngle(Y, twist / 3)); }
+      if (lean) rotW(B('neck01'), new THREE.Quaternion().setFromAxisAngle(X, -lean * 0.35));
+      holdNeck();
       for (const s of ['L', 'R']) {
-        reach(B('upperleg01' + s), B('lowerleg01' + s), B('foot' + s), W(P.ankle[s]), W(P.knee[s]));
+        reach(B('upperleg01' + s), B('lowerleg01' + s), B('foot' + s), W(P.ankle[s]), W(P.knee[s]), 0, 130 * RAD);
+        { const a = B('upperleg01' + s), k = B('lowerleg01' + s), th = k.parent, u = wp(k).sub(wp(a)).normalize(), sh = wp(B('foot' + s)).sub(wp(k)), back = V(0, 0, -1).applyQuaternion(since(th, thigh0[s])), flat = (v) => v.addScaledVector(u, -v.dot(u)), bent = sh.angleTo(u) / RAD, to = sh.clone();   // the thigh rolls until the shin folds towards its back: a knee is a hinge
+          flat(back); flat(to); const roll = Math.atan2(back.clone().cross(to).dot(u), back.dot(to)) * THREE.MathUtils.smoothstep(bent, 15, 40); if (Math.abs(roll) > 0.02) { for (const b of a === th ? [a] : [a, th]) rotW(b, new THREE.Quaternion().setFromAxisAngle(u, roll / (a === th ? 1 : 2))); turn(k, wp(B('foot' + s)).sub(wp(k)), sh); } }
         const f0 = B('foot' + s); turn(f0, wp(B('toe3-1' + s)).sub(wp(f0)), dir(P.toe[s]));
         reach(B('upperarm01' + s), B('lowerarm01' + s), B('wrist' + s), W(P.wrist[s]), W(P.elbow[s]), 0.05);
         const w0 = B('wrist' + s); turn(w0, wp(B('finger3-1' + s)).sub(wp(w0)), dir(P.hand[s]));
@@ -317,6 +339,8 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
       }
       group.updateMatrixWorld(true); setCaps(); group.updateMatrixWorld(true);
     },
+    /** the joints as they really stand after pose(): degrees, eyelid 0 = shut to 1 = wide, ankles in the world */
+    rig() { const e = neckNow(), r = (v) => +v.toFixed(3); return { yaw: r(e.y / RAD), pitch: r(e.x / RAD), roll: r(e.z / RAD), kneeL: r(kneeNow('L')), kneeR: r(kneeNow('R')), lidL: r(lidNow('L')), lidR: r(lidNow('R')), footL: wp(B('footL')).toArray().map(r), footR: wp(B('footR')).toArray().map(r) }; },
     headTurn: () => turnOf(B('head')),
     /** was = the turn of the head a moment ago: the tips of the hair are still partly there */
     hairSway(was) { const q = turnOf(B('head')).invert().multiply(was), s = q.w < 0 ? -2 : 2; for (const u of sway) u.value.set(q.x * s, q.y * s, q.z * s).clampLength(0, 0.35); },

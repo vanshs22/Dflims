@@ -51,12 +51,23 @@ def shape(lines, drops, hits, dur):
     return t, g
 def fade(x, a=.15): n = min(int(a * SR), len(x) // 2); x[:n] *= np.linspace(0, 1, n); x[-n:] *= np.linspace(1, 0, n); return x
 def wind(d=4.0, **_): t = t_(d); k = np.clip(t / (.6 * d), 0, 1); return fade(unit(band(noise(d), 120, 700) * (1 - .6 * k) + band(noise(d), 500, 2600) * (.2 + .7 * k)) * (.75 + .25 * np.sin(2 * np.pi * (.6 * t + .2 * np.sin(2.1 * t)))) * (.4 + .6 * k), .3)   # rises, then holds: top speed
-def flutter(d=2.0, **_): t = t_(d); return fade(unit(band(noise(d), 700, 5000) * (.5 + .5 * np.sin(2 * np.pi * (11 * t + .8 * np.sin(3 * t)))) ** 3))   # a flat thing flipping in air
+def flutter(d=2.0, **_): t = t_(d); return fade(unit(band(noise(d), 180, 1400) * (.85 + .15 * np.sin(2 * np.pi * (1.7 * t + .3 * np.sin(1.3 * t))))), .25)   # a flat thing flipping: soft buffeting air, never a rattle
 def whistle(d=1.6, **_): t = t_(d); f = 900 + 1500 * (t / d) ** 2; return fade(unit(np.sin(2 * np.pi * np.cumsum(f) / SR) * (t / d) ** 1.5 + .15 * band(noise(d), 1500, 6000) * (t / d)), .04)   # something diving
 def tink(d=.45, f=3100, **_): t = t_(d); return unit(sum(a * np.sin(2 * np.pi * f * m * t) * np.exp(-t * k) for a, m, k in ((1, 1, 14), (.6, 2.76, 22), (.35, 5.4, 34))) * np.minimum(1, t / .0008))
 def clink(d=.7, **_): return stack(d, (0, .8 * tink(.3, 4200)), (.13, .45 * tink(.25, 4600)), (.22, .25 * tink(.2, 4400)))   # a coin settling on stone
 def crack(d=.5, **_): t = t_(d); return unit(band(noise(d), 1200, 7000) * np.exp(-t * 60) + .8 * low(noise(d), 500) * np.exp(-t * 14) + .7 * np.sin(2 * np.pi * 55 * t) * np.exp(-t * 7))
 MINE = dict(blast=blast, thump=thump, rip=rip, hiss=hiss, squash=squash, creak=creak, crackle=crackle, riser=riser, wind=wind, flutter=flutter, whistle=whistle, tink=tink, clink=clink, crack=crack)
+
+def clicks(x, per_s=6.0, hold=1.5):
+    """times where a sound keeps ticking: more than per_s sharp onsets a second for hold seconds"""
+    h = SR // 200; y = signal.sosfilt(signal.butter(2, 500, 'high', fs=SR, output='sos'), x); e = y[:len(y) // h * h].reshape(-1, h)
+    e = np.sqrt(np.convolve((e ** 2).mean(1), np.ones(3) / 3, 'same')); floor = max(e.max() * .08, 1e-4); on, last = [], -99
+    for i in range(8, len(e)):
+        if i - last > 10 and e[i] > floor and e[i] > 2.2 * e[i - 8:i - 2].min() + 1e-9: on.append(i * h / SR); last = i
+    out = []
+    for t in on:
+        if sum(t <= u < t + hold for u in on) > per_s * hold and (not out or t > out[-1] + hold): out.append(round(t, 2))
+    return out
 
 def ff(x, chain):
     """run stereo or mono float audio through an ffmpeg filter chain"""
@@ -90,7 +101,7 @@ def main(P):
     for i, c in enumerate(tunes):
         now = {**now, **{k: c[k] for k in ('play', 'level') if c.get(k) is not None}}; a, b = c['t'], tunes[i + 1]['t'] if i + 1 < len(tunes) else dur + .1
         if not now['play'] or now['play'] == 'none' or b <= a: continue
-        if now['play'] not in bank: M.N = N + (SR if script.get('loop') else 0); m = M.make_music(now['play'], P, None); M.N = N; bank[now['play']] = m / (np.sqrt(np.mean(m[:N] ** 2)) + 1e-9) * db(-19 - 12.2)
+        if now['play'] not in bank: M.N = N + (SR if script.get('loop') else 0); m = M.make_music(now['play'], P, None); M.N = N; bank[now['play']] = m / (np.sqrt(np.mean(m[:N] ** 2)) + 1e-9) * db(-19 - 12.2 - 5)
         s, r = np.arange(N) / SR, .18; g = np.interp(s, [a - r, a, b - r, b], [0, 1, 1, 0]) if i else np.interp(s, [b - r, b], [1, 0]); music += bank[now['play']][:N] * (g * now['level'])[:, None]
     lev = signal.lfilter([1 - .9996], [1, -.9996], np.abs(voice)); music *= (1 - .5 * np.clip(lev / (np.percentile(lev[talk], 50) + 1e-9), 0, 1))[:, None]; music[:, 1] = .75 * music[:, 1] + .25 * np.roll(music[:, 1], int(.011 * SR))   # 3 dB lower while someone speaks; a little width
     fx = np.zeros((N, 2)); big = []; room = signal.butter(1, 3200, 'low', fs=SR, output='sos')
@@ -99,7 +110,7 @@ def main(P):
         i = int(c['t'] * SR)
         if c['type'] == 'drop':
             e = np.interp(np.arange(N), [i - SR // 12, i, i + int(c.get('dur', 1.2) * SR), i + int((c.get('dur', 1.2) + .12) * SR)], [1, .02, .02, 1]); music *= e[:, None]; continue
-        if c['type'] in MINE: x = MINE[c['type']](**({'d': c['dur']} if c.get('dur') else {})) * vpk * 1.8 * c.get('gain', .5) / .8
+        if c['type'] in MINE: x = MINE[c['type']](**({'d': c['dur']} if c.get('dur') else {})) * vpk * 1.8 * c.get('gain', .5) / .8 * (.3 if c['type'] in ('wind', 'flutter') else 1)   # air is a bed, far under the voice
         else:
             x = M.render_fx(c)
             if x is None: print('unknown sound, skipped:', c['type']); continue
@@ -113,12 +124,13 @@ def main(P):
     if script.get('loop'): n = int(.015 * SR); out[:n] *= np.linspace(0, 1, n)[:, None]; out[-n:] *= np.linspace(1, 0, n)[:, None]   # the replay joins end to start: no click
     wavfile.write(P / 'data/mix.wav', SR, (np.clip(out, -1, 1) * 32767).astype(np.int16))
     k = np.sqrt(np.mean(out[talk] ** 2) / np.mean(raw[talk] ** 2)); rep = measure(out); rms = lambda x: 20 * np.log10(np.sqrt(np.mean(x ** 2)) + 1e-9); rep['music_under'] = round(rms(voice[talk]) - rms(music[talk]), 1); rep['voice_over_rest'] = round(rms(voice[talk]) - rms((music + fx)[talk]), 1)
-    rep['big'] = [dict(t=round(t, 2), over=round(float(20 * np.log10(np.abs(out[int(t * SR):int((t + .5) * SR)]).max() / (np.percentile(np.abs(k * voice[talk]), 99.9) + 1e-9))), 1)) for t in big]; rep['cues'] = len(cues)
+    rep['big'] = [dict(t=round(t, 2), over=round(float(20 * np.log10(np.abs(out[int(t * SR):int((t + .5) * SR)]).max() / (np.percentile(np.abs(k * voice[talk]), 99.9) + 1e-9))), 1)) for t in big]; rep['cues'] = len(cues); rep['clicks'] = clicks(fx.mean(1))
     (P / 'data/sound.json').write_text(json.dumps(rep)); print(f"sound: {rep['lufs']:.1f} LUFS, range {rep['range']:.1f}, true peak {rep['peak']:.1f} dB, music {rep['music_under']} dB under the voice, biggest hits {[b['over'] for b in rep['big']]} dB over speech, {len(cues)} cues")
+    if rep['clicks']: sys.exit(f"SOUND FAIL: rapid clicking under the film from {rep['clicks']} s: a repeating effect; remove or replace it")
 
 def self_test():
     q = shape([dict(start=0, end=1), dict(start=2, end=3), dict(start=4, end=5)], [3.0], [4.5], 6); assert q == ([0.0, 0, 1, 2, 3, 4, 5], [0.0, 0.0, 0.0, -2.0, -2.0, 1.5, 1.5]), q
     for n, f in MINE.items(): x = f(); assert np.isfinite(x).all() and .9 < np.abs(x).max() <= 1.001, n
-    y = master(np.stack([creak(3) + blast(3), creak(3)], 1) * .02); m = measure(y); assert abs(m['lufs'] + 14) < 1 and m['peak'] <= -.8, m; print('SELF-TEST OK')
+    y = master(np.stack([creak(3) + blast(3), creak(3)], 1) * .02); m = measure(y); assert abs(m['lufs'] + 14) < 1 and m['peak'] <= -.8, m; old = band(noise(3), 700, 5000) * (.5 + .5 * np.sin(2 * np.pi * 11 * t_(3))) ** 3; assert clicks(old) and not clicks(flutter(3)) and not clicks(wind(3)); print('SELF-TEST OK')
 
 if __name__ == '__main__': self_test() if '--self-test' in sys.argv else main(Path(sys.argv[1]).resolve())

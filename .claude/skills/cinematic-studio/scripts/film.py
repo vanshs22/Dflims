@@ -202,7 +202,7 @@ def chunks(line, key=None):
 def write_script(P, F):
     L = [{'text': b['say'], 'caps': chunks(b['say'], b.get('key')), **({'gap': b['gap']} if 'gap' in b else {}), **({'pace': b['pace']} if 'pace' in b else {})} for _, _, b in beats(F) if b.get('say')]
     v = F.get('voice', {})
-    (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'am_michael'), 'speed': v.get('speed', 1.18), 'lead': v.get('lead', 0.1), 'outro': 0.05 if F.get('loop') else v.get('outro', 0.4), 'loop': bool(F.get('loop')), 'gap': v.get('gap', 0.12),
+    (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'am_michael'), 'speed': v.get('speed', 0.9), 'lead': v.get('lead', 0.1), 'outro': 0.05 if F.get('loop') else v.get('outro', 0.4), 'loop': bool(F.get('loop')), 'gap': v.get('gap', 0.18),
         'music': F.get('music', 'bed_documentary'), 'lines': L}, indent=1))
 
 BLUR = '''    const RATE = +(new URLSearchParams(location.search).get('fps') || 30);
@@ -454,6 +454,21 @@ def physics(P, F, dur):
                 if d.get('act') == 'fall' and s.get('cast', {}).get(who, {}).get('is') == 'person' and not any(x.get('who') == who and x.get('act') in ('react', 'flinch', 'touch', 'face') for y in s['beats'] for x in y.get('do', [])): print('look at:', f'scene {i + 1}: {who} is hit and does not react: "react" (hit, then relief)')
     return bad
 
+def rig_problems(rows):
+    """joints no living person has, read from the bones. rows: one per person and moment"""
+    worst = {}
+    for q in filter(None, rows):
+        for part, v, over, say in [('neck', abs(q['yaw']), abs(q['yaw']) - 50, 'the head is turned {:.0f} degrees against the trunk (50 at most): turn the body too')] + \
+            [(k, q[k], -2 - q[k], 'a knee bends {:.0f} degrees (below -2 is backwards)') for k in ('kneeL', 'kneeR')] + [(k, q[k], max(-q[k], q[k] - 1.05), 'an eyelid stands at {:.2f} (0 shut, 1 open)') for k in ('lidL', 'lidR')]:
+            if over > 1e-6 and over > worst.get((q['who'], part), (0,))[0]: worst[q['who'], part] = (over, f"{q['t']:.2f}s: {q['who']}: " + say.format(v))
+    return [x for _, x in worst.values()]
+
+def rig(P, dur, step=1 / 15):
+    """every person's joints over the whole film; bones only, nothing is drawn. In short pieces, so one slow answer cannot hang the browser"""
+    rows = []
+    for a in range(0, math.ceil(dur), 12): rows += json.loads(run(['node', 'tools/capture.mjs', 'eval', f'(()=>{{const o=[];for(let t={a};t<{min(a + 12, dur)};t+={step})o.push(...__film.rig(t));return o}})()'], P, QS='&res=0.1&aa=0'))
+    bad = rig_problems(rows); print(f'RIG {"BROKEN" if bad else "OK"}: {len(rows)} poses' + (f", neck yaw up to {max(abs(q['yaw']) for q in rows):.0f}, knees {min(min(q['kneeL'], q['kneeR']) for q in rows):.0f}..{max(max(q['kneeL'], q['kneeR']) for q in rows):.0f}, eyelids {min(min(q['lidL'], q['lidR']) for q in rows):.2f}..{max(max(q['lidL'], q['lidR']) for q in rows):.2f}" if rows else '')); return bad
+
 def look(P, F):
     dur = json.loads((P / 'data/lines.json').read_text())['duration']; C = [0] + cuts_of(P) + [dur]; T = sorted({round(t, 2) for a, b in zip(C, C[1:]) for t in ((a + .1, b - .08) if b - a < 1.6 else (a + .1, (a + b) / 2, b - .08))})
     d = P / 'review/look'; shutil.rmtree(d, ignore_errors=True)
@@ -478,7 +493,7 @@ def look(P, F):
         im = Image.open(f).resize((300, 533)); ImageDraw.Draw(im).text((6, 6), f'shot {sum(c <= T[i] + 1e-6 for c in C)}  {T[i]}s', fill='white', stroke_width=2, stroke_fill='black'); S.paste(im, (i % cols * 300, i // cols * 533))
     for k, say in (('air', 'hangs in the air, touching nothing: rest it on the floor, a table or water, unless it is meant to float or fly'), ('cut', 'has painted words that run out of the picture: move the camera back'), ('under', 'is under the sea, where nobody can see it: to show something sinking use a "water" tank, not the sea world')):
         for n in sorted({n for r in filter(None, rep) for n in r.get(k, [])}): print('look at:', f"{n} ({next(r['t'] for r in rep if r and n in r.get(k, []))}s) {say}")
-    S.save(P / 'review/look.jpg', quality=90); bad += physics(P, F, dur) + (loop_check(P, F, dur) if F.get('loop') else [])
+    S.save(P / 'review/look.jpg', quality=90); bad += (rig(P, dur) if any(c.get('is') == 'person' for s in F['scenes'] for c in s.get('cast', {}).values()) else []) + physics(P, F, dur) + (loop_check(P, F, dur) if F.get('loop') else [])
     for x in repeats(P, F, C) + happening(P, F, dur): print('look at:', x)   # advice only: a story may want a repeat
     print(P / 'review/look.jpg'); print('\n'.join('- ' + b for b in bad) or 'FRAMING OK'); return bad
 
@@ -585,6 +600,7 @@ def self_test():
     assert rush([still, {**still, 'where': {'coin': [0, .96, 0]}}], 4) < .25 and rush([still, {**still, 'camera': [0, -3, 0]}], 2) > 1
     assert invisible('Air catches it.', {'coin': {'is': 'build'}}, [still]) == 'Air' and invisible('Air catches it.', {'coin': {'is': 'airflow'}}, [still]) is None and invisible('It lands.', {}, [still]) is None
     assert 'spray' not in SPRAY_KINDS and len(SPRAY_KINDS) > 3
+    ok = {'who': 'man', 't': 1, 'yaw': -45, 'kneeL': -1, 'kneeR': 120, 'lidL': 0, 'lidR': 1.05}; assert rig_problems([ok, None]) == [] and all(w in ' '.join(rig_problems([{**ok, **q}])) for q, w in (({'yaw': -51}, 'against the trunk'), ({'kneeR': -3}, 'backwards'), ({'lidL': 1.2}, 'eyelid'), ({'lidR': -.1}, 'eyelid')))
     s = lambda *n: {'cast': {k: {'is': 'ball'} for k in n}}; assert detours([s('coin'), s('coin'), s('pen')]) == ['pen'] and detours([s('coin'), s('coin'), s('pen', 'coin')]) == []
     import numpy as np; x = np.r_[np.full(800, .001), np.full(800, .5)]; a, b = join_db(x, 8000); assert a - b > 40
     assert 'T.lines[c.line + 1]' in CAPEND[1]

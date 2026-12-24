@@ -11,7 +11,7 @@
  ],
  "voice": {
   "name": "am_michael",
-  "speed": 1.18,
+  "speed": 0.9,
   "lead": 0.06,
   "gap": 0.15,
   "outro": 1.0

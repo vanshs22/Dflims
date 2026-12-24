@@ -106,7 +106,7 @@ One spoken clause, one thing that visibly changes: cut, fill, grow, break, move.
 - The picture reaches its action on the word, or up to 0.3 s before it. Something new is to be seen about every second; nothing is ever fully still.
 - One thing is built or changed step by step in one world: a new part flies in (`arrive`) and joins the old ones, instead of a new scene for each idea.
 - The world is full (streets, fences, people, clutter), so size and motion can be read. State is shown by colour or shape changing on the same object.
-- The voice is quick, about 220 words a minute, with short pauses before a turn.
+- The voice is clear, about 165 words a minute, with a pause of about 0.2 s at each new idea so the picture can be taken in. (The references run faster; this is the owner's choice.)
 
 ## 6. Ending
 Pick one. All of them stop within a line of the answer.

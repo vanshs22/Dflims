@@ -149,7 +149,7 @@ const partsOf = (p) => (p === 'body' || !p ? REGIONS : p === 'legs' ? ['legL', '
 const hold = (e) => ({ to: e.to, how: e.how || (/\.nose$/.test(e.to) ? 'pinch' : /\.(neck|chest|cheek|throat|heart|belly|face|eyes|mouth|forehead|temple)/.test(e.to) ? 'rest' : 'hold') });
 export const VERBS = {
   person: {
-    pose: [0.9, (a, e, t, d) => a.tr.pose.key(t, d, e.to)], face: [0.4, (a, e, t, d) => a.tr.face.key(t, d, e.to)], move: [2, (a, e, t, d) => a.tr.pos.key(t, d, e.to)], turn: [0.8, (a, e, t, d) => a.tr.turn.key(t, d, e.to)],
+    pose: [0.9, (a, e, t, d) => a.tr.pose.key(t, d, e.to)], face: [0.4, (a, e, t, d) => a.tr.face.key(t, d, e.to)], move: [2, (a, e, t, d) => a.tr.pos.key(t, d, e.to)], turn: [0.8, (a, e, t, d) => a.tr.turn.key(t, Math.max(d, Math.abs(e.to - a.tr.turn.now(t)) / 240), e.to)],   // nobody spins faster than his feet can step
     look: [0.5, (a, e, t, d) => a.tr.look.key(t, d, e.to || null)],
     // a hand goes to a place and stays on it while everything moves; letgo hands it back to the pose
     touch: [0.45, (a, e, t, d) => { a.tr['touch' + (e.hand || 'R')].key(t, d, hold(e)); }], letgo: [0.4, (a, e, t, d) => a.tr['touch' + (e.hand || 'R')].key(t, d, null)],
@@ -162,12 +162,12 @@ export const VERBS = {
     // air popping under the skin: little lumps that jump about around a place while it lasts
     crackle: [1, (a, e, t, d) => a.pops.push({ t, e: t + d, part: e.part || 'neckfront', k: e.amount ?? 1 })],
     // struck: the head ducks, the face tightens, then it comes back
-    // look up shading the eyes; be struck (head recoils, a hand goes to the spot); breathe out
+    // look up; be struck (head recoils, a hand goes to the forehead); breathe out
     react: [1.4, (a, e, t, d) => { const V_ = VERBS.person, say = (act, x, on = 0, over = 0.3) => V_[act][1](a, x, t + on, over), hand = e.hand || 'R';
-      if (e.to === 'lookup') { say('look', { to: e.at }); say('face', { to: 'strain' }); say('touch', { to: a.n + '.temple' + hand, hand }, 0.2, 0.45); say('letgo', { hand }, d, 0.4); }
+      if (e.to === 'lookup') { say('look', { to: e.at }); say('face', { to: 'alert' }); }
       else if (e.to === 'relief') { say('letgo', { hand }); say('face', { to: 'relief' }, 0, 0.4); if (e.at) say('look', { to: e.at }, 0.15, 0.5); }
-      else { say('flinch', { amount: e.amount ?? 1.8 }, 0, 0.55); say('touch', { to: a.n + '.temple' + hand, hand }, 0.3, 0.3); say('letgo', { hand }, 0.3 + d, 0.45); } }],
-    flinch: [0.7, (a, e, t, d) => { const was = a.tr.face.now(t); a.jolts.push({ t, d: Math.max(d, 0.2), k: e.amount ?? 1 }); a.tr.face.key(t, 0.05, 'strain'); a.tr.face.key(t + d, 0.3, was); }],
+      else { say('flinch', { amount: e.amount ?? 1.4, then: 'neutral' }, 0, 0.6); say('touch', { to: a.n + '.forehead', hand }, 0.3, 0.4); say('letgo', { hand }, 0.3 + d, 0.45); } }],
+    flinch: [0.7, (a, e, t, d) => { const was = e.then || a.tr.face.now(t); a.jolts.push({ t, d: Math.max(d, 0.5), k: e.amount ?? 1 }); a.tr.face.key(t, 0.14, 'strain'); a.tr.face.key(t + d, 0.4, was); }],
     colour: [0.6, (a, e, t, d) => partsOf(e.part).forEach((p) => { const c = colour(e.to); a.tr['tint.' + p].key(t, d, [c.r, c.g, c.b, e.amount ?? 0.85, e.glow ?? 0]); })],
     clear: [0.6, (a, e, t, d) => partsOf(e.part).forEach((p) => a.tr['tint.' + p].key(t, d, [1, 1, 1, 0, 0]))],
     // open "legR" / "legs" / "armL" / "torso" / "head": only that part turns to glass. "body": all of it. Any other place ("chest", "kneesideR"): a round window
@@ -265,7 +265,7 @@ const MOOD = { none: [0.02, 0.18], warm: [0.08, 0.18], cool: [-0.05, 0.18], dang
 /** "haze" 0..1: far things fade into the background colour, in any world */
 const haze = (W, w) => { if (w?.haze && !W.scene.fog) W.scene.fog = new THREE.FogExp2(new THREE.Color(W.scene.background?.isColor ? W.scene.background : w.color || '#9fb4c8'), 0.12 * w.haze); };
 export function buildFilm(E, F) {
-  const shots = [], cues = [], report = [], probes = [], alone = {}, allHits = [], allCuts = [], gapAt = [], sizes = []; let line = 0, opening = null;   // "loop": the last picture runs into the first
+  const shots = [], cues = [], report = [], probes = [], rigs = [], alone = {}, allHits = [], allCuts = [], gapAt = [], sizes = []; let line = 0, opening = null;   // "loop": the last picture runs into the first
   const cam = new THREE.PerspectiveCamera(30, 1080 / 1920, 0.02, 200); const topCaps = [], wipes = [];
   scenesOf(F).forEach((S, si) => {
     const W = WORLDS[S.world?.is || 'studio'](S.world || {}), sc = W.scene, cast = {}, first = line, at0 = si === 0 ? 0 : L(line) - 0.06; haze(W, S.world); if (si && S.enter === 'wipe') wipes.push(at0);
@@ -345,7 +345,7 @@ export function buildFilm(E, F) {
     for (const a of Object.values(cast)) {
       if (a.kind === 'fibre') { a.c.path.forEach((p) => find(`${a.c.of}.${p}`)); a.ph = [0]; for (let i = 1; i < (T.dur + 2) * 30; i++) a.ph.push(a.ph[i - 1] + a.tr.rate.at(i / 30) / 30); }
       if (a.kind === 'thing') { a.turned = [0]; a.flowed = [0]; for (let i = 1; i < (T.dur + 2) * 30; i++) { a.turned.push(a.turned[i - 1] + a.tr.run.at((i - 0.5) / 30) / 30); a.flowed.push(a.flowed[i - 1] + a.tr.flow.at((i - 0.5) / 30) * 1.6 / 30); } }
-      if (a.kind === 'person') { a.dist = [0]; for (let i = 1; i < (T.dur + 2) * 30; i++) { const p = a.tr.pos.at(i / 30), q = a.tr.pos.at((i - 1) / 30); a.dist.push(a.dist[i - 1] + Math.hypot(p[0] - q[0], p[2] - q[2])); } }
+      if (a.kind === 'person') { a.dist = [0]; for (let i = 1; i < (T.dur + 2) * 30; i++) { const p = a.tr.pos.at(i / 30), q = a.tr.pos.at((i - 1) / 30); const th = a.tr.turn.at(i / 30) * Math.PI / 180; a.dist.push(a.dist[i - 1] + ((p[0] - q[0]) * Math.sin(th) + (p[2] - q[2]) * Math.cos(th)) / a.P.S); } }
     }
     const sample = (arr, t) => { const f = clamp(t, 0, T.dur + 1.9) * 30, i = Math.floor(f); return arr[i] + ((arr[i + 1] ?? arr[i]) - arr[i]) * (f - i); };
 
@@ -363,7 +363,7 @@ export function buildFilm(E, F) {
         if (a.falls) { const f = [...a.falls].reverse().find((q) => q.go && q.start <= t && !a.tr.pos.k.some((k) => k.t > q.start && k.t <= t));
           if (f) { const u = f.d > 0 ? Math.min(1, (t - f.start) / f.d) : 1, p0 = f.go, p1 = f.end, fast = f.H - f.near, s = t - (f.land - f.slowmo);
             const k = (f.slowmo && s > 0 ? fast + f.near * Math.min(1, s / f.slowmo) : fallen(u * f.T, f.drag)) / f.H, across = f.slowmo && s > 0 ? 1 : u; a.obj.position.set(p0.x + (p1.x - p0.x) * across, p0.y + (p1.y - p0.y) * k, p0.z + (p1.z - p0.z) * across);
-            if (t > f.land && f.bounce > 0) { const [y, w] = hop(t - f.land, f.up, f.floor - p1.y, f.bounce); a.obj.position.set(p1.x + 0.25 * w * Math.min(1, f.up), p1.y + y, p1.z + 0.35 * w * Math.min(1, f.up)); }
+            if (t > f.land && f.bounce > 0) { const [y, w] = hop(t - f.land, f.up, f.floor - p1.y, f.bounce); const o = f.away || V(0.58, 0, 0.81); a.obj.position.set(p1.x + 0.43 * o.x * w * Math.min(1, f.up), p1.y + y, p1.z + 0.43 * o.z * w * Math.min(1, f.up)); }
             a.obj.rotation.x += f.tumble * Math.PI * 2 * (Math.min(t, f.land) - f.start) * (1 - io((t - f.land) / 0.25)); } }
         if (a.broke && t >= a.broke.t) a.obj.visible = false;
         for (const q of hits) if (q.squash === a.n && t > q.t && t < q.t + 0.6) { const u = t - q.t, s = 1 - 0.18 * Math.exp(-u * 7) * Math.sin(u * 24); a.obj.scale.y *= s; a.obj.scale.x /= Math.sqrt(s); a.obj.scale.z /= Math.sqrt(s); }   // struck: it gives, then springs back
@@ -371,9 +371,15 @@ export function buildFilm(E, F) {
       }
       for (const a of Object.values(cast)) if (a.kind === 'person') {
         const d = sample(a.dist, t), get = (n) => (typeof POSES[n] === 'function' ? POSES[n](d) : POSES[n]), P = { ...a.tr.pose.at(t, mixPose, get, act) }; for (const k in LATE) P[k] = a.tr.pose.at(t, mixPose, (n) => get(n)[k], act, LATE[k]);
+        // feet never slide: out of a walk they step to their place one after the other, and in a turn they step round
+        { const m = a.tr.pose.mix(t, act), wk = clamp(m.reduce((s, [n, w]) => s + (n === 'walk' ? w : 0), 0)), rest = [...m].reverse().find(([n]) => n !== 'walk'); if (Math.abs(P.tilt) < 0.05) { P.ankle = { ...P.ankle }; P.toe = { ...P.toe };
+          const q = a.tr.turn.k.findIndex((k) => t >= k.t && t < k.t + k.dur), T1 = a.tr.turn.k[q], was = q > 0 ? a.tr.turn.k[q - 1].v : a.tr.turn.v0, D = T1 ? T1.v - was : 0, n = Math.ceil(Math.abs(D) / 40), body = T1 ? io((t - T1.t) / T1.dur) : 0, x = body * n;
+          for (const s of ['R', 'L']) { const first = s === 'R' ? 0 : 1;
+            if (wk > 0 && wk < 1 && rest) { const k = io(clamp(2 * (1 - wk) - first)); P.ankle[s] = mixPose(POSES.walk(d).ankle[s], get(rest[0]).ankle[s], k); P.ankle[s][1] += 0.05 * Math.sin(Math.PI * k); }
+            if (n && wk < 0.5) { const u = clamp(2 * (x % 1) - first), th = ((Math.floor(x) + io(u)) / n - body) * D * Math.PI / 180, rot = (v) => [v[0] * Math.cos(th) + v[2] * Math.sin(th), v[1], v[2] * Math.cos(th) - v[0] * Math.sin(th)]; P.ankle[s] = rot(P.ankle[s]); P.toe[s] = rot(P.toe[s]); P.ankle[s][1] += 0.05 * Math.sin(Math.PI * u) ** 2; } } } }
         const br = a.tr.breath.at(t); P.flutter = a.tr.flutter.at(t); P.lean += br > 0 ? -0.07 * br : -0.3 * br; P.nod += br > 0 ? -0.16 * br : -0.14 * br;   // breath: 1 = chest full, head back; -1 = thrown forward
-        for (const j of a.jolts) { const u = t - j.t; if (u > 0 && u < j.d) { const w = Math.exp(-u * 6) * Math.sin(Math.min(Math.PI, u * 16)) * j.k; P.nod += 0.45 * w; P.lean -= 0.1 * w; } }
-        a.obj.rotation.x = P.tilt; a.obj.rotation.z = Math.abs(P.tilt) < 0.05 ? 0.012 * Math.sin(t * 0.55 + a.n.length) : 0; const h = a.P.at('head'), h0 = a.obj.worldToLocal(h.clone()), lookTo = (q) => { if (!q) return [0, 0]; const v = a.obj.worldToLocal(find(q)()).sub(h0); return [clamp(Math.atan2(v.x, v.z), -1.1, 1.1), clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.5, 0.75)]; };
+        for (const j of a.jolts) { const u = t - j.t; if (u > 0 && u < j.d) { const w = io(u / 0.12) * (1 - io((u - 0.12) / (j.d - 0.12))) * j.k; P.nod += 0.25 * w; P.lean -= 0.06 * w; } }
+        a.obj.rotation.x = P.tilt; a.obj.rotation.z = Math.abs(P.tilt) < 0.05 ? 0.012 * Math.sin(t * 0.55 + a.n.length) : 0; const h = a.P.at('head'), h0 = a.obj.worldToLocal(h.clone()), lookTo = (q) => { if (!q) return [0, 0]; const v = a.obj.worldToLocal(find(q)()).sub(h0); const back = clamp((v.z / Math.hypot(v.x, v.z) + 0.9) / 0.6); return [io(back) * clamp(Math.atan2(v.x, v.z), -1.4, 1.4), clamp(-Math.atan2(v.y, Math.hypot(v.x, v.z)), -0.7, 0.75)]; };
         const turnTo = (ease) => a.tr.look.mix(t, ease).reduce((o, [q, w]) => lookTo(q).map((v, i) => o[i] + v * w), [0, 0]), look = turnTo(io), eyes = turnTo((x) => io(x * 2.2)).map((v, i) => clamp(v - look[i], -0.45, 0.45));   // the eyes get there first
         const touch = ['R', 'L'].flatMap((hand) => { let sum = 0; const m = a.tr['touch' + hand].mix(t); m.sort((x, y) => (x[0] ? 1 : 0) - (y[0] ? 1 : 0)); return m.map(([to, w]) => { sum += w; return to && { hand, how: to.how, k: w / sum, sides: () => ['wingL', 'wingR'].map((q) => cast[to.to.split('.')[0]].P.at(q)), at: () => { const o = onSkin(to.to, t); if (to.how === 'press') { const h = a.P.at('shoulder' + hand).setY(o.y); o.addScaledVector(o.clone().sub(h).normalize(), 0.0045 * Math.sin(t * 9) - 0.002); } return o; } }; }).filter(Boolean); });
         const faces = (least) => a.tr.face.mix(t, io, least).reduce((o, [n, w]) => ({ ...o, [n]: (o[n] || 0) + w }), {});
@@ -394,7 +400,8 @@ export function buildFilm(E, F) {
           const from = V(...(f.from || a.tr.pos.at(Math.max(0, f.land - (f.over || 1))))); let end, floor = off.y;
           if (!f.onto) end = V(from.x, floor, from.z);
           else if (Array.isArray(f.onto)) end = V(...f.onto).add(off);
-          else { const [n, p] = String(f.onto).split('.'), o = cast[n]; if (!o) throw new Error(`"onto": "${f.onto}" is not in the cast`); if (o.kind === 'thing' && !p) { const q = new THREE.Box3().setFromObject(o.obj, true); end = V((q.min.x + q.max.x) / 2, q.max.y, (q.min.z + q.max.z) / 2).add(off); } else { end = find(f.onto)().clone(); if (o.kind === 'person') end.addScaledVector(end.clone().sub(o.P.at('head')).normalize(), 0.045); end.add(off); } }   // clear of the hair
+          else { const [n, p] = String(f.onto).split('.'), o = cast[n]; if (!o) throw new Error(`"onto": "${f.onto}" is not in the cast`); if (o.kind === 'thing' && !p) { const q = new THREE.Box3().setFromObject(o.obj, true); end = V((q.min.x + q.max.x) / 2, q.max.y, (q.min.z + q.max.z) / 2).add(off); } else { end = find(f.onto)().clone();
+            if (o.kind === 'person') { const n = end.clone().sub(o.P.at('head')).normalize(), h = box.getSize(V()).multiplyScalar(0.5); f.away = V(n.x, 0, n.z).normalize(); f.tumble = Math.round(f.tumble * 2 * (f.over || 1)) / 2 / (f.over || 1); end.addScaledVector(n, h.multiply(n).length()).add(V().subVectors(a.obj.position, box.getCenter(V()))); } else end.add(off); } }   // on the skin, touching it from outside, right way up as it lands
           const H = from.y - end.y; if (H <= 0.001) throw new Error(`${a.n} cannot fall: it starts at ${from.y.toFixed(2)} m, not above where it lands (${end.y.toFixed(2)} m). Give "from" or a higher "at"`);
           f.near = f.slowmo ? Math.min(f.near, H * 0.9) : 0; const T0 = fallTime(H - f.near, f.drag), d = f.over || T0; Object.assign(f, { go: from, end, floor: FLOOR.includes(S.world?.is || 'studio') ? floor : -1e3, H, T: T0, d, start: f.land - f.slowmo - d, up: Math.min(f.onto ? 0.8 : 1.3, f.bounce * (fallen(T0, f.drag) - fallen(T0 - 0.02, f.drag)) / 0.02) });
         }
@@ -496,6 +503,8 @@ export function buildFilm(E, F) {
         if (FLOOR.includes(S.world?.is || 'studio')) say(Math.max(0, B.min.y), 'floor'); }
       return { t: +g.t.toFixed(2), ...(best ? { ...best, gap: +best.gap.toFixed(3) } : { gap: null }) };
     };
+    /** joints of every person: film.py look checks them */
+    rigs.push((t) => { if (t < at0 || t >= sceneEnd()) return null; settle(); const u = warp(t); stand(u); return Object.values(cast).filter((a) => a.kind === 'person').map((a) => ({ who: a.n, t, ...a.P.rig(), walks: a.tr.pose.now(u) === 'walk' })); });
     // for motion_check.py: where the camera, heads, hands and things are, in picture heights
     probes.push((t) => { if (t < at0 || t >= sceneEnd()) return null; pose(t); const c = place(t), o = { t, h: c.h, camera: cam.position.toArray(), aim: cam.position.clone().add(cam.getWorldDirection(V()).multiplyScalar(c.dist)).toArray() }; for (const a of Object.values(cast)) for (const [n, f] of a.kind === 'person' ? ['head', 'handR', 'handL'].map((n) => [a.n + '.' + n, () => a.P.at(n)]) : a.kind === 'thing' && a.obj.visible && a.tr.show.at(t) > 0.5 ? [[a.n, find(a.n)]] : []) { const p = f().project(cam); if (Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1 && p.z < 1) o[n] = [p.x / 2 * 9 / 16, p.y / 2]; } return o; });
     // for film_check: is the thing the camera looks at really in view, big enough and not hidden behind a prop?
@@ -519,7 +528,7 @@ export function buildFilm(E, F) {
   const probe = (t) => probes.map((f) => f(t)).find(Boolean) || null;
   /** how many moments to mix into one picture: one where little moves, up to n where something flies past */
   window.__blur = (t, fps, n) => { const a = probe(t), b = probe(window.__sameShot(t, t + 0.5 / fps)); let far = 0; for (const k in a) if (Array.isArray(a[k]) && b?.[k]) far = Math.max(far, Math.hypot(...a[k].map((v, i) => v - b[k][i])) / (k === 'camera' || k === 'aim' ? a.h : 1)); return clamp(Math.ceil(far / 0.002), 1, n); };
-  window.__film = { gaps: () => gapAt.map((g) => g.measure?.()), scenes: () => shots.map((q) => q.at), probe, alone: (n, t) => alone[n]?.(t) || null, hits: () => allHits, casters: (i, t) => { shots[i].draw(0, 0, t, () => {}); const o = []; shots[i].scene.traverseVisible((m) => m.isMesh && m.castShadow && o.push([m.name, m.material.name || m.material.type, m.geometry.attributes.position.count])); return o; }, cuts: () => allCuts.filter((c, i) => c > 0 && c - (allCuts[i - 1] ?? -9) > 0.02), report: (t) => report.map((f) => f(t)).find(Boolean) || null, list: () => ({ verbs: Object.fromEntries(Object.entries(VERBS).map(([k, v]) => [k, Object.keys(v)])), poses: Object.keys(POSES), worlds: WORLD_NAMES, things: [...Object.keys(SHAPES), ...Object.keys(MODELS)], colors: Object.keys(COLORS), sizes: Object.keys(SIZES), from: Object.keys(FROM) }) };
+  window.__film = { gaps: () => gapAt.map((g) => g.measure?.()), scenes: () => shots.map((q) => q.at), probe, rig: (t) => rigs.map((f) => f(t)).find(Boolean) || [], alone: (n, t) => alone[n]?.(t) || null, hits: () => allHits, casters: (i, t) => { shots[i].draw(0, 0, t, () => {}); const o = []; shots[i].scene.traverseVisible((m) => m.isMesh && m.castShadow && o.push([m.name, m.material.name || m.material.type, m.geometry.attributes.position.count])); return o; }, cuts: () => allCuts.filter((c, i) => c > 0 && c - (allCuts[i - 1] ?? -9) > 0.02), report: (t) => report.map((f) => f(t)).find(Boolean) || null, list: () => ({ verbs: Object.fromEntries(Object.entries(VERBS).map(([k, v]) => [k, Object.keys(v)])), poses: Object.keys(POSES), worlds: WORLD_NAMES, things: [...Object.keys(SHAPES), ...Object.keys(MODELS)], colors: Object.keys(COLORS), sizes: Object.keys(SIZES), from: Object.keys(FROM) }) };
   void Le; return { shots, cues };
 }
 const line0 = (F, si) => F.scenes.slice(0, si).reduce((n, s) => n + s.beats.filter((b) => b.say).length, 0);
