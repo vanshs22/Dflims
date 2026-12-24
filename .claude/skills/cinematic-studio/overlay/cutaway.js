@@ -1,0 +1,26 @@
+// "cut" on a thing: a capped section. "glow" verb: a fresnel inner light on the part that is working.
+import * as THREE from 'three';
+
+const meshes = (obj) => { const o = []; obj.traverse((m) => { if (m.isMesh && !m.userData.extra) o.push(m); }); return o; };
+
+/** cut = { axis: "x"|"y"|"z", at: metres from the thing's own zero, color: section colour }. Keeps the side below "at". Returns update(), call it after the thing has moved */
+export function cutaway(obj, cut) {
+  const axis = { x: [-1, 0, 0], y: [0, -1, 0], z: [0, 0, -1] }[cut.axis || 'z']; if (!axis) throw new Error(`"cut": "axis" is x, y or z`);
+  const local = new THREE.Plane(new THREE.Vector3(...axis), cut.at || 0), plane = local.clone();
+  // shortcut: the cap is the inside (back faces) painted in the section colour, so it needs closed meshes and no stencil buffer; a true flat stencil cap needs one in the engine's render target
+  const cap = new THREE.MeshBasicMaterial({ color: cut.color || '#C9545E', side: THREE.BackSide, clippingPlanes: [plane] });
+  for (const m of meshes(obj)) {
+    for (const q of [].concat(m.material)) { q.clippingPlanes = [plane]; q.clipShadows = true; q.side = THREE.FrontSide; }
+    const c = new THREE.Mesh(m.geometry, cap); c.userData.extra = true; c.raycast = () => {}; m.add(c);
+  }
+  return () => { obj.updateWorldMatrix(true, false); plane.copy(local).applyMatrix4(obj.matrixWorld); };
+}
+
+/** returns set(r, g, b, amount) for a fresnel shell over every mesh of obj; amount 0 hides it */
+export function glower(obj) {
+  const mat = new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color() }, k: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2,
+    vertexShader: 'varying vec3 n, v; void main(){ n = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); v = -p.xyz; gl_Position = projectionMatrix * p; }',
+    fragmentShader: 'uniform vec3 c; uniform float k; varying vec3 n, v; void main(){ float f = pow(1.0 - abs(dot(normalize(n), normalize(v))), 2.0); gl_FragColor = vec4(c * k * (0.25 + 1.5 * f), 1.0); }' });
+  const shells = meshes(obj).map((m) => { const s = new THREE.Mesh(m.geometry, mat); s.userData = { extra: true, noAO: true }; s.raycast = () => {}; s.visible = false; m.add(s); return s; });
+  return (r, g, b, k) => { mat.uniforms.c.value.setRGB(r, g, b); mat.uniforms.k.value = k; shells.forEach((s) => (s.visible = k > 0.01)); };
+}

@@ -164,3 +164,19 @@ export function enhanceHero(group, meshes, bone, hairColor) {
   }
   return { visible: (v) => { if (hair) hair.visible = v; } };
 }
+
+/** a prop's flat standard material, made physical: a thin clearcoat, and see-through ones pass light */
+export function physical(m) {
+  if (!m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) return m.clone();
+  const p = new THREE.MeshPhysicalMaterial(); THREE.MeshStandardMaterial.prototype.copy.call(p, m); p.defines = { STANDARD: '', PHYSICAL: '' };
+  p.clearcoat = 0.25; p.clearcoatRoughness = 0.35; if (m.transparent && m.opacity < 0.6) { p.transmission = 0.7; p.thickness = 0.02; p.opacity = 1; }
+  return p;
+}
+
+/** organs: light wraps round the edge and shows a little through (skin already has this, in person.js) */
+export function translucent(m) {
+  if (m.userData.soft) return; m.userData.soft = 1;
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.55, 0.45) * (0.05 + 0.3 * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.5));'); };
+  m.customProgramCacheKey = () => key + '|soft'; m.needsUpdate = true;
+}
