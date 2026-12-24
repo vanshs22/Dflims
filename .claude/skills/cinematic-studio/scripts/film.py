@@ -202,7 +202,7 @@ def chunks(line, key=None):
 def write_script(P, F):
     L = [{'text': b['say'], 'caps': chunks(b['say'], b.get('key')), **({'gap': b['gap']} if 'gap' in b else {}), **({'pace': b['pace']} if 'pace' in b else {})} for _, _, b in beats(F) if b.get('say')]
     v = F.get('voice', {})
-    (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'am_michael'), 'speed': v.get('speed', 1.05), 'lead': v.get('lead', 0.1), 'outro': 0.05 if F.get('loop') else v.get('outro', 0.4), 'loop': bool(F.get('loop')), 'gap': v.get('gap', 0.12),
+    (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'am_michael'), 'speed': v.get('speed', 1.18), 'lead': v.get('lead', 0.1), 'outro': 0.05 if F.get('loop') else v.get('outro', 0.4), 'loop': bool(F.get('loop')), 'gap': v.get('gap', 0.12),
         'music': F.get('music', 'bed_documentary'), 'lines': L}, indent=1))
 
 BLUR = '''    const RATE = +(new URLSearchParams(location.search).get('fps') || 30);
@@ -529,12 +529,19 @@ SHORT B
 Write review/scroll-N.json (N = your reader number, 1, 2 or 3), the same ten people in the same order in both lists: {{"key": "{key}", "{'control' if flip else 'viewers'}": [ten answers to short A], "{'viewers' if flip else 'control'}": [ten answers to short B]}}. One answer looks like this: {{"kind": "ideal", "who": "...", "second": 4.5, "why": "slow", "said": "...", "keep": "...", "again": false}}
 """); print(P / 'review/scroll.txt'); print('NOT TESTED YET: give that sheet, and nothing else, to three fresh readers (numbers 1, 2, 3); then run this again'); return True
 
+def detours(scenes):
+    """things that first turn up in the last third and never share a scene with the film's main thing"""
+    casts = [{n for n, c in s.get('cast', {}).items() if c.get('is') not in ('person', 'airflow', 'arrow', 'ready') or c.get('is') == 'ready'} for s in scenes]
+    if len(casts) < 3 or not casts[0]: return []
+    hero = casts[0]; late = max(2, round(len(casts) * .66)); seen = set().union(*casts[:late])
+    return sorted({n for c in casts[late:] for n in c - seen if not any(n in o and hero & o for o in casts)})
+
 def motion_problems(d, fps):
     """d = mean change per frame (0-255). Frozen = nothing moves for 2 s; rushed = the whole picture flies by for many frames; a cut is one frame, so the largest frame is left out"""
     n = max(1, fps // 2); h = [sum(d[k:k + n]) / len(d[k:k + n]) for k in range(0, len(d), n)]; still = [(sum(w) - max(w)) / max(1, len(w) - 1) for w in (d[k:k + n] for k in range(0, len(d), n))] + [0]; out, run_ = [], 0
     for k, v in enumerate(h + [99]):
         if v < .55: run_ += 1; continue
-        if run_ >= 4: out.append(f'{(k - run_) * n / fps:.1f}-{k * n / fps:.1f}s: the picture is almost frozen')
+        if run_ >= 3: out.append(f'{(k - run_) * n / fps:.1f}-{k * n / fps:.1f}s: the picture is almost frozen')
         run_ = 0
         if still[k] > 11: out.append(f'{k * n / fps:.1f}s: the whole picture changes fast: if the camera flies, cut or slow it; a spinning thing filling the frame is fine')
     return out
@@ -578,6 +585,7 @@ def self_test():
     assert rush([still, {**still, 'where': {'coin': [0, .96, 0]}}], 4) < .25 and rush([still, {**still, 'camera': [0, -3, 0]}], 2) > 1
     assert invisible('Air catches it.', {'coin': {'is': 'build'}}, [still]) == 'Air' and invisible('Air catches it.', {'coin': {'is': 'airflow'}}, [still]) is None and invisible('It lands.', {}, [still]) is None
     assert 'spray' not in SPRAY_KINDS and len(SPRAY_KINDS) > 3
+    s = lambda *n: {'cast': {k: {'is': 'ball'} for k in n}}; assert detours([s('coin'), s('coin'), s('pen')]) == ['pen'] and detours([s('coin'), s('coin'), s('pen', 'coin')]) == []
     import numpy as np; x = np.r_[np.full(800, .001), np.full(800, .5)]; a, b = join_db(x, 8000); assert a - b > 40
     assert 'T.lines[c.line + 1]' in CAPEND[1]
     assert tally([{'second': None}] * 7 + [{'second': 12, 'why': 'slow', 'said': 'x', 'keep': 'y'}] * 3)[0].startswith('3 left, slow')
@@ -639,6 +647,7 @@ if __name__ == '__main__':
         g = P / 'script-given.txt'; said = words(' '.join(b.get('say', '') for _, _, b in beats(F)))
         if g.exists() and words(g.read_text()) != said: N.insert(0, f'the user gave {len(words(g.read_text()))} words, the film says {len(said)} and they are not the same: keep the user\'s words, or ask')
         if gaps > 2: N.insert(0, f'story.md still has {gaps} open places: fill it in first')
+        N += [f'"{n}" turns up late and never stands beside the main thing: a detour; put them side by side, or cut it' for n in detours(F.get('scenes', []))]
         print('\n'.join('- think about: ' + b for b in N) or 'NO NOTES')
     print('FILE OK'); write_script(P, F); t0 = time.time()
     spoken = json.dumps([[b.get('say'), b.get('gap'), b.get('pace')] for _, _, b in beats(F)] + [F.get('voice')]); stamp = P / 'data/spoken.txt'

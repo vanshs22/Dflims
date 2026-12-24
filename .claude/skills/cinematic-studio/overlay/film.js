@@ -198,6 +198,8 @@ export const VERBS = {
     fall: [0, (a, e, t, d) => { a.falls.push({ land: t, onto: e.onto, from: e.from, over: d, drag: e.drag || 0, bounce: e.bounce ?? 0.35, tumble: e.tumble ?? 0, slowmo: e.slowmo || 0, near: e.near ?? 0.45 }); a.falls.sort((x, y) => x.land - y.land); }],
     // it flies apart into pieces that fall and stay. "inside": colour of what was in it
     break: [0, (a, e, t) => { a.broke = { t, n: e.pieces ?? 26, power: e.power ?? 1, inside: e.inside }; }],
+    // a part flies in from "from" metres away and is seated on the word
+    arrive: [0.5, (a, e, t, d) => { const at = a.c.at || [0, 0, 0], f = e.from || [1.2, 0.4, 0]; a.tr.pos.key(Math.max(0, t - d - 0.02), 0.01, at.map((v, i) => v + f[i])); a.tr.pos.key(t - d, d, at); a.tr.show.key(Math.max(0, t - d - 0.02), 0.01, 1); }],
     move: [1, (a, e, t, d) => a.tr.pos.key(t, d, e.to)], turn: [0.8, (a, e, t, d) => a.tr.turn.key(t, d, e.to)], tilt: [0.8, (a, e, t, d) => a.tr.tilt.key(t, d, e.to)], show: [0.45, (a, e, t, d) => a.tr.show.key(t, d, 1)], hide: [0.35, (a, e, t, d) => a.tr.show.key(t, d, 0)],
     /** new words on a painted label, from this moment on */
     write: [0, (a, e, t) => { if (!a.M?.write) throw new Error(`${a.n} has no label to write on`); a.M.write(e.part || 'card', e.to); (a.notes ||= []).push({ t, part: e.part || 'card', to: e.to }); a.notes.sort((x, y) => x.t - y.t); }],

@@ -101,6 +101,13 @@ After every line, write what the viewer now wonders. The next line should answer
 
 One spoken clause, one thing that visibly changes: cut, fill, grow, break, move. A clause that only explains gets a cutaway or a `big` number, never a still picture. Before the reveal word, leave a small silence (`gap` 0.25 to 0.4) and a `riser`.
 
+**What the references do** (four finished shorts, read frame by frame):
+- A chain of problem, "so", fix. Each fix shows its result, and the result opens the next problem.
+- The picture reaches its action on the word, or up to 0.3 s before it. Something new is to be seen about every second; nothing is ever fully still.
+- One thing is built or changed step by step in one world: a new part flies in (`arrive`) and joins the old ones, instead of a new scene for each idea.
+- The world is full (streets, fences, people, clutter), so size and motion can be read. State is shown by colour or shape changing on the same object.
+- The voice is quick, about 220 words a minute, with short pauses before a turn.
+
 ## 6. Ending
 Pick one. All of them stop within a line of the answer.
 - **The first picture again**, now that it means something else. The cheapest strong ending there is.

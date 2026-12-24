@@ -92,7 +92,7 @@ def main(P):
         if not now['play'] or now['play'] == 'none' or b <= a: continue
         if now['play'] not in bank: M.N = N + (SR if script.get('loop') else 0); m = M.make_music(now['play'], P, None); M.N = N; bank[now['play']] = m / (np.sqrt(np.mean(m[:N] ** 2)) + 1e-9) * db(-19 - 12.2)
         s, r = np.arange(N) / SR, .18; g = np.interp(s, [a - r, a, b - r, b], [0, 1, 1, 0]) if i else np.interp(s, [b - r, b], [1, 0]); music += bank[now['play']][:N] * (g * now['level'])[:, None]
-    lev = signal.lfilter([1 - .9996], [1, -.9996], np.abs(voice)); music *= (1 - .3 * np.clip(lev / (np.percentile(lev[talk], 50) + 1e-9), 0, 1))[:, None]; music[:, 1] = .75 * music[:, 1] + .25 * np.roll(music[:, 1], int(.011 * SR))   # 3 dB lower while someone speaks; a little width
+    lev = signal.lfilter([1 - .9996], [1, -.9996], np.abs(voice)); music *= (1 - .5 * np.clip(lev / (np.percentile(lev[talk], 50) + 1e-9), 0, 1))[:, None]; music[:, 1] = .75 * music[:, 1] + .25 * np.roll(music[:, 1], int(.011 * SR))   # 3 dB lower while someone speaks; a little width
     fx = np.zeros((N, 2)); big = []; room = signal.butter(1, 3200, 'low', fs=SR, output='sos')
     for c in cues:
         if c['type'] == 'music': continue
