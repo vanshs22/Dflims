@@ -202,7 +202,7 @@ def chunks(line, key=None):
 def write_script(P, F):
     L = [{'text': b['say'], 'caps': chunks(b['say'], b.get('key')), **({'gap': b['gap']} if 'gap' in b else {}), **({'pace': b['pace']} if 'pace' in b else {})} for _, _, b in beats(F) if b.get('say')]
     v = F.get('voice', {})
-    (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'am_michael'), 'speed': v.get('speed', 0.9), 'lead': v.get('lead', 0.1), 'outro': 0.05 if F.get('loop') else v.get('outro', 0.4), 'loop': bool(F.get('loop')), 'gap': v.get('gap', 0.18),
+    (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'am_michael'), 'speed': v.get('speed', 0.82), 'lead': v.get('lead', 0.1), 'outro': 0.05 if F.get('loop') else v.get('outro', 0.4), 'loop': bool(F.get('loop')), 'gap': v.get('gap', 0.18),
         'music': F.get('music', 'bed_documentary'), 'lines': L}, indent=1))
 
 BLUR = '''    const RATE = +(new URLSearchParams(location.search).get('fps') || 30);
