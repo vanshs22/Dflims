@@ -9,3 +9,8 @@ research.json: `{ "claims": [{ "claim", "value", "unit", "sources": [url, url], 
 - A diagram names its forces and draws them to scale: equal forces are equal arrows, and air shows only round something that moves.
 - Before render, check every script line against a claim id. No claim, no line.
 - No gore: pain is a glow, danger is a colour.
+
+## Checked: swallowed magnets
+- Magnets swallowed separately can travel apart, then attract across two loops of bowel and compress the walls. Blood flow stops, the tissue dies, and it can perforate within hours.
+- The child may feel fine at first. Treat as an emergency: X-ray (front and side), then the surgeons.
+- Source: NHS Gloucestershire Hospitals, children's foreign body guideline: https://www.gloshospitals.nhs.uk/media/documents/Foreign_bodies_CHILD_Dec_2021.pdf (supports compression, necrosis or perforation within hours, AP and lateral X-ray, urgent surgical referral; find a second source for "feels fine at first").

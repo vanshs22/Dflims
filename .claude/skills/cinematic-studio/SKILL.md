@@ -22,12 +22,13 @@ Topic or script, audience, length (default 35 to 48 s, 95 to 135 words; 26 to 35
 In this order; each step must be done before the next:
 1. **Research** with sources (references/science.md).
 2. **Script**: the five-beat chain (references/story.md), then `script_lint.py film.json`.
-3. **Voice**: local Kokoro, so the script never leaves this machine.
-4. **Storyboard** and `film.py check`.
-5. **Draft**: `film.py preview`, then look at the contact sheet.
-6. **Final**: `film.py final`, then `qa.py <project> --video <mp4>` (references/quality.md).
+3. **Storyboard**, `film.py check`, and for a medical or mechanism film the `causality_dag` (references/visuals.md).
+4. **Voice**: local Kokoro, so the script never leaves this machine.
+5. **Look**: `film.py look <name>`, then `causality_check.py <project>` (it needs the voice and what `look` records).
+6. **Script-blind check**, before the long render: `film.py contact <name>` (uncaptioned strip), `vlm_audit.py prepare`, two fresh agents who have seen neither script nor plan, then `vlm_audit.py score`. `contact` and `vlm_audit` test whether the pictures tell the story without the script.
+7. **Final**: `film.py final` (after the `preview` below), then `qa.py <project> --video x.mp4` (references/quality.md).
 
-Only broken things stop the work: a wrong name, a missing file, an empty or covered picture, a picture that flashes, lost words, bad loudness. Everything about story, cuts and pace is a note to think about. **No tool sets the number of shots or how long each lasts; the story does.**
+Only broken things stop the work: a wrong name, a missing file, an empty or covered picture, a picture that flashes, lost words, bad loudness. Everything about story, cuts and pace is a note to think about. **No tool sets the number of shots or how long each lasts; the story does, within the hold limit in references/visuals.md.**
 **`film.py crew <name>` says whose turn it is, what is missing and what that job must do.** Run it after every step. The cards are in references/crew.md.
 **With subagents, give each job its own fresh helper:** paste it the output of `film.py brief <name> <job>`. `voice`, `look` and `preview` stop while a story part is missing.
 
@@ -60,7 +61,7 @@ If the mute test fails, change the picture, not the reader. Fix only the beat th
 - What the words say happens, happens: a fall falls (`fall`), a smash breaks (`break`), a hit touches and is felt (`flinch`). Things keep their real size.
 - Objects look like the real thing and work like it: true parts, true order, cause and effect moving together.
 - Objects that a character holds are attached to the hand, never floating.
-- Cut when the story has something new to show, hold when something must sink in. Never cut to a timer.
+- Cut when the story has something new to show, hold when something must sink in, but no composition past 4 s. Never cut to a timer.
 - One idea per shot; meaning shown by colour, motion or scale; only forces and gauges get a label.
 - Scientific claims are sourced; simplified visuals are not presented as literal.
 - Original script, art and sound. Never a channel's name, logo, scripts or footage.

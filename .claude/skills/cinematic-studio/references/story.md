@@ -70,6 +70,8 @@ No outro, no plea for likes or follows, no filler reaction ("the neighbour laugh
 
 **Length.** 35 to 48 s, 95 to 135 words, at about 170 words a minute. A film about one mechanism: 26 to 35 s (75 to 95 words). `script_lint.py` notes anything outside.
 
+**Beats and views.** A 40 s film has about 13 beats and a new view (another angle or scale) about every 3 s. No composition is held past 4 s (references/visuals.md).
+
 **Pacing by genre**
 | Genre | Premise | Where the time goes | Voice |
 |---|---|---|---|
@@ -99,6 +101,8 @@ Write five hooks of different kinds: an effect without its cause, something that
 
 **Who, where, how high, in one look.** The first shot is one wide or first-person view a stranger can name with the sound off: a hand over a roof railing with the street far below. Close-ups come after it.
 
+Where the story goes inside something, open on the real outside action first: a mouth, a hand, a person doing it.
+
 The first picture is an event, not a portrait: the thing is already falling, breaking or about to hit, and the camera is where that looks biggest.
 
 **Say what is at stake, not a riddle.** "Something is holding this penny back" gives a stranger no reason to care. "People say this penny would punch through your skull" does. Where the story allows, the first picture shows the thing leaving a hand or a roof, so the drop or the danger is seen from its start.
@@ -123,7 +127,7 @@ After every line, write what the viewer now wonders. The next line should answer
 - **Show the claim.** A line that says "it would punch through your skull" shows a punch (on a melon or a test dummy, tagged as the myth). The truth then repeats the same picture with the real result. The difference is the payoff.
 - **A second object is for proving the point, not a detour.** Compare by showing both side by side or one after the other in the same staging, so the viewer sees why they differ. A new object that turns up late, does its own thing and vanishes loses the story.
 - **See the invisible.** A line about air, drag, gravity, pressure, heat or current has something on screen that shows it (`airflow`, `arrow`, a spray, glowing wires).
-- The last line answers the first picture. A new topic in the last line ("the real danger is something else") feels like a second video unless the first picture comes back with it.
+- The last line answers the first picture. A new topic in the last line ("the real danger is something else") feels like a second video unless the first picture comes back with it. A story of harm answers in words and ends in the clinic (6).
 
 One spoken clause, one thing that visibly changes: cut, fill, grow, break, move. A clause that only explains gets a cutaway or a `big` number, never a still picture. Before the reveal word, leave a small silence (`gap` 0.25 to 0.4) and a `riser`.
 
@@ -139,7 +143,9 @@ Stop on the payoff: no outro. Pick one.
 - **The first picture again**, now that it means something else. The cheapest strong ending there is.
 - **The one detail that stays**: the strange, small, true thing.
 
-Whichever you use, the last picture should run into the first, so the replay feels meant.
+With either of these, the last picture should run into the first, so the replay feels meant.
+
+**Harm is the exception.** Where someone is hurt, end on the human and clinical stakes (emergency X-ray, surgery), never by returning to the opening picture, and do not loop. This also overrides "the first picture again" in the strange case shape.
 
 **The loop** (the strongest join, when the story allows it): the last line is an open sentence that the first line completes. It must read well both times.
 - Last: "So when you flip a switch tonight, ... a spinning magnet is probably why"

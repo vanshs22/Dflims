@@ -46,16 +46,24 @@ A narrator talking over someone who stands still is the most common way these fi
 Change the size or the angle clearly at a cut, or it looks like a mistake. Go between outside and inside: the person, then what happens in them, then the person again. That way the viewer always knows where they are and why it matters.
 
 ## Hold or cut?
-There is no right number of cuts and no right length. Ask:
+There is no right number of cuts and no right length, with one limit: show a new view (another angle or scale) about every 3 s and hold no composition past 4 s. A 40 s film comes to about 13 beats. Within that, ask:
 - What does this picture show that the last did not? Nothing: join them.
 - Has the viewer finished with it? Cut, or let something new happen in it.
 - Must it sink in, be read or be compared? Hold.
 - Cut on an action, or just before the word that names the new thing.
-- Short pictures belong where things happen fast. A long one is a way of saying "look at this".
+- Short pictures belong where things happen fast. A longer one, up to the 4 s, is a way of saying "look at this".
+
+## Inside the body
+- Open on the real outside action (a mouth, a hand, a person doing it), then go inside.
+- Travel the anatomy in its real order, inside the lumen. A thing is never pasted over an organ.
+- Separate structures (two bowel loops) read as separate before they meet.
+- Use the built-in `gut` thing and `cut` for internals (references/film-file.md), never hand-built smooth gutters.
+- A story of harm ends on the human and clinical stakes (references/story.md 6).
 
 ## Film-wide fields in `film.json`
 - `"hook_type"`: what the first line is: `premise` (If or When), `effect` (odd result, no cause yet) or `clock` (time running out).
 - `"medical": true`: a body or health film. `script_lint.py` then wants "you" in at least 1 sentence in 4; deliver with "not medical advice".
+- `"causality_dag"`: the causal chain as ordered stages, `{"id", "zone", "things": [cast names], "mode", "say": "words from the script"}`. `mode` is `inside_lumen` (the things are inside a `gut` or own the lumen), `external` or `clinical`. `scripts/causality_check.py <project>` checks that each stage's words are said in this order and its things are on screen while they are (run `film.py look` first). A `"medical": true` film must have one.
 
 ## Light and style by subject
 | Subject | World in `film.json` | Look |
@@ -65,6 +73,17 @@ There is no right number of cuts and no right length. Ask:
 | machines, everyday things | `studio` with one strong colour, or `room` | clean, large, cut open so the inside shows; one accent colour for the part that matters |
 | history, people | `room`, `place` | few props, warm light, one odd true object |
 | numbers, ideas | `studio` | objects are the numbers: stacks, crowds, distances |
+
+## Atmosphere
+A beat may name an `"atmosphere"`:
+| Name | Use it for |
+|---|---|
+| `internal_medical_clean` | healthy tissue, before anything goes wrong |
+| `internal_medical_trauma` | inside the body once harm has begun |
+| `clinical_xray_or` | X-ray, scan and operating room |
+| `exterior_daylight_haze` | the everyday outside action |
+| `night_mystery_noir` | an unexplained event, a clue, after dark |
+| `mechanical_blueprint_grid` | how a machine or mechanism is put together |
 
 ## People
 - A person in the picture does something because of what they see: look, reach, recoil, check themselves.
