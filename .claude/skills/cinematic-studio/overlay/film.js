@@ -20,7 +20,7 @@ import { fibre, FIBRES } from './fibre.js';
 import { spray, SPRAYS, softDepth } from './spray.js';
 import { atmosphere, basePost } from './atmosphere.js';
 import { xrayTorso, xrayAll } from './xray_shader.js';
-import { head } from './swallow.js';
+import { head, loadBody } from './swallow.js';
 import { grasper, tray, theatre } from './tools.js';
 import { LANDS, water, crowd } from './lands.js';
 import { car, clinic, body as insideBody, skinBlock } from './worlds.js';
@@ -29,6 +29,7 @@ import { car, clinic, body as insideBody, skinBlock } from './worlds.js';
 const OWN = {};
 export async function loadThings(F) {
   const all = castOf(F).filter(({ c }) => c.is === 'ready' || c.is === 'stream'); if (all.length) { const R = await (await fetch(new URL('./ready.json', import.meta.url))).json(); for (const { c } of all) { if (!R[c.model]) throw new Error(`ready object "${c.model}"? Use ${Object.keys(R)}`); Object.assign(c, { is: c.is === 'stream' ? 'stream' : 'build', parts: R[c.model].parts }); } }
+  const cut = castOf(F).find(({ c }) => c.is === 'head'); if (cut) await loadBody(cut.c.model);
   for (const { c } of castOf(F)) if (c.is === 'custom' && !OWN[c.file]) OWN[c.file] = (await import(new URL(`things/${c.file}.js`, location.href).href)).default;
 }
 function custom(c) {
