@@ -50,8 +50,8 @@ def probe_fails(samples, gullet_at=None, declared=()):
             T, held = p.get('travellers', []), p.get('clamped')
             if len(T) == 2:
                 a, b = T
-                if held and a['loop'] == b['loop']: fail('SEPARATION_ORDER', who, t, f'clamped in one loop ({a["loop"]}): they must meet across two walls')
-                if not held and abs(a['u'] - b['u']) < APART: fail('SEPARATION_ORDER', who, t, f'{a["name"]} and {b["name"]} only {abs(a["u"] - b["u"]):.2f} apart before the clamp, want {APART}')
+                if (held or p.get('pulling')) and a['loop'] == b['loop']: fail('SEPARATION_ORDER', who, t, f'clamped in one loop ({a["loop"]}): they must meet across two walls')
+                if not held and not p.get('pulling') and abs(a['u'] - b['u']) < APART: fail('SEPARATION_ORDER', who, t, f'{a["name"]} and {b["name"]} only {abs(a["u"] - b["u"]):.2f} apart before the clamp, want {APART}')
             for q in T if held else []:
                 if not q['contact_dist'] <= SLACK * q['limit']: fail('CLAMP_LOCK', f'{who}.{q["name"]}', t, f'{q["contact_dist"]:.4f} m from contact while clamped, limit {q["limit"]:.4f}')
             if 'magnet_frac_of_abdomen' in p and not p['magnet_frac_of_abdomen'] <= SHADOW: fail('XRAY_SCALE', who, t, f'a magnet is {p["magnet_frac_of_abdomen"]:.2f} of the abdomen, at most {SHADOW}')
@@ -141,6 +141,7 @@ def self_test():
     assert one(tract(), tract(clamped=True, travellers=pair(.5, (1, 2)))) == ''
     assert 'SEAM_CONTINUITY' in one(tract(junctions=[dict(name='j', gap=.005)]))
     assert 'SEPARATION_ORDER' in one(tract(travellers=pair(.5, (1, 2)))) and 'one loop' in one(tract(clamped=True, travellers=pair(.5, (1, 1))))
+    assert one(tract(pulling=True, travellers=pair(.5, (1, 2)))) == '' and 'one loop' in one(tract(pulling=True, travellers=pair(.5, (1, 1))))   # a clamp on its way: neighbours, still in two loops
     assert 'CLAMP_LOCK' in one(tract(clamped=True, travellers=pair(.5, (1, 2), .0106)))
     gulp = dict(lip_close=.9, larynx_lift_m=.01, epiglottis_deg=40, inside_oral=True, beads=2)
     assert one(gulp, gullet_at=1) == ''

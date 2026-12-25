@@ -96,7 +96,7 @@ export function giTract(c = {}) {
     const travellers = on.map((b) => { const q = place(b, t), g = gripOf(b, t), held = g && g.k > 0.98, x = group.worldToLocal(b.a.obj.getWorldPosition(local.clone()));
       const centre = curve.getPointAt(q.u), wall = parts[q.piece].moved(centre.clone().addScaledVector(q.dir, getRadiusAt(q.u)), { u: q.u, p: centre });
       return { name: b.a.n, u: +q.u.toFixed(4), loop: sectionOf(q.u), contact_dist: +x.distanceTo(held ? contact : wall).toFixed(5), limit: +(held ? W * 0.5 + b.r + 0.001 : b.r * 1.1).toFixed(5) }; });
-    return { junctions: seams(), travellers, clamped: clampAt(t) > 0.98 && travellers.length > 1 && travellers.every((q) => q.contact_dist <= q.limit) };
+    return { junctions: seams(), travellers, pulling: clampAt(t) > 0, clamped: clampAt(t) > 0.98 && travellers.length > 1 && travellers.every((q) => q.contact_dist <= q.limit) };
   };
 
   const O = {
