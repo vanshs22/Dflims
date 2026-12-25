@@ -44,7 +44,7 @@ export function giTract(c = {}) {
   }
   const spots = {}; const mark = (n, p) => { const o = new THREE.Object3D(); o.name = n; o.position.copy(p); group.add(o); spots[n] = o; };
   const at = { ...Object.fromEntries(names.map((n, i) => [n, (start[i] + (start[i + 1] ?? 1)) / 2])), ...Object.fromEntries(Object.entries(PLACES).map(([n, i]) => [n, U[i]])), clampA: site[0].u, clampB: site[1].u };
-  for (const n in at) mark(n, curve.getPointAt(at[n])); mark('clamp', contact);
+  for (const n in at) mark(n, curve.getPointAt(at[n])); mark('clamp', contact); mark('hole', contact); let torn = 0;   // hole: the mouth of whichever piece the tear is in, for "stick": "<tract>.hole"
 
   // ── beads ──
   const beads = {}, down = new THREE.Vector3(0, -1, -0.6), clampAt = (t) => parts[0].val('pinch', t), local = new THREE.Vector3(); let now = null;
@@ -106,7 +106,7 @@ export function giTract(c = {}) {
     key(name, t, d, amount, more = {}) {
       if (name === 'clamp') parts.forEach((p) => p.key('pinch', t, d, amount, { toward: contact.toArray(), squash: GRIP }));
       else if (name === 'pinch') throw new Error('a "tract" has no "pinch": use "clamp"');
-      else if (name === 'tear') parts[more.at == null ? 0 : pieceOf(more.at)].key(name, t, d, amount, more);
+      else if (name === 'tear') parts[torn = more.at == null ? 0 : pieceOf(more.at)].key(name, t, d, amount, more);
       else parts.forEach((p) => p.key(name, t, d, amount, more));
       now = null;
     },
@@ -123,7 +123,7 @@ export function giTract(c = {}) {
       a.tr.pos.key(t, d, a.tr.pos.now(t));   // the camera reads from this that it moves
       if (!before) { const own = a.tr.pos.at.bind(a.tr.pos), t0 = t; a.tr.pos.at = (x) => { if (x < t0) return own(x); group.updateWorldMatrix(true, false); return group.localToWorld(place(b, x).pos).toArray(); }; }
     },
-    update(fill, t = 0) { now = null; sync(t); splash(t); sync(t); },
+    update(fill, t = 0) { now = null; sync(t); splash(t); sync(t); spots.hole.position.copy(parts[torn].part('hole').position); },
     prepass: parts[0].prepass && ((r, cam) => parts.forEach((p) => p.prepass(r, cam))),
   };
   group.userData.tract = O; O.update(0, 0);
