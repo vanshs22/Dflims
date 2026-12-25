@@ -18,7 +18,7 @@
   film.py watch <name>      measure the preview: broken cuts, covered or missing subjects, rhythm, sound -> review/watch.jpg
   film.py final <name>      full quality -> renders/final.mp4 (add --blur 4 for motion blur where things move fast)
 """
-import hashlib, json, os, re, shutil, subprocess, sys, time
+import hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 import math
@@ -618,7 +618,23 @@ def watch(P, F):
     if a.mean() / 255 < .22: notes.append('a very dark film: check it on a phone in daylight')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', V, '-vf', f'fps=2,scale=200:-1,tile=12x{-(-int(L["duration"] * 2 + 1) // 12)}', '-frames:v', '1', P / 'review/watch.jpg'], check=True); print(P / 'review/watch.jpg'); print('\n'.join('- BROKEN ' + x for x in bad) or 'NOTHING BROKEN'); print('\n'.join('- look at: ' + x for x in notes)); return bad
 
+def gut_test(three):
+    """the gut verbs in node, against the three.js a project ships"""
+    with tempfile.TemporaryDirectory() as d:
+        for n in ('gut', 'bio_shaders'): (Path(d) / f'{n}.mjs').write_text((SKILL / f'overlay/{n}.js').read_text().replace("from 'three'", f"from '{three.as_uri()}'").replace('./bio_shaders.js', './bio_shaders.mjs'))
+        js = """import assert from 'node:assert'; import { gut } from './gut.mjs';
+          const O = gut({ path: [[0, -0.5, 0], [0, 0.5, 0]], radius: 0.1, window: 130 }), U = O.mats[0].bio, mesh = O.group.children[0];
+          const covered = () => { const p = mesh.geometry.attributes.position.array, c = U.uTearC.value; for (let i = 0; i < p.length; i += 3) if (Math.hypot(p[i] - c.x, p[i + 1] - c.y, p[i + 2] - c.z) < 0.04) return true; return false; };
+          const n = mesh.geometry.attributes.position.count;
+          for (const v of ['peristalsis', 'ischemia', 'tear']) O.key(v, 1, 1, 1); O.key('pinch', 1, 1, 1, { toward: [0.3, 0, 0] }); O.update(0, 3);
+          assert(U.uWaveAmp.value > 0 && U.uIschemia.value === 1 && U.uPinchAmt.value === 1 && U.uShift.value > 0 && U.uTearR.value > 0);
+          assert(U.uTearC.value.z > 0 && mesh.geometry.attributes.position.count > n && covered(), 'the tear is not on whole wall facing the lens');
+          O.update(0, 0); assert(U.uTearR.value === 0 && U.uIschemia.value === 0);
+          assert(gut({ shape: 'stomach' }).group.getObjectByName('fluid')); gut({ shape: 'gullet' });"""
+        subprocess.run(['node', '--input-type=module', '-e', js], cwd=d, check=True)
+
 def self_test():
+    if STUDIO and (three := next(STUDIO.glob('projects/*/vendor/three.module.js'), None)): gut_test(three)
     old = "const chrome = spawn(CHROME, ['--headless=new'], { stdio: 'ignore' });\n  const close = () => { try { ws.close(); } catch {} chrome.kill('SIGKILL'); setTimeout(() => {}); };"; new = capture_patch(old); assert 'xvfb-run' in new and 'ALLOW_SWIFTSHADER' in new and capture_patch(new) == new
     assert not software_gl({'GPU': '1'})
     assert 'sink' in action_fields()['fall'] and {'gel-block', 'dummy-head'} <= set(json.loads((SKILL / 'overlay/ready.json').read_text()))

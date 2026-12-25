@@ -9,10 +9,10 @@ uniform vec3 uPinchDir, uTearC;
 vec3 gutMove(vec3 p, vec3 c, float s) {
   vec3 d = p - c;
   d *= 1.0 - uWaveAmp * pow(max(0.0, sin((s / uWaveLen - uPhase) * 6.28318)), 4.0);
-  float g = exp(-pow((s - uPinchS) / uPinchW, 2.0)) * uPinchAmt;
-  d -= uPinchDir * dot(d, uPinchDir) * 0.55 * g;
   float lip = exp(-pow((distance(p, uTearC) - uTearR * 1.15) / (uTearR * 0.3 + 1e-5), 2.0)) * uTear;
-  d *= 1.0 + 0.3 * lip;
+  d *= 1.0 + 0.45 * lip;
+  float g = exp(-pow((s - uPinchS) / uPinchW, 2.0)) * uPinchAmt;
+  d -= uPinchDir * dot(d, uPinchDir) * mix(0.55, 0.75, lip) * g;
   return c + d + uPinchDir * uShift * exp(-pow((s - uPinchS) / (uPinchW * 1.7), 2.0));
 }`;
 // the normal comes from two displaced neighbours on the surface
@@ -48,7 +48,7 @@ export function createBiologicalTissueMaterial({ twoPassSSS = false, scale = 0.1
     let f = swap(sh.fragmentShader, '#include <common>', `#include <common>
 varying vec3 vRest; varying float vArc, vLayer;
 uniform float uPinchS, uPinchW, uTear, uTearR, uIschemia, uTime, uFreq; uniform vec3 uTearC; uniform sampler2D uBack; uniform vec2 uRes;
-float gDead, gWet;
+float gDead, gWet, gHollow;
 ` + NOISE);
     f = swap(f, '#include <color_fragment>', `#include <color_fragment>
   float tearD = distance(vRest, uTearC) + uTearR * 0.9 * (fbm(vRest * uFreq * 2.5) - 0.5);
@@ -56,23 +56,33 @@ float gDead, gWet;
   float near = exp(-pow((vArc - uPinchS) / (uPinchW * 2.2), 2.0));
   float k = uIschemia * clamp(near * 1.5 - 0.25 * (fbm(vRest * uFreq) - 0.5), 0.0, 1.0);   // healthy, blanched, plum, dead
   vec3 base = diffuseColor.rgb, shade = vec3(0.75) + 0.6 * vLayer * 0.4;
-  diffuseColor.rgb = mix(base, vec3(0.72, 0.52, 0.45) * shade, smoothstep(0.02, 0.3, k));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.012, 0.075) * shade, smoothstep(0.3, 0.62, k));
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.022, 0.004, 0.006), vec3(0.07, 0.008, 0.012), fbm(vRest * uFreq * 1.7)), smoothstep(0.66, 1.0, k));
+  diffuseColor.rgb = mix(base, vec3(0.66, 0.56, 0.5) * shade, smoothstep(0.02, 0.22, k));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.028, 0.2) * shade, smoothstep(0.32, 0.55, k));
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.005, 0.001, 0.002), vec3(0.022, 0.002, 0.005), fbm(vRest * uFreq * 1.7)), smoothstep(0.7, 0.94, k));
   gDead = k;
   float cap = veins(vRest * uFreq) * (vLayer > 0.25 && vLayer < 0.75 ? 0.25 : 1.0);
   float beat = 0.82 + 0.18 * pow(max(0.0, sin(uTime * 7.5 - vArc * 12.0)), 3.0) * (1.0 - smoothstep(0.0, 0.5, k));
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.33, 0.008, 0.012) * beat * 1.15, vec3(0.03, 0.0, 0.02), smoothstep(0.1, 0.6, k)), cap * 0.85);
-  gWet = 0.0;
+  vec3 vessel = mix(vec3(0.38, 0.009, 0.014) * beat, vec3(0.04, 0.002, 0.05), smoothstep(0.1, 0.55, k));
+  vessel = mix(vessel, vec3(0.085, 0.007, 0.028), smoothstep(0.7, 0.94, k));   // on dead wall they stand out lighter
+  diffuseColor.rgb = mix(diffuseColor.rgb, vessel, cap * 0.85);
+  gWet = 0.0; gHollow = 0.0;
   if (uTear > 0.01) {
-    float lip = 1.0 - smoothstep(uTearR, uTearR * 1.75, tearD);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.11, 0.004, 0.008), lip);
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.38, 0.03, 0.02), (1.0 - smoothstep(0.0, uTearR * 0.16, tearD - uTearR)) * 0.8);   // raw edge
-    float inside = (vLayer < 0.25 && !gl_FrontFacing) || vLayer < 0.01 ? 1.0 - smoothstep(uTearR * 1.2, uTearR * 3.0, distance(vRest, uTearC)) : 0.0;   // what is seen through the hole
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.012, 0.001, 0.002) + 0.05 * cap * vec3(1.0, 0.1, 0.1), inside * 0.95);
-    gWet = max(lip, inside);
+    float lip = 1.0 - smoothstep(uTearR * 1.25, uTearR * 1.65, tearD);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.23, 0.003, 0.006) * (0.55 + 0.9 * fbm(vRest * uFreq * 4.0)), lip);   // turned-out raw flesh
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.09, 0.001, 0.003), (1.0 - smoothstep(0.0, uTearR * 0.14, tearD - uTearR)) * 0.85);
+    gWet = lip;
+    // what is seen through the hole: any wall from behind, and the lining near it
+    gHollow = !gl_FrontFacing ? 1.0 : vLayer < 0.01 ? 1.0 - smoothstep(uTearR * 1.4, uTearR * 3.0, distance(vRest, uTearC)) : 0.0;
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.006, 0.0005, 0.001) + 0.025 * cap * vec3(1.0, 0.08, 0.1), gHollow);
+    gWet *= 1.0 - gHollow;
   }`);
-    f = swap(f, '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(mix(roughnessFactor, 0.6, smoothstep(0.66, 1.0, gDead)), 0.14, gWet);');
+    f = swap(f, '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(mix(roughnessFactor, 0.85, smoothstep(0.08, 0.8, gDead)), 0.14, gWet);');
+    // gloss dies with the tissue, and the dark inside mirrors no sky
+    f = swap(f, '#include <lights_physical_fragment>', `#include <lights_physical_fragment>
+  float dull = max(0.94 * smoothstep(0.08, 0.8, gDead) * (1.0 - gWet), gHollow);
+  material.clearcoat *= 1.0 - dull;
+  material.specularColor *= 1.0 - 0.9 * dull; material.specularF90 *= 1.0 - 0.9 * dull;
+  material.sheenColor *= 1.0 - dull;`);
     // light that passes into the wall and comes out red
     f = swap(f, '#include <lights_fragment_end>', `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
