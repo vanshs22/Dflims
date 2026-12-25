@@ -14,6 +14,11 @@ Six roles make one film, in order. `film.py crew <name>` reads the project's fil
 | 6 Action-triplet QA critic | Critic | `review/critic/` |
 
 - **The stop sign:** `voice`, `look`, `preview` and `final` refuse to run while roles 1 to 3 have not handed on.
+- **Who writes what in `film.json`, in this order.** `film.py check` and `object` refuse a film without a first `cam` in each scene, so they first pass at step 4.
+  - 2 Scriptwriter: deletes the starter's `scenes` (its cast, pictures and camera are another film's) and writes one scene whose beats hold only `say`.
+  - 3 Director: edits nothing there. Coins the names (`parts`) and decides the places (`story.md` part 7).
+  - 4 Look-Dev: splits the beats into one scene per place; adds `world`, `cast` under the Director's names, and a rough `cam` on each scene's first beat.
+  - 5 Animator: finishes `cam`, adds `do` and sound.
 - A role may send work back once, with one reason and one example. After two rounds with the critic, show the user what is left and let them decide.
 - Nobody sets the number of shots, their length or fixed times. The story does.
 - The user's own words win. If they gave a script (`new ... --script file.txt`), keep every word; put suggestions in the reply, not in the film.
@@ -29,20 +34,20 @@ Six roles make one film, in order. `film.py crew <name>` reads the project's fil
 **Job:** stop the thumb, then make a stranger need the next line.
 **Read:** references/story.md step 2 and from step 4, `research.json`.
 **Do:** 95 to 115 words. An "If" or "When" hook that is felt in the body. The pivot at 25 to 35% of the film. No filler, no outro, no call to action. Every factual line points to a claim in `research.json`. Cut counts and timings are guidance, not rules. Then run `script_lint.py film.json`.
-**Hand on:** `script.json` (`{"lines": [{"say": "...", "claim": "..."}]}`; `film.py check` and later rewrite it for the voice, keeping each `claim` while its line is unchanged), the same lines as `say` in the beats of `film.json` (replace all of the starter's), `story.md` parts 4 to 6, `remember` and `question` in `film.json`.
+**Hand on:** `script.json` (`{"lines": [{"say": "...", "claim": "..."}]}`; `film.py check` and later rewrite it for the voice as `lines` with `text` and `caps` in place of `say`, keeping each `claim` while its line is unchanged; that is expected), the same lines as `say` in the beats of `film.json` (one scene, nothing of the starter's), `story.md` parts 4 to 6, `remember` and `question` in `film.json`.
 **Send back to the researcher:** a fact you need that has no source.
 
 ## Director
 **Job:** solve every shot on paper before any 3D code exists.
 **Read:** references/visuals.md (the logic lock), references/science.md ("Any topic"), `research.json`, `script.json`.
-**Do:** for each beat of `film.json` write its entry in `director_plan.json` (start from template/director_plan.json): where the thing starts, what moves it, what contains or hides it, where it ends; three states that can be seen; foreground, midground, background and camera angle; how a cutaway keeps things inside; where each model comes from; light; the sound event. First break the subject into `parts`, `links` and `state_changes` and pin each with `rules` (references/science.md, "Any topic"): that works for a body, a machine or anything else. Then run `director_check.py <name>`.
+**Do:** for each beat of `film.json` write its entry in `director_plan.json` (copy template/director_plan.json and fill every empty value): where the thing starts, what moves it, what contains or hides it, where it ends; three states that can be seen; foreground, midground, background and camera angle; how a cutaway keeps things inside; where each model comes from; light; the sound event. First break the subject into `parts`, `links` and `state_changes` and pin each with `rules` (references/science.md, "Any topic"): that works for a body, a machine or anything else. The names you coin in `parts` are the names the cast will carry. Then run `director_check.py <name>`.
 **Hand on:** a `director_plan.json` that passes, and `story.md` part 7.
 **Send back to the scriptwriter:** a line nobody can film, or two lines with the same picture.
 
 ## Look-Dev
 **Job:** make each thing so real that nobody needs a label.
 **Read:** references/build-real.md, references/film-file.md, `director_plan.json`.
-**Do:** follow each `asset_sourcing`: a downloaded mesh (`fetch_assets.py`, `film.py list`) or sculpted geometry of many parts, never a stand-in primitive. Give every part that the plan names that same name in the model. Put places, people and objects into the `cast` of `film.json`. For each built object run `film.py object <name> <thing>`, look, compare with a photo, improve, at least twice.
+**Do:** follow each `asset_sourcing`: a downloaded mesh (`fetch_assets.py`, `film.py list`) or sculpted geometry of many parts, never a stand-in primitive. Give every part that the plan names that same name in the model. Split the beats into one scene per place; put `world` and `cast` in each and a rough `cam` (`{"look": "<name>"}`) on its first beat. For each built object run `film.py object <name> <thing>`, look, compare with a photo, improve, at least twice.
 **Hand on:** a `cast` in which every built object has been looked at from all sides.
 **Send back to the director:** an object that cannot be recognised at the size asked for.
 

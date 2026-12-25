@@ -97,7 +97,7 @@ Say enough to make the gap clear and too little to close it. Across thousands of
 | What would happen if the Sun disappeared? | The Sun just vanished. And you have no idea. | A question about a thing, against being inside it |
 | Space is dangerous. In 1966 a NASA test went wrong. | He has about fifteen seconds. | Background first, against the clock already running |
 
-Write five hooks of different kinds: an effect without its cause, something that sounds wrong, a clock or a danger, an argument people have, a number that seems impossible. Have fresh readers pick. Keep the losers to test after posting.
+Write five hooks of different kinds: an effect without its cause, something that sounds wrong, a clock or a danger, an argument people have, a number that seems impossible. Then read all five as a stranger with the sound off would, and pick; ask the user if they are there (no helper agent: only the Critic is one). Keep the losers to test after posting.
 
 **Who, where, how high, in one look.** The first shot is one wide or first-person view a stranger can name with the sound off: a hand over a roof railing with the street far below. Close-ups come after it.
 

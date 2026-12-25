@@ -723,7 +723,7 @@ def self_test():
         for i, b in enumerate(every(mine)): b.pop('do', 0); b.pop('sfx', 0); b.pop('hit', 0); b.pop('big', 0); b.pop('quiet', 0); b.pop('cam', 0); b.update(say=f'Line number {i} is mine.')
         for s in mine['scenes']: s['beats'][0]['cam'] = {'look': [0, 1, 0]}
         at_(6, 'Director'); at_(7, 'Director'); assert 'director_plan.json' in turn(d, mine)[1][0]
-        one = json.loads((SKILL / 'template/director_plan.json').read_text())['beats'][0]; (d / 'director_plan.json').write_text(json.dumps({'beats': [dict(one, say=b['say']) for b in every(mine)]})); (d / 'film.json').write_text(json.dumps(mine))
+        import director_check; assert director_check.problems(json.loads((SKILL / 'template/director_plan.json').read_text())), 'the skeleton must not pass'; one = json.loads((SKILL / 'template/example/director_plan.json').read_text())['beats'][0]; (d / 'director_plan.json').write_text(json.dumps({'beats': [dict(one, say=b['say']) for b in every(mine)]})); (d / 'film.json').write_text(json.dumps(mine))
         bare_ = json.loads(json.dumps(mine)); [s.pop(k, 0) for s in bare_['scenes'] for k in ('cast', 'world')]; assert turn(d, bare_)[0] == 'Look-Dev'
         q = {'scenes': [{'cast': {'a': {'is': 'ready', 'model': 'bread'}, 'b': {'is': 'ready', 'model': 'nothing'}}}]}; assert 'nothing' in unpack(q)[0] and q['scenes'][0]['cast']['a']['parts'], 'ready objects'
         mine['scenes'][0]['cast']['pump'] = {'is': 'build', 'parts': [{'is': 'ball'}]}; assert turn(d, mine)[0] == 'Look-Dev' and 'pump' in turn(d, mine)[1][0]; (d / 'review/object-pump.txt').write_text(key_of_thing(mine['scenes'][0]['cast']['pump']))
@@ -745,19 +745,19 @@ if __name__ == '__main__':
     if mode == 'new':
         shape = sys.argv[sys.argv.index('--shape') + 1] if '--shape' in sys.argv[:-1] else ''
         if shape not in SHAPES: sys.exit('which shape? add --shape ' + ' | '.join(SHAPES) + ' (references/story.md, step 3)')
-        subprocess.run([sys.executable, SKILL / 'scripts/new_video.py', name, '--studio', STUDIO], check=True); shutil.copy(SKILL / f'template/{SHAPES[shape][0]}.json', P / 'film.json'); (P / 'story.md').write_text(sheet(name, shape)); sync(P); g = sys.argv[sys.argv.index('--script') + 1] if '--script' in sys.argv[:-1] else None
+        subprocess.run([sys.executable, SKILL / 'scripts/new_video.py', name, '--studio', STUDIO], check=True); shutil.copy(SKILL / f'template/{SHAPES[shape][0]}.json', P / 'film.json'); (P / 'story.md').write_text(sheet(name, shape)); (P / 'script.json').unlink(missing_ok=True); sync(P); g = sys.argv[sys.argv.index('--script') + 1] if '--script' in sys.argv[:-1] else None
         if g: shutil.copy(g, P / 'script-given.txt')
         print(f'fill in {P}/story.md first, then replace every line and picture of film.json: the starter shows the form, not your story. film.py crew {name} says who does what next'); sys.exit()
     if not (P / 'film.json').exists(): sys.exit(f'there is no project "{name}" yet. Make it: film.py new {name} --shape ' + ' | '.join(SHAPES) + ' (which one: references/story.md, step 3)')
     F = json.loads((P / 'film.json').read_text()); F['_dir'] = name; sync(P); none = unpack(F)
     if mode == 'crew': crew(P, F); sys.exit()
+    if mode == 'brief': brief(P, ' '.join(a[2:])); sys.exit()   # before the name checks: a half-made film.json still has jobs
     bad = none + (name_problems(F, STUDIO / 'assets/shared') + field_problems(F) if not none else [])
     if bad: print('\n'.join('- ' + b for b in bad)); sys.exit('FILM FILE BROKEN: these names do not exist')
     if mode == 'check' and (stray := label_problems(F)): print('\n'.join('- ' + b for b in stray)); sys.exit('STRAY LABELS: the pictures and captions carry the story')
     if mode == 'check' and (P / 'director_plan.json').exists():
         import director_check
         if lock := director_check.check(P): print('\n'.join('- ' + b for b in lock)); sys.exit('LOGIC LOCK FAILS: fix director_plan.json before any 3D work')
-    if mode == 'brief': brief(P, ' '.join(a[2:])); sys.exit()
     if mode in ('voice', 'look', 'preview', 'final') and not os.environ.get('NOGATE'):
         who, w = turn(P, F)
         if who in ('Researcher', 'Scriptwriter', 'Director'): print('\n'.join('- missing: ' + x for x in w)); sys.exit(f'NOT YET: the {who.lower()} has not done the job. Pictures are built on the story, not before it. film.py crew {name}')

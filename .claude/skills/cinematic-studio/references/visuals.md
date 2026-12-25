@@ -61,7 +61,7 @@ There is no right number of cuts and no right length, with one limit: show a new
 - A story of harm ends on the human and clinical stakes (references/story.md 6).
 
 ## The logic lock: `director_plan.json`
-Written before any 3D code, one entry per beat of `film.json`, in order, with the same `say`. `director_check.py <name>` fails on a missing or empty field. The file is `{"beats": [...], "rules": [...]}`; the top-level `rules` (optional) hold for the whole film. Example: template/director_plan.json.
+Written before any 3D code, one entry per beat of `film.json`, in order, with the same `say`. `director_check.py <name>` fails on a missing or empty field. The file is `{"beats": [...], "rules": [...]}`; the top-level `rules` (optional) hold for the whole film. Fill-in skeleton: template/director_plan.json.
 
 | Field | Says | Fails when |
 |---|---|---|
@@ -107,6 +107,8 @@ A beat or a scene may name an `"atmosphere"`. It sets lights, backdrop, haze, le
 One name per turn of the story, not one per line. An operating-room, daylight or workshop-lamp atmosphere adds a beam of light by itself.
 
 ## People
+**A child, or size by age.** No ready child exists. `make_character.py kid --age 12` makes one (12 comes out 1.31 m), then cast it: `{"is": "person", "model": "kid"}`. The documented range is 12 to 85: younger children and babies are not supported, so show hands, a toy or a high chair, or build the body (references/build-real.md), and say so.
+
 - A person in the picture does something because of what they see: look, reach, recoil, check themselves.
 - Eyes go to the thing first. The head follows, then the hand.
 - A real, named person is shown with respect: no gore, no invented expression of guilt or stupidity.

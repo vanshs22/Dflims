@@ -7,6 +7,8 @@ description: Make a high-quality 3D explainer video (vertical 1080x1920, 35-48 s
 
 Story first, pictures second, sound third, and nothing is code: one `film.json` holds the whole film. Never go from topic to pictures without the story sheet.
 
+The starter `film.json` that `film.py new` writes is a finished example of another film: read it for the form, then replace its lines, `sources` (each "who, what: https://...") and pictures.
+
 Shapes: `case` something odd happened to one person, `belief` everyone is wrong about it, `what-if` one thing changes, `how-it-works` an everyday thing seen inside, `journey` travel with one small thing, `true-event` a person in danger, `comparison` a number made real.
 
 `SKILL` = this folder. `STUDIO` = `work/studio/zackd` (the built engine). Run engine commands from `STUDIO`: `film.py` means `python SKILL/scripts/film.py`, `<name>` is a project's bare name, `<project>` its folder `projects/<name>`.
@@ -36,9 +38,9 @@ Topic or script, audience, length (default 35 to 48 s, 95 to 115 words; 26 to 35
 ## Pipeline
 `film.py new` first. Six roles in order; each must hand on its artifact before the next starts (cards: references/crew.md). **One agent plays roles 1 to 5. Only the Critic is a fresh agent.**
 1. **Research and Fact Verifier**: `story.md` parts 1 to 3, two or more `sources` in `film.json`, `research.json`, every factual line sourced, the mechanism as `step_1..step_N` with exact spatial states (references/science.md).
-2. **Scriptwriter**: `story.md` parts 4 to 6, `script.json`, the same lines as `say` in `film.json` (replace every starter line), 95 to 115 words (references/story.md), then `script_lint.py projects/<name>/film.json`. `film.py check` and later rewrite `script.json` for the voice, so claims stay in `research.json`.
-3. **Director**: `story.md` part 7 and `director_plan.json` before any 3D code, then `director_check.py <name>` (references/visuals.md). `film.py check` runs it too. On any topic, first break the subject into parts, links and states and choose the rules that pin them (`inside`, `touches`, `apart`, `moves_only_with`, `meshes`, `follows`, `continuous`; references/science.md, "Any topic"), then code. A medical or mechanism film also needs a `causality_dag` in `film.json`.
-4. **Asset and Look-Dev**: `fetch_assets.py` and the overlay.
+2. **Scriptwriter**: `story.md` parts 4 to 6, `script.json`, the same lines as `say` in `film.json` (delete the starter's `scenes`: one scene, beats with only `say`), 95 to 115 words (references/story.md), then `script_lint.py projects/<name>/film.json`.
+3. **Director**: `story.md` part 7 and `director_plan.json` (fill the skeleton in template/; its `parts` names become the cast names) before any 3D code, then `director_check.py <name>` (references/visuals.md). `film.py check` runs it too. On any topic, first break the subject into parts, links and states and choose the rules that pin them (`inside`, `touches`, `apart`, `moves_only_with`, `meshes`, `follows`, `continuous`; references/science.md, "Any topic"), then code. A medical or mechanism film also needs a `causality_dag` in `film.json`.
+4. **Asset and Look-Dev**: `fetch_assets.py` and the overlay; in `film.json` one scene per place with `world`, `cast` and a first `cam`.
 5. **Animator and Cinematographer**: `film.json` and sound. Voice is local Kokoro, so the script never leaves this machine. `film.py check <name>`, `film.py look <name>` (it speaks the voice if needed), `causality_check.py <name>` (it reads what `look` records), then `film.py preview <name>`: the user watches it with sound and says yes.
 6. **Action-triplet QA critic**, after `preview` (a preview made after the critic's answers makes them stale) and before the long render: `critic_loop.py <name>` (contact stills, stills check, `causality_check.py`, `vlm_audit.py prepare`), the fresh Critic (one per prompt, neither has seen script or plan), then `critic_loop.py <name> --judge`. Patch what the fix list says, run `look`, `preview` and the critic again, 3 iterations at most (references/viewers.md).
 
