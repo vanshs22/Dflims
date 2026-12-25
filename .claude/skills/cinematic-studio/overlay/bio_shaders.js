@@ -2,6 +2,13 @@
 import * as THREE from 'three';
 
 // needs per vertex: aCentre (lumen point), aAxis (its direction), aArcS (metres along it), aLayer (0 mucosa, 0.5 muscle, 1 serosa)
+/** fine surface relief: tilts the normal n by the screen-space slope of a height h (metres); v = view-space position */
+export const RELIEF_GLSL = `
+vec3 reliefNormal(vec3 n, vec3 v, float h) {
+  vec3 dx = dFdx(v), dy = dFdy(v), r1 = cross(dy, n), r2 = cross(n, dx); float det = dot(dx, r1);
+  return normalize(max(abs(det), 1e-20) * n - sign(det) * (dFdx(h) * r1 + dFdy(h) * r2));
+}
+`;
 export const FLAT = 0.82, THIN = 0.32, GRIP_MAX = 0.5;   // gut.js follows the same clamp in "moved"
 /** the ragged outline of a tear: share of its radius at angle a; one value per angle, so no loose islands. The same in GLSL (tearEdge) */
 export const tearEdge = (a) => 1 + 0.2 * Math.sin(2 * a + 0.6) + 0.13 * Math.sin(3 * a + 2.1) + 0.09 * Math.sin(5 * a + 0.9) + 0.06 * Math.sin(9 * a + 4) + 0.035 * Math.sin(17 * a + 1);
@@ -58,7 +65,7 @@ varying vec3 vRest, vMoved; varying float vArc, vLayer; varying vec3 vAlong;
 uniform float uTear, uTearR, uIschemia, uTime, uFreq, uWall; uniform vec3 uTearC, uTearT, uTearN, uDeadC; uniform vec4 uBeads[2]; uniform vec2 uRidge; uniform vec4 uClip; uniform sampler2D uBack; uniform vec2 uRes;
 float gDead, gWet, gHollow;
 float tearEdge(float a) { return 1.0 + 0.2 * sin(2.0 * a + 0.6) + 0.13 * sin(3.0 * a + 2.1) + 0.09 * sin(5.0 * a + 0.9) + 0.06 * sin(9.0 * a + 4.0) + 0.035 * sin(17.0 * a + 1.0); }
-` + NOISE);
+` + RELIEF_GLSL + NOISE);
     f = swap(f, '#include <color_fragment>', `#include <color_fragment>
   bool rim = vLayer > 1.5;   // the broken edge of the wall, a mesh of its own (gut.js)
   float layer = min(vLayer, 1.0), tearD = 1e3; vec3 tq = vRest - uTearC;
@@ -99,6 +106,10 @@ float tearEdge(float a) { return 1.0 + 0.2 * sin(2.0 * a + 0.6) + 0.13 * sin(3.0
   // the shadow a bead throws where it touches
   for (int i = 0; i < 2; i++) if (uBeads[i].w > 0.0) diffuseColor.rgb *= 1.0 - 0.82 * exp(-max(0.0, distance(vMoved, uBeads[i].xyz) - uBeads[i].w) / (uBeads[i].w * 0.45));`);
     f = swap(f, '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (vLayer < 0.01 && uRidge.y > 0.0) normal = normalize(normal + vAlong * uRidge.y * cos(fold) * (1.0 - gHollow));');
+    // pores and grain of the surface itself; faded out where a pixel is too coarse to hold it
+    f = swap(f, '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { vec3 q = vRest * uFreq; float seen = 1.0 - smoothstep(0.03, 0.09, length(fwidth(q)));
+    if (seen > 0.0) normal = reliefNormal(normal, -vViewPosition, (vn(q * 5.0) + 0.45 * vn(q * 11.0)) * seen * (1.0 - gHollow) * 0.024 / uFreq); }`);
     f = swap(f, '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(mix(roughnessFactor, 0.85, smoothstep(0.08, 0.8, gDead)), 0.14, gWet);');
     // gloss dies with the tissue, and the dark inside mirrors no sky
     f = swap(f, '#include <lights_physical_fragment>', `#include <lights_physical_fragment>

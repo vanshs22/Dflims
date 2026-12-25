@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { setPost, POST } from './postfx.js';
 import { threePoint } from './lighting.js';
 import { softUniforms, SOFT_GLSL } from './spray.js';
+import { RELIEF_GLSL } from './bio_shaders.js';
 
 // top/bot = backdrop middle and edge (the corners fall to near black); ratio = key:fill; fog = haze at the camera's subject
 const M = 'AGX', F = 'ACES_FILMIC';
@@ -33,6 +34,7 @@ export function atmosphere(W, keys, scale = 1) {
   if (sc.background?.mapping !== THREE.EquirectangularReflectionMapping) sc.background = tex;   // a photographed sky stays
   sc.fog = new THREE.FogExp2(0x000000, 0.01);   // attached once: only density and colour move, so nothing recompiles
   const cone = lightCone(); sc.add(cone.mesh);
+  brushMetals(sc);
   let drawn = '';
   const backdrop = (p) => {
     const top = '#' + p.top.getHexString(), bot = '#' + p.bot.getHexString(), key = top + bot + p.grid.toFixed(2); if (key === drawn) return; drawn = key;
@@ -51,6 +53,36 @@ export function atmosphere(W, keys, scale = 1) {
       cone.set(at, h, p.cone, p.keyC); look.vignette = p.vig; look.warm = p.warm;
     },
   };
+}
+
+/** every metal gets a brushed grain: scratches run along the object's y, sized to the object, gone where finer than a pixel */
+function brushMetals(sc) {
+  sc.traverse((o) => {
+    if (!o.isMesh) return;
+    for (const m of [].concat(o.material)) {
+      if (!m.isMeshStandardMaterial || !(m.metalness > 0.8) || m.userData.brushed) continue;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      const R = Math.max(1e-4, o.geometry.boundingSphere.radius), W = o.getWorldScale(new THREE.Vector3()).x * R;
+      const U = { uBrush: { value: 1 / R }, uBrushH: { value: 0.0007 * Math.abs(W) } }, before = m.onBeforeCompile, key = m.customProgramCacheKey();
+      m.userData.brushed = true;
+      m.customProgramCacheKey = () => key + '|brushed';
+      m.onBeforeCompile = (sh, r) => {
+        before.call(m, sh, r); Object.assign(sh.uniforms, U);
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uBrush; varying vec3 vBrush;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBrush = position * uBrush;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+uniform float uBrushH; varying vec3 vBrush;
+float brushHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float brushNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(brushHash(i), brushHash(i + vec3(1, 0, 0)), f.x), mix(brushHash(i + vec3(0, 1, 0)), brushHash(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(brushHash(i + vec3(0, 0, 1)), brushHash(i + vec3(1, 0, 1)), f.x), mix(brushHash(i + vec3(0, 1, 1)), brushHash(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+${RELIEF_GLSL}`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+  { vec3 q = vBrush * vec3(60.0, 4.0, 60.0); float seen = 1.0 - smoothstep(0.4, 1.4, length(fwidth(q)));
+    if (seen > 0.0) { float n = brushNoise(q) - 0.5; normal = reliefNormal(normal, -vViewPosition, n * seen * uBrushH);
+      roughnessFactor = clamp(roughnessFactor * (1.0 + 0.5 * n * seen), 0.04, 1.0); } }`);
+      };
+      m.needsUpdate = true;
+    }
+  });
 }
 
 /** the beam of an operating lamp or the sun: additive, soft at its edges and where it meets anything */
