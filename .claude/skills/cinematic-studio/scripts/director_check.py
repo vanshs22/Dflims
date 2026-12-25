@@ -2,7 +2,7 @@
 """The pre-code logic lock: is every beat's picture solved on paper before any 3D is written?
 Usage: director_check.py <project name or folder>   (director_plan.json, and film.json when it is there); exit 1 on fail
        director_check.py --self-test
-Fields: references/visuals.md; parts, links, state_changes and rules: references/science.md, "Any topic". Example: template/director_plan.json."""
+Fields: references/visuals.md; parts, links, state_changes and rules: references/science.md, "Any topic". Example: template/example/director_plan.json."""
 import json, re, sys, tempfile
 from pathlib import Path
 from causality_check import names_of, rule_kind, rule_problem
@@ -72,13 +72,13 @@ def problems(plan, film=None):
 
 def check(P):
     a, f = P / 'director_plan.json', P / 'film.json'
-    if not a.exists(): return ['director_plan.json is missing (start from template/director_plan.json)']
+    if not a.exists(): return ['director_plan.json is missing (start from template/example/director_plan.json)']
     try: plan = json.loads(a.read_text())
     except ValueError as e: return [f'director_plan.json is not valid JSON: {e}']
     return problems(plan, json.loads(f.read_text()) if f.exists() else None)
 
 def self_test():
-    plan = json.loads((SKILL / 'template/director_plan.json').read_text()); assert problems(plan) == [], problems(plan)
+    plan = json.loads((SKILL / 'template/example/director_plan.json').read_text()); assert problems(plan) == [], problems(plan)
     def broken(path, value, i=0):
         p = json.loads(json.dumps(plan)); *head, last = path.split('.'); d = p['beats'][i]
         for k in head: d = d[k]
