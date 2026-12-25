@@ -202,19 +202,11 @@ def chunks(line, key=None):
 def write_script(P, F):
     L = [{'text': b['say'], 'caps': chunks(b['say'], b.get('key')), **({'gap': b['gap']} if 'gap' in b else {}), **({'pace': b['pace']} if 'pace' in b else {})} for _, _, b in beats(F) if b.get('say')]
     v = F.get('voice', {})
-    (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'am_michael'), 'speed': v.get('speed', 0.82), 'lead': v.get('lead', 0.1), 'outro': 0.05 if F.get('loop') else v.get('outro', 0.4), 'loop': bool(F.get('loop')), 'gap': v.get('gap', 0.18),
+    (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'blend'), 'speed': v.get('speed', 0.82), 'lead': v.get('lead', 0.1), 'outro': 0.05 if F.get('loop') else v.get('outro', 0.4), 'loop': bool(F.get('loop')), 'gap': v.get('gap', 0.18),
         'music': F.get('music', 'bed_documentary'), 'lines': L}, indent=1))
 
 BLUR = '''    const RATE = +(new URLSearchParams(location.search).get('fps') || 30);
     OP.draw = BLUR < 2 ? draw : (t) => { const n = window.__blur ? window.__blur(t, RATE, BLUR) : BLUR; if (n < 2) return draw(t); window.__capT = t; for (let i = 0; i < n; i++) { const u = t + (i / n - 0.5) * 0.5 / RATE; draw(window.__sameShot ? window.__sameShot(t, u) : u); XX.globalAlpha = 1 / (i + 1); XX.drawImage(cv, 0, 0); } MAIN.setTransform(1, 0, 0, 1, 0, 0); MAIN.globalAlpha = 1; MAIN.drawImage(acc, 0, 0); window.__capT = undefined; };'''
-
-def voice_pace():
-    """the studio's voice reads every line at one speed; let a line say its own with "pace" (idempotent patch)"""
-    from setup import patch
-    v = STUDIO / 'scripts/voice.py'
-    patch(v, "say = lambda text: trim(np.asarray(k.create(text, voice=voice, speed=speed, lang=lang)[0], dtype=np.float64))", "say = lambda text, p=1.0: trim(np.asarray(k.create(text, voice=voice, speed=speed * p, lang=lang)[0], dtype=np.float64))")
-    patch(v, "x = say(' '.join(S['lines'][i]['text'] for i in g))", "p = float(S['lines'][g[0]].get('pace', 1.0)); x = say(' '.join(S['lines'][i]['text'] for i in g), p)")
-    patch(v, "lens = np.array([len(say(S['lines'][i]['text'])) for i in g], dtype=float)", "lens = np.array([len(say(S['lines'][i]['text'], p)) for i in g], dtype=float)")
 
 def sync(P):
     for f in [*(SKILL / 'overlay').glob('*.js'), SKILL / 'overlay/ready.json']: shutil.copy(f, P / 'src/core' / f.name)
@@ -680,8 +672,7 @@ if __name__ == '__main__':
     print('FILE OK'); write_script(P, F); t0 = time.time()
     spoken = json.dumps([[b.get('say'), b.get('gap'), b.get('pace')] for _, _, b in beats(F)] + [F.get('voice')]); stamp = P / 'data/spoken.txt'
     if mode == 'voice' or (mode != 'check' and (not stamp.exists() or stamp.read_text() != spoken)):
-        sys.path.insert(0, str(SKILL / 'scripts')); voice_pace()
-        print(run([sys.executable, STUDIO / 'scripts/voice.py', P], P).strip()[-300:])
+        print(run([sys.executable, SKILL / 'scripts/narrate.py', P], P, HF_HUB_OFFLINE='1').strip()[-300:])
         print(run([sys.executable, SKILL / 'scripts/timing.py', P], P).strip())
         print(run([sys.executable, STUDIO / 'scripts/words.py', P], P, HF_HUB_OFFLINE='1').strip()[-300:]); stamp.write_text(spoken)   # offline: the model on disk, or words.py says it estimates
     if mode == 'scroll': sys.exit(0 if scroll(P, F) else 1)
