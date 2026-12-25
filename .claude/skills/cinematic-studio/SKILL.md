@@ -25,8 +25,10 @@ In this order; each step must be done before the next:
 3. **Storyboard**, `film.py check`, and for a medical or mechanism film the `causality_dag` (references/visuals.md).
 4. **Voice**: local Kokoro, so the script never leaves this machine.
 5. **Look**: `film.py look <name>`, then `causality_check.py <project>` (it needs the voice and what `look` records).
-6. **Script-blind check**, before the long render: `film.py contact <name>` (uncaptioned strip), `vlm_audit.py prepare`, two fresh agents who have seen neither script nor plan, then `vlm_audit.py score`. `contact` and `vlm_audit` test whether the pictures tell the story without the script.
-7. **Final**: `film.py final` (after the `preview` below), then `qa.py <project> --video x.mp4` (references/quality.md).
+6. **Critic loop**, before the long render: `critic_loop.py <name>` (contact stills, stills check, `causality_check.py`, `vlm_audit.py prepare`), two fresh agents who have seen neither script nor plan, then `critic_loop.py <name> --judge`. Patch what the fix list says and repeat, 3 iterations at most (references/viewers.md).
+7. **Final**: `film.py final` (after the `preview` below; refuses without a `review/critic/QA_APPROVED.json` newer than `film.json`), then `qa.py <project> --video x.mp4` (references/quality.md).
+
+Text on screen besides captions (`tag`, `big`, `callout`) needs `"required_label": true` on its beat, two per film at most, or `check` fails.
 
 Only broken things stop the work: a wrong name, a missing file, an empty or covered picture, a picture that flashes, lost words, bad loudness. Everything about story, cuts and pace is a note to think about. **No tool sets the number of shots or how long each lasts; the story does, within the hold limit in references/visuals.md.**
 **`film.py crew <name>` says whose turn it is, what is missing and what that job must do.** Run it after every step. The cards are in references/crew.md.

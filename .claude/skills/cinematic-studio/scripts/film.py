@@ -16,7 +16,7 @@
   film.py clip <name> <from> <to>   only these seconds, like the preview (add --fps 60)
   film.py smooth <name>     every sudden jump in the speed of the camera, heads, hands and things (no pictures drawn, under a minute)
   film.py watch <name>      measure the preview: broken cuts, covered or missing subjects, rhythm, sound -> review/watch.jpg
-  film.py final <name>      full quality -> renders/final.mp4 (add --blur 4 for motion blur where things move fast)
+  film.py final <name>      needs critic_loop.py's approval (NOGATE=1 overrides); full quality -> renders/final.mp4 (add --blur 4 for motion blur where things move fast)
 """
 import hashlib, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
@@ -131,12 +131,18 @@ def story_notes(F):
         if key and len(end & (key | ideas(F.get('question', '')))) < 2: out.append('the last lines do not seem to answer the question; does a viewer leave knowing it?')
     return out
 
-EVENT = set('who act on over delay sfx gain part'.split()); CAM = set('look size from on cut push shift set over delay eye chase move'.split()); BEAT = set('say see cam do sfx hit quiet music big tag key gap pace captions slow split callout atmosphere'.split()); NEEDS_TO = ('colour', 'move', 'turn', 'tilt', 'pose', 'face', 'look')
+EVENT = set('who act on over delay sfx gain part'.split()); CAM = set('look size from on cut push shift set over delay eye chase move'.split()); BEAT = set('required_label say see cam do sfx hit quiet music big tag key gap pace captions slow split callout atmosphere'.split()); NEEDS_TO = ('colour', 'move', 'turn', 'tilt', 'pose', 'face', 'look')
 def action_fields():
     """what each action reads, taken from the engine itself so the list is never out of date"""
     s = (SKILL / 'overlay/film.js').read_text(); a = s.index('const VERBS'); s = s[a:s.index('const kindOf', a)]; M = list(re.finditer(r'(\w+): \[[\d.]+, \(', s)); out = {}
     for m, n in zip(M, M[1:] + [None]): out.setdefault(m[1], set()).update(re.findall(r'\be\.(\w+)', s[m.end():n.start() if n else None]))
     out['touch'] |= set(re.findall(r'\be\.(\w+)', next(l for l in (SKILL / 'overlay/film.js').read_text().split('\n') if re.search(r'const hold =', l)))); return out
+
+def label_problems(F):
+    """text on the picture besides the captions: each one is asked for, and there are two at most"""
+    L = [(i, j, b, k) for i, j, b in beats(F) for k in ('tag', 'big', 'callout') for _ in as_list(b.get(k))]
+    out = [f'scene {i + 1} beat {j + 1}: stray "{k}" label: cut it, or mark the beat "required_label": true' for i, j, b, k in L if b.get('required_label') is not True]
+    return out + ([f'{len(L)} text labels, at most 2 in a film'] if len(L) > 2 else [])
 
 def field_problems(F):
     """a wrong field name is silently ignored by the engine, so the picture just does nothing: say it here"""
@@ -646,6 +652,8 @@ def coverage_test(three):
 
 def self_test():
     if STUDIO and (three := next(STUDIO.glob('projects/*/vendor/three.module.js'), None)): gut_test(three); coverage_test(three)
+    lab = lambda *b: label_problems({'scenes': [{'beats': list(b)}]}); ok = {'big': {'text': 'x'}, 'required_label': True}
+    assert lab(ok, ok) == [] and 'stray' in lab({'callout': {'text': 'x'}})[0] and 'at most 2' in lab(ok, ok, ok)[0] and field_problems({'scenes': [{'beats': [ok]}]}) == []
     old = "const chrome = spawn(CHROME, ['--headless=new'], { stdio: 'ignore' });\n  const close = () => { try { ws.close(); } catch {} chrome.kill('SIGKILL'); setTimeout(() => {}); };"; new = capture_patch(old); assert 'xvfb-run' in new and 'ALLOW_SWIFTSHADER' in new and capture_patch(new) == new
     assert not software_gl({'GPU': '1'})
     assert 'sink' in action_fields()['fall'] and {'gel-block', 'dummy-head'} <= set(json.loads((SKILL / 'overlay/ready.json').read_text()))
@@ -715,6 +723,7 @@ if __name__ == '__main__':
     if mode == 'crew': crew(P, F); sys.exit()
     bad = none + (name_problems(F, STUDIO / 'assets/shared') + field_problems(F) if not none else [])
     if bad: print('\n'.join('- ' + b for b in bad)); sys.exit('FILM FILE BROKEN: these names do not exist')
+    if mode == 'check' and (stray := label_problems(F)): print('\n'.join('- ' + b for b in stray)); sys.exit('STRAY LABELS: the pictures and captions carry the story')
     if mode == 'brief': brief(P, ' '.join(a[2:])); sys.exit()
     if mode in ('voice', 'look', 'preview', 'final') and not os.environ.get('NOGATE'):
         who, w = turn(P, F)
@@ -741,7 +750,7 @@ if __name__ == '__main__':
         print(run([sys.executable, SKILL / 'scripts/timing.py', P], P).strip())
         print(run([sys.executable, STUDIO / 'scripts/words.py', P], P, HF_HUB_OFFLINE='1').strip()[-300:]); stamp.write_text(spoken)   # offline: the model on disk, or words.py says it estimates
     if mode == 'scroll': sys.exit(0 if scroll(P, F) else 1)
-    if mode in ('look', 'final'): import telemetry; telemetry.write(P, F, run)   # camera_log.json, data/scene_telemetry.json
+    if mode in ('look', 'contact', 'final'): import telemetry; telemetry.write(P, F, run)   # camera_log.json, data/scene_telemetry.json
     if mode == 'look' and look(P, F): sys.exit(1)
     if mode == 'contact': import telemetry; telemetry.contact(P, run)
     if mode == 'mute': mute(P, F)
@@ -756,6 +765,8 @@ if __name__ == '__main__':
     if mode == 'final':
         b = sys.argv[sys.argv.index('--blur') + 1] if '--blur' in sys.argv else '1'
         if not os.environ.get('NOGATE'):
+            import critic_loop
+            if not critic_loop.approved(P): sys.exit('NO APPROVAL: run critic_loop.py until it writes review/critic/QA_APPROVED.json, after the last film.json edit (NOGATE=1 overrides)')
             print(run([sys.executable, SKILL / 'scripts/causality_check.py', P], P).strip())
             if (SKILL / 'scripts/vlm_audit.py').exists(): print(run([sys.executable, SKILL / 'scripts/vlm_audit.py', 'score', P], P).strip())
         sound(P); film_video(P, P / 'renders/final.mp4', f'&blur={b}', 30, False); print(P / 'renders/final.mp4', f'{time.time() - t0:.0f}s')

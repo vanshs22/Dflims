@@ -40,6 +40,11 @@ Ask the director too, against references/story.md: does each line cause the next
 
 Never write or edit the answers yourself, and do not tell either reader what you hope for.
 
+## Critic loop (approval for `final`)
+`critic_loop.py <project>` runs the stills and causality checks and `vlm_audit.py prepare`; readers 1 and 2 answer as above. Reader 2 also gives `overall_score`, `defects` and `pass`. `critic_loop.py <project> --judge` logs to `review/critic/log.json`, prints the fix list and writes `QA_APPROVED.json` only at score 8.5 or more, no critical defect and every check passing (`vlm_audit` score included). It patches nothing: you do, then run it again. After 3 iterations without approval, show the user the log.
+
+Probe checks: a `things/<file>.js` group may set `userData.probe = () => ({...})`; shapes and check names are at the top of `scripts/causality_check.py`. Name the ones the film has in `"probe_checks"`.
+
 ## What really decides
 - Five real people who do not know the topic, on a phone, with sound. Ask what they remember an hour later.
 - After posting: YouTube Studio, viewed against swiped away, and the drop-off curve. Put the seconds where people left next to the shot list and trust those over anything above.
