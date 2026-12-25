@@ -4,11 +4,13 @@ Usage: causality_check.py <project name or folder>   (needs data/scene_telemetry
        causality_check.py --self-test
 film.json: "causality_dag": [{"id", "zone", "things": [cast names], "mode": "inside_lumen|external|clinical", "say": "words"}]
 Probe checks run on whatever a visible thing's userData.probe() reports:
-  tract   {junctions: [{name, gap}], travellers: [{name, u, loop, contact_dist, limit}], clamped}
-  swallow {lip_close, larynx_lift_m, epiglottis_deg, inside_oral, beads}
+  tract   {junctions: [{name, gap}], travellers: [{name, u, loop, contact_dist, limit, pos, radial, in_front_of_cut}], clamped, depth: {z_range, xy_span}, events: [{name, t}]}
+  head    {lip_close, larynx_lift_m, epiglottis_deg, inside_oral, beads: [{name, pos, path_u}], events: [{name, t, bead}]}
+  tools   {bead, tip_to_bead_m, grip, opening, events}
   xray    {magnet_frac_of_abdomen}
+TRUE_3D_DEPTH reads director_plan.json; FOLEY_VISUAL_SYNC reads data/cues.json; bead motion is read from the bead's world box.
 film.json "probe_checks": [names below], only for things the film has: a named check with no probe to read fails."""
-import hashlib, json, re, sys, tempfile
+import hashlib, json, math, re, sys, tempfile
 from pathlib import Path
 
 MODES = ('inside_lumen', 'external', 'clinical')
@@ -33,15 +35,43 @@ def windows(dag, words, lines):
         last = words[i + len(want) - 1]; out.append((s, words[i]['s'], max(lines[last['line']]['end'], last['e'])))
     return out
 
-CHECKS = dict(SEAM_CONTINUITY='junctions', SWALLOW_VERIFIED='lip_close', SEPARATION_ORDER='travellers', CLAMP_LOCK='travellers', XRAY_SCALE='magnet_frac_of_abdomen')   # -> the probe key it reads
-SEAM, LIPS, TILT, APART, SLACK, SHADOW = 0.005, 0.85, 25, 0.18, 1.05, 0.06
+CHECKS = dict(SEAM_CONTINUITY='junctions', SWALLOW_VERIFIED='lip_close', SEPARATION_ORDER='travellers', CLAMP_LOCK='travellers', XRAY_SCALE='magnet_frac_of_abdomen', NO_TELEPORT_JUMP=('travellers', 'beads'), LUMEN_ENCLOSURE='travellers', TRUE_3D_DEPTH='depth', SURGERY_EXTRACTION_CONTACT='tip_to_bead_m', FOLEY_VISUAL_SYNC='events')   # -> the probe key(s) it reads
+SEAM, LIPS, TILT, APART, SLACK, SHADOW = 0.005, 0.85, 25, 0.18, 1.05, (0.03, 0.05)
+STEP, RADIAL, DEPTH, REACH_TIP, SYNC = 3, 0.9, 0.18, 1.2, 0.06   # STEP: bead widths a frame; REACH_TIP: bead radii
+# event -> words one of which a cue's type must hold (split at "-")
+FOLEY = dict(splash=('splash',), clack=('clack',), gulp=('gulp', 'swallow'), tear=('tear', 'rip'), grip=('grip', 'clamp', 'clink'), tray=('tray',))
 
-def probe_fails(samples, gullet_at=None, declared=()):
-    """-> fails; one line per check and culprit, at the first time it goes wrong. gullet_at: when the words reach the gullet"""
+def bead_boxes(q):
+    """name -> (world centre, widest side) of everything on screen in one sample"""
+    return {x['name']: ([(a + b) / 2 for a, b in zip(*x['aabb'])], max(b - a for a, b in zip(*x['aabb']))) for x in q['things'] if x.get('aabb') and x.get('visible', True)}
+
+def motion_fails(samples, cuts, events, fail):
+    """steps between dense samples (at most 3 frames apart, no cut between)"""
+    trays = [t for n, t in events if n == 'tray']
+    for a, b in zip(samples, samples[1:]):
+        dt = b['t'] - a['t']
+        if not 0 < dt <= 0.1 + 1e-6 or any(a['t'] < c <= b['t'] + 1e-3 for c in cuts): continue
+        A, B = bead_boxes(a), bead_boxes(b); probes = [x['probe'] for x in b['things'] if x.get('probe') and x.get('visible', True)]
+        heroes = {h['name'] for p in probes for h in [*p.get('travellers', []), *p.get('beads', [])] if 'name' in h}
+        tools = {p['bead']: p for p in probes if 'tip_to_bead_m' in p}
+        for n in (heroes | set(tools)) & set(A) & set(B):
+            (p, _), (q, wide) = A[n], B[n]; step = math.dist(p, q) / max(1, dt * 30)
+            if step > STEP * wide: fail('NO_TELEPORT_JUMP', n, b['t'], f'jumps {step:.3f} m in a frame, at most {STEP * wide:.3f}')
+            tool = tools.get(n)
+            # shortcut: the drop into the tray is any move within 0.5 s of a tray event; a "released" probe field if that is too loose
+            if not tool or math.dist(p, q) <= 0.05 * wide or any(abs(b['t'] - t) <= 0.5 for t in trays): continue
+            why = [w for w, ok in ((f'grip {tool.get("grip")}', tool.get('grip', 0) > 0.98), (f'tips {tool["tip_to_bead_m"]:.4f} m off', tool['tip_to_bead_m'] <= REACH_TIP * wide / 2), ('no opening', tool.get('opening'))) if not ok]
+            if why: fail('SURGERY_EXTRACTION_CONTACT', n, b['t'], 'moves with ' + ', '.join(why))
+
+def probe_fails(samples, gullet_at=None, declared=(), cuts=(), cues=None, organic=()):
+    """-> fails; one line per check and culprit, at the first time it goes wrong. gullet_at: when the words reach the gullet.
+    cues: data/cues.json's list (None: sound not checked). organic: [(start, end)] of the beats that must show depth"""
+    samples = sorted(samples, key=lambda q: q['t'])
     bad = {f'?{n}': f'probe_checks: no check "{n}"; there are {", ".join(CHECKS)}' for n in declared if n not in CHECKS}
-    P = [(q['t'], x['name'], x['probe']) for q in sorted(samples, key=lambda q: q['t']) for x in q['things'] if x.get('probe') and x.get('visible', True)]
+    P = [(q['t'], x['name'], x['probe']) for q in samples for x in q['things'] if x.get('probe') and x.get('visible', True)]
     for n in declared:
-        if n in CHECKS and not any(CHECKS[n] in p for _, _, p in P): bad[n] = f'{n}: no thing on screen reports "{CHECKS[n]}" from userData.probe()'
+        keys = CHECKS.get(n, ()); keys = (keys,) if isinstance(keys, str) else keys
+        if keys and not any(k in p for k in keys for _, _, p in P): bad[n] = f'{n}: no thing on screen reports "{keys[0]}" from userData.probe()'
     def fail(check, who, t, why): bad.setdefault(check + who, f'{check}: {who} at {t:.1f}s: {why}')
     for t, who, p in P:
         try:
@@ -54,7 +84,10 @@ def probe_fails(samples, gullet_at=None, declared=()):
                 if not held and not p.get('pulling') and abs(a['u'] - b['u']) < APART: fail('SEPARATION_ORDER', who, t, f'{a["name"]} and {b["name"]} only {abs(a["u"] - b["u"]):.2f} apart before the clamp, want {APART}')
             for q in T if held else []:
                 if not q['contact_dist'] <= SLACK * q['limit']: fail('CLAMP_LOCK', f'{who}.{q["name"]}', t, f'{q["contact_dist"]:.4f} m from contact while clamped, limit {q["limit"]:.4f}')
-            if 'magnet_frac_of_abdomen' in p and not p['magnet_frac_of_abdomen'] <= SHADOW: fail('XRAY_SCALE', who, t, f'a magnet is {p["magnet_frac_of_abdomen"]:.2f} of the abdomen, at most {SHADOW}')
+            if 'magnet_frac_of_abdomen' in p and not SHADOW[0] <= p['magnet_frac_of_abdomen'] <= SHADOW[1]: fail('XRAY_SCALE', who, t, f'a magnet is {p["magnet_frac_of_abdomen"]:.3f} of the abdomen, want {SHADOW[0]} to {SHADOW[1]}')
+            for q in T:
+                if q.get('in_front_of_cut'): fail('LUMEN_ENCLOSURE', f'{who}.{q["name"]}', t, 'sticks out in front of the cut face')
+                if not held and not q.get('radial', 0) <= RADIAL: fail('LUMEN_ENCLOSURE', f'{who}.{q["name"]}', t, f'at {q["radial"]:.2f} of the radius, at most {RADIAL}')
         except (KeyError, TypeError) as e: fail('BAD_PROBE', who, t, f'wrong shape: {e!r}')
     S = [(t, who, p) for t, who, p in P if 'lip_close' in p]
     if S:
@@ -63,7 +96,23 @@ def probe_fails(samples, gullet_at=None, declared=()):
         if not top('larynx_lift_m') > 0: fail('SWALLOW_VERIFIED', who + ' ', t, 'the larynx never lifts')
         if not top('epiglottis_deg') > TILT: fail('SWALLOW_VERIFIED', who + '  ', t, f'epiglottis tips {top("epiglottis_deg"):g} deg, want over {TILT}')
         if not any(p.get('inside_oral') and (gullet_at is None or t < gullet_at) for t, _, p in S): fail('SWALLOW_VERIFIED', who + '   ', t, 'nothing is inside the mouth before the gullet')
+    try:
+        events = sorted({(e['name'], e['t']) for _, _, p in P for e in p.get('events', [])}, key=lambda e: e[1])
+        motion_fails(samples, cuts, events, fail)
+        for n, t in events if cues is not None else ():
+            if n in FOLEY and not any(abs(c['t'] - t) <= SYNC + 1e-6 and set(FOLEY[n]) & set(str(c['type']).split('-')) for c in cues): fail('FOLEY_VISUAL_SYNC', f'{n} {t:.2f}', t, f'no "{FOLEY[n][0]}" sound within {SYNC} s')
+        for a, b in organic:
+            R = sorted((p['depth']['z_range'] / p['depth']['xy_span'], who) for t, who, p in P if a <= t <= b and p.get('depth', {}).get('xy_span'))
+            if R and R[len(R) // 2][0] < DEPTH: fail('TRUE_3D_DEPTH', f'{R[len(R) // 2][1]} {a:.1f}', a, f'depth is {R[len(R) // 2][0]:.2f} of the width in the beat to {b:.1f}s, want {DEPTH}')
+    except (KeyError, TypeError) as e: fail('BAD_PROBE', 'events', 0, f'wrong shape: {e!r}')
     return list(bad.values())
+
+def organic_windows(P):
+    """the spoken windows of director_plan.json's organic beats that promise three layers of depth"""
+    plan = P / 'director_plan.json'
+    if not plan.exists(): return []
+    B = [b for b in json.loads(plan.read_text()).get('beats', []) if b.get('shot_kind') == 'organic' and b.get('three_layer_depth')]
+    return [(a, z) for _, a, z in windows(B, json.loads((P / 'data/words.json').read_text()), json.loads((P / 'data/lines.json').read_text())['lines']) if a is not None]
 
 def check_probes(P, F):
     declared = F.get('probe_checks', []); T = P / 'data/scene_telemetry.json'
@@ -73,7 +122,8 @@ def check_probes(P, F):
     if F.get('causality_dag'):
         g = [s for s in F['causality_dag'] if s.get('zone') == 'gullet']
         if g: at = windows(g[:1], json.loads((P / 'data/words.json').read_text()), json.loads((P / 'data/lines.json').read_text())['lines'])[0][1]
-    return probe_fails(T['samples'], at, declared)
+    cues = P / 'data/cues.json'
+    return probe_fails(T['samples'], at, declared, T.get('cuts', []), json.loads(cues.read_text())['cues'] if cues.exists() else [], organic_windows(P))
 
 def check(P):
     """-> (fails, warnings)"""
@@ -147,7 +197,21 @@ def self_test():
     assert one(gulp, gullet_at=1) == ''
     for k, v in (('lip_close', .8), ('larynx_lift_m', 0), ('epiglottis_deg', 25), ('inside_oral', False)): assert 'SWALLOW_VERIFIED' in one({**gulp, k: v}), k
     assert 'before the gullet' in one(dict(gulp, inside_oral=False), gulp, gullet_at=1)
-    assert one(dict(magnet_frac_of_abdomen=.06)) == '' and 'XRAY_SCALE' in one(dict(magnet_frac_of_abdomen=.07))
+    assert one(dict(magnet_frac_of_abdomen=.04)) == '' and all('XRAY_SCALE' in one(dict(magnet_frac_of_abdomen=v)) for v in (.02, .06))
+    inside = lambda **k: dict(travellers=[dict(dict(name='a', u=.5, loop=1, contact_dist=0, limit=1, radial=.5, in_front_of_cut=False), **k)])
+    assert one(inside()) == '' and all('LUMEN_ENCLOSURE' in one(inside(**k)) for k in (dict(radial=.95), dict(in_front_of_cut=True))) and one(dict(inside(radial=.95), clamped=True)) == ''
+    def moved(x, probe, **k):   # one bead 2 cm wide, one frame apart
+        return ' '.join(probe_fails([dict(t=i / 30, things=[dict(name='a', aabb=[[v, 0, 0], [v + .02, .02, .02]]), dict(name='x', probe=probe)]) for i, v in enumerate((0, x))], **k))
+    beads = dict(beads=[dict(name='a', pos=[0, 0, 0], path_u=0)])
+    assert moved(.05, beads) == '' and 'NO_TELEPORT_JUMP' in moved(.2, beads) and moved(.2, beads, cuts=[.033]) == ''
+    tool = dict(bead='a', tip_to_bead_m=.01, grip=1.0, opening=True)
+    assert moved(.01, tool) == '' and all('SURGERY_EXTRACTION_CONTACT' in moved(.01, dict(tool, **k)) for k in (dict(grip=.5), dict(tip_to_bead_m=.013), dict(opening=False)))
+    assert moved(0, dict(tool, grip=0)) == ''
+    ev = dict(events=[dict(name='splash', t=1.0), dict(name='tear', t=2.0)])
+    assert one(ev, cues=[dict(t=1.05, type='splash'), dict(t=2.0, type='rip')]) == ''
+    got = one(ev, cues=[dict(t=1.07, type='splash'), dict(t=2.0, type='grip')]); assert 'splash' in got and 'tear' in got
+    deep = lambda z: dict(depth=dict(z_range=z, xy_span=1.0))
+    assert one(deep(.2), organic=[(0, 9)]) == '' and 'TRUE_3D_DEPTH' in one(deep(.1), organic=[(0, 9)]) and one(deep(.1)) == ''
     assert 'no thing' in one(declared=['XRAY_SCALE']) and 'no check' in one(declared=['NOPE']) and 'BAD_PROBE' in one(dict(travellers=[{}, {}]))
     print('self-test OK')
 
