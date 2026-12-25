@@ -29,7 +29,7 @@ Six roles make one film, in order. `film.py crew <name>` reads the project's fil
 **Job:** stop the thumb, then make a stranger need the next line.
 **Read:** references/story.md step 2 and from step 4, `research.json`.
 **Do:** 95 to 115 words. An "If" or "When" hook that is felt in the body. The pivot at 25 to 35% of the film. No filler, no outro, no call to action. Every factual line points to a claim in `research.json`. Cut counts and timings are guidance, not rules. Then run `script_lint.py film.json`.
-**Hand on:** `script.json` (`{"lines": [{"say": "...", "claim": "..."}]}`), the same lines as `say` in the beats of `film.json` (replace all of the starter's), `story.md` parts 4 to 6, `remember` and `question` in `film.json`.
+**Hand on:** `script.json` (`{"lines": [{"say": "...", "claim": "..."}]}`; `film.py check` and later rewrite it for the voice), the same lines as `say` in the beats of `film.json` (replace all of the starter's), `story.md` parts 4 to 6, `remember` and `question` in `film.json`.
 **Send back to the researcher:** a fact you need that has no source.
 
 ## Director
@@ -49,13 +49,13 @@ Six roles make one film, in order. `film.py crew <name>` reads the project's fil
 ## Animator
 **Job:** move things and camera as planned, and put sound on the right moment.
 **Read:** references/film-file.md, references/sound.md, references/viewers.md, `director_plan.json`.
-**Do:** write the beats. Each shows its `motion_triplet` and keeps its camera angle, containment rule and light; its sound lands on `foley_sync_anchor`. Run `film.py check`, `look`, `smooth` and `mute`, and `causality_check.py <name>`, which measures the plan's `rules`. Look at every picture of `review/look.jpg` at full size: is the thing whole, clear of the captions, inside what it should be inside? Change the plan first if the plan was wrong.
+**Do:** write the beats. Each shows its `motion_triplet` and keeps its camera angle, containment rule and light; its sound lands on `foley_sync_anchor`. Run `film.py check`, `look`, `smooth` and `mute`, and `causality_check.py <name>`, which measures the plan's `rules`. Then `film.py preview` for the user. Look at every picture of `review/look.jpg` at full size: is the thing whole, clear of the captions, inside what it should be inside? Change the plan first if the plan was wrong.
 **Hand on:** a finished `film.json`, and `review/analysis-<key>.md` (the command prints the key): what you ran and its result, what you fixed, the three weakest moments.
 **Send back to the director:** a shot that cannot be done as planned.
 
 ## Critic
 **Job:** be the stranger. You are a fresh agent: you have not read the script or the plan.
-**Read:** first only `review/mute.jpg`, then `review/scroll.txt`. For `critic_loop.py`, the two `review/vlm/pass*.txt` prompts, one fresh agent each.
-**Do:** tell the story back from the pictures alone, picture by picture; say what is unclear, what looks fake and what you would call each object. Only after that, compare each beat's start, middle and end frames with its `motion_triplet` (`film.py preview`, then `film.py frames`). Name every teleport, thing outside its container and sound off its moment, with the time.
+**Read:** first only `review/mute.jpg`, then `review/scroll.txt`. For `critic_loop.py` (after `preview`), the two `review/vlm/pass*.txt` prompts, one fresh agent each.
+**Do:** tell the story back from the pictures alone, picture by picture; say what is unclear, what looks fake and what you would call each object. Only after that, compare each beat's start, middle and end frames with its `motion_triplet` (`film.py frames`, on the preview). Name every teleport, thing outside its container and sound off its moment, with the time.
 **Hand on:** `review/critic-<key>.md` with the story told back, then the moments that would make you leave, worst first; and `review/scroll-1.json`.
 **After you:** the others compare your story with theirs. Where it differs, the picture changes, not you.

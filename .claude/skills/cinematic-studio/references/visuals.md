@@ -61,7 +61,7 @@ There is no right number of cuts and no right length, with one limit: show a new
 - A story of harm ends on the human and clinical stakes (references/story.md 6).
 
 ## The logic lock: `director_plan.json`
-Written before any 3D code, one entry per beat of `film.json`, in order, with the same `say`. `director_check.py <name>` fails on a missing or empty field. Example: template/director_plan.json.
+Written before any 3D code, one entry per beat of `film.json`, in order, with the same `say`. `director_check.py <name>` fails on a missing or empty field. The file is `{"beats": [...], "rules": [...]}`; the top-level `rules` (optional) hold for the whole film. Example: template/director_plan.json.
 
 | Field | Says | Fails when |
 |---|---|---|
@@ -73,11 +73,15 @@ Written before any 3D code, one entry per beat of `film.json`, in order, with th
 | `atmosphere_and_lighting` | `look`, `target_luma` | luma outside 0.45 to 0.52 |
 | `foley_sync_anchor` | `event` (gulp, splash, clack, tear, grip, tray, xray or null) and `t`, the second it is seen | |
 | `shot_kind` | organic, world, external_human, xray, object | |
+| `parts` | what matters in the shot, named as in `film.json`: `"pump"`, `"pump.piston"`, `"man.handR"` | no rule names a part |
+| `links` | `[part, part, "how one holds, drives or feeds the other"]` | two or more parts and no link, a link no rule pins |
+| `state_changes` | `[part, "state before", "state after"]` | none, or a part ends as it began |
+| `rules` | what must stay true in this beat: `inside`, `touches`, `apart`, `moves_only_with`, `meshes`, `follows`, `continuous` (references/science.md, "Any topic"); `[]` if the film's rules pin it all | a rule is badly written or names something not in `parts` |
 
 ## Film-wide fields in `film.json`
 - `"hook_type"`: what the first line is: `premise` (If or When), `effect` (odd result, no cause yet) or `clock` (time running out).
 - `"medical": true`: a body or health film. `script_lint.py` then wants "you" in at least 1 sentence in 4; deliver with "not medical advice".
-- `"causality_dag"`: the causal chain as ordered stages, `{"id", "zone", "things": [cast names], "mode", "say": "words from the script"}`. `mode` is `inside_lumen` (the things are inside a `gut` or own the lumen), `external` or `clinical`. `scripts/causality_check.py <project>` checks that each stage's words are said in this order and its things are on screen while they are (run `film.py look` first). A `"medical": true` film must have one.
+- `"causality_dag"`: the causal chain as ordered stages, `{"id", "zone", "things": [cast names], "mode", "say": "words from the script"}`. `mode` is `inside_lumen` (the things are inside a `gut` or own the lumen), `external` or `clinical`. `scripts/causality_check.py <name>` checks that each stage's words are said in this order and its things are on screen while they are (run `film.py look` first). A `"medical": true` or `"mechanism": true` film must have one.
 
 ## Light and style by subject
 | Subject | World in `film.json` | Look |
@@ -95,11 +99,12 @@ A beat or a scene may name an `"atmosphere"`. It sets lights, backdrop, haze, le
 | `internal_medical_clean` | healthy tissue, before anything goes wrong |
 | `internal_medical_trauma` | inside the body once harm has begun |
 | `clinical_xray_or` | X-ray, scan and operating room |
+| `workshop_lamp` | a workbench or repair under one warm lamp, dust in the beam |
 | `exterior_daylight_haze` | the everyday outside action |
 | `night_mystery_noir` | an unexplained event, a clue, after dark |
 | `mechanical_blueprint_grid` | how a machine or mechanism is put together |
 
-One name per turn of the story, not one per line. An operating-room or daylight atmosphere adds a beam of light by itself.
+One name per turn of the story, not one per line. An operating-room, daylight or workshop-lamp atmosphere adds a beam of light by itself.
 
 ## People
 - A person in the picture does something because of what they see: look, reach, recoil, check themselves.

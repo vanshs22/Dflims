@@ -4,7 +4,7 @@ You are writing for a stranger with a thumb on the screen. They stay while they 
 
 Cuts and order follow the story, never a timer. Length and the causal chain (below) are targets. Lines marked **[study]** rest on published research (list at the end). Everything else is craft opinion: break it when the story is better for it.
 
-Work through the steps in order and write the answers in the project's `story.md` before you touch `film.json`.
+Work through the steps in order and write the answers in the project's `story.md` before you touch `film.json` (`sources` excepted).
 
 ## 1. Topic: is it worth a film?
 Give 0, 1 or 2 for each. Under 8 of 10, find a better angle first; the same topic often has one.
