@@ -121,15 +121,15 @@ export function gut(c) {
       const press = Math.min(1, squash / GRIP_MAX); U.uShift.value = want ? lean * Math.max(0, far - (f.r + W + (f.r * (FLAT - 1) + W * (THIN - 1)) * press) * (1 - 0.55 * squash)) : 0;   // the outer faces meet
       const starved = U.uIschemia.value = val('ischemia', t);
       // the hole opens towards the lens, a little to the squeezed side, on wall the window leaves whole
-      const hole = Math.max(val('tear', t), 0.5 * ease((starved - 0.92) / 0.08)), rt = 0.72 * Math.min(f.r, W * 3), phi = (18 * Math.PI) / 180,
+      const hole = Math.max(val('tear', t), 0.5 * ease((starved - 0.92) / 0.08)), rt = half ? 1.15 * f.r : 0.72 * Math.min(f.r, W * 3), phi = ((half ? 84 : 18) * Math.PI) / 180,   /* with a flat window the hole goes through the squeezed wall itself, seen on the cut face */
       d = face.clone().multiplyScalar(Math.cos(phi)).addScaledVector(want ? to : f.T.clone().cross(face), Math.sin(phi)).normalize();
       // that side of the window is whole only from the key that opens the tear (put a cut there); before it the window shows what is inside
-      const whole = win && (hole > 0 || keys.tear.some((k) => k.v > 0 && t >= k.t));
+      const whole = win && !half && (hole > 0 || keys.tear.some((k) => k.v > 0 && t >= k.t));
       if (whole ? shut?.[0] !== f.u : shut) { shut = whole ? [f.u, rt * 2.6, Math.sign((want ? to : f.T.clone().cross(face)).dot(f.B)) || 1] : null; mesh.geometry.dispose(); mesh.geometry = build(); }
       U.uDeadC.value.copy(f.p).addScaledVector(want ? to : d, f.r + W * 0.5); U.uTearT.value.copy(f.T); U.uTearN.value.copy(d); lip.visible = hole > 0.01; if (lip.visible) rag(f, d, rt * hole);
       U.uTear.value = hole; U.uTearR.value = rt * hole; U.uTearC.value.copy(f.p).addScaledVector(d, f.r + W * 0.5);
       lumen.points.forEach((p, i) => p.copy(at[i].p).addScaledVector(to, U.uShift.value * Math.exp(-(((at[i].u - f.u) * len / (U.uPinchW.value * 1.7)) ** 4))));
-      mouth.position.copy(U.uTearC.value).addScaledVector(to, U.uShift.value);
+      if (half) { mouth.position.copy(O.moved(U.uTearC.value, f)).addScaledVector(f.N, c.cut * f.r); U.uClip.value.set(f.N.x, f.N.y, f.N.z, f.p.dot(f.N) + c.cut * f.r); } else mouth.position.copy(U.uTearC.value).addScaledVector(to, U.uShift.value);
       spot.position.copy(f.p).addScaledVector(to, U.uShift.value).addScaledVector(face, f.r);
     },
     prepass: mat.sssPass && ((renderer, camera) => mat.sssPass(renderer, mesh, camera)),

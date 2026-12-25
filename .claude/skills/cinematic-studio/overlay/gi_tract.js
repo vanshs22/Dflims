@@ -149,7 +149,7 @@ export function giTract(c = {}) {
   function events() {
     const e = Object.values(beads).filter((b) => b.keys.length).map(landing).filter(Boolean).map((L) => ({ name: 'splash', t: L.t }));
     for (const k of parts[0].keys.pinch) if (k.v > 0.98) for (let t = k.t; t <= k.t + k.d + 1 / 60; t += 1 / 60) if (clampAt(t) > 0.98) { e.push({ name: 'clack', t }); break; }
-    for (const p of parts) { const k = p.keys.tear.find((q) => q.v > 0); if (k) e.push({ name: 'tear', t: k.t }); }
+    const rips = parts.flatMap((p) => p.keys.tear.filter((q) => q.v > 0).map((q) => q.t)); if (rips.length) e.push({ name: 'tear', t: Math.min(...rips) });
     return e.sort((p, q) => p.t - q.t).map((q) => ({ name: q.name, t: +q.t.toFixed(3) }));
   }
 
@@ -160,7 +160,7 @@ export function giTract(c = {}) {
     key(name, t, d, amount, more = {}) {
       if (name === 'clamp') parts.forEach((p) => p.key('pinch', t, d, amount, { toward: contact.toArray(), squash: GRIP }));
       else if (name === 'pinch') throw new Error('a "tract" has no "pinch": use "clamp"');
-      else if (name === 'tear') parts[torn = more.at == null ? 0 : pieceOf(more.at)].key(name, t, d, amount, more);
+      else if (name === 'tear') { torn = more.at == null ? 0 : pieceOf(more.at); (more.at == null ? parts : [parts[torn]]).forEach((p) => p.key(name, t, d, amount, more)); }   /* both squeezed walls give way */
       else parts.forEach((p) => p.key(name, t, d, amount, more));
       now = null;
     },

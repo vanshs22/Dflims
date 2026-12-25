@@ -44,7 +44,7 @@ function swap(src, chunk, code) { if (!src.includes(chunk)) throw new Error(`bio
 /** opts: { twoPassSSS (false: one-pass wrapped light, right for CPU rendering), scale (lumen radius, sizes the capillaries), ...material fields }.
  *  material.bio holds the uniforms. material.sssPass(renderer, mesh, camera) before each frame when twoPassSSS. material.depth = the matching shadow material. */
 export function createBiologicalTissueMaterial({ twoPassSSS = false, scale = 0.1, ...opts } = {}) {
-  const U = { uWaveAmp: { value: 0 }, uPhase: { value: 0 }, uWaveLen: { value: 0.3 }, uCalm: { value: new THREE.Vector2(1e5, 1e5) }, uRidge: { value: new THREE.Vector2(1, 0) }, uPinchS: { value: 0 }, uPinchW: { value: 0.1 }, uPinchAmt: { value: 0 }, uPinchR: { value: scale }, uWall: { value: scale * 0.4 }, uDeadC: { value: new THREE.Vector3(1e4, 0, 0) }, uTearT: { value: new THREE.Vector3(1, 0, 0) }, uTearN: { value: new THREE.Vector3(0, 0, 1) }, uBeads: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uShift: { value: 0 }, uPinchDir: { value: new THREE.Vector3(1, 0, 0) },
+  const U = { uWaveAmp: { value: 0 }, uPhase: { value: 0 }, uWaveLen: { value: 0.3 }, uCalm: { value: new THREE.Vector2(1e5, 1e5) }, uRidge: { value: new THREE.Vector2(1, 0) }, uClip: { value: new THREE.Vector4(0, 0, 0, 1) }, uPinchS: { value: 0 }, uPinchW: { value: 0.1 }, uPinchAmt: { value: 0 }, uPinchR: { value: scale }, uWall: { value: scale * 0.4 }, uDeadC: { value: new THREE.Vector3(1e4, 0, 0) }, uTearT: { value: new THREE.Vector3(1, 0, 0) }, uTearN: { value: new THREE.Vector3(0, 0, 1) }, uBeads: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uShift: { value: 0 }, uPinchDir: { value: new THREE.Vector3(1, 0, 0) },
     uTear: { value: 0 }, uTearR: { value: 0 }, uTearC: { value: new THREE.Vector3(1e4, 0, 0) }, uIschemia: { value: 0 }, uTime: { value: 0 }, uFreq: { value: 2.2 / scale }, uBack: { value: null }, uRes: { value: new THREE.Vector2(1, 1) } };
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, clearcoat: 0.9, clearcoatRoughness: 0.1, sheen: 0.22, sheenColor: new THREE.Color('#ffc4be'), envMapIntensity: 0.7, ...opts });
   m.bio = U; const key = `bio-tissue-${twoPassSSS ? 2 : 1}`; m.customProgramCacheKey = () => key;
@@ -55,7 +55,7 @@ export function createBiologicalTissueMaterial({ twoPassSSS = false, scale = 0.1
     sh.vertexShader = swap(v, '#include <begin_vertex>', 'vec3 transformed = p0; vRest = position; vMoved = p0; vArc = aArcS; vLayer = aLayer; vAlong = normalMatrix * aAxis;');
     let f = swap(sh.fragmentShader, '#include <common>', `#include <common>
 varying vec3 vRest, vMoved; varying float vArc, vLayer; varying vec3 vAlong;
-uniform float uTear, uTearR, uIschemia, uTime, uFreq, uWall; uniform vec3 uTearC, uTearT, uTearN, uDeadC; uniform vec4 uBeads[2]; uniform vec2 uRidge; uniform sampler2D uBack; uniform vec2 uRes;
+uniform float uTear, uTearR, uIschemia, uTime, uFreq, uWall; uniform vec3 uTearC, uTearT, uTearN, uDeadC; uniform vec4 uBeads[2]; uniform vec2 uRidge; uniform vec4 uClip; uniform sampler2D uBack; uniform vec2 uRes;
 float gDead, gWet, gHollow;
 float tearEdge(float a) { return 1.0 + 0.2 * sin(2.0 * a + 0.6) + 0.13 * sin(3.0 * a + 2.1) + 0.09 * sin(5.0 * a + 0.9) + 0.06 * sin(9.0 * a + 4.0) + 0.035 * sin(17.0 * a + 1.0); }
 ` + NOISE);
@@ -66,7 +66,7 @@ float tearEdge(float a) { return 1.0 + 0.2 * sin(2.0 * a + 0.6) + 0.13 * sin(3.0
     float up = dot(tq, uTearN); vec2 h = vec2(dot(tq, uTearT), dot(tq, cross(uTearN, uTearT)));
     tearD = length(h) / (uTearR * tearEdge(atan(h.y, h.x)));
     if (up < -1.6 * uWall) tearD = 1e3;   // the far wall stays
-    if (!rim && tearD < 1.0) discard;
+    if (rim ? dot(vRest, uClip.xyz) > uClip.w : tearD < 1.0) discard;   // no lip where the window has taken the wall away
   }
   // everything spreads from the clamp contact (uDeadC), rho in lumen radii: flow stops first, the colour follows it, the middle dies last
   // the lining stands in circular folds: dark between them (the normal follows below). uRidge: spacing in metres, strength
