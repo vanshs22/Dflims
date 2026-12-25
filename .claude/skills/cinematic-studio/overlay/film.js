@@ -51,6 +51,7 @@ export function filmPreload(F) {
   const P = { models: {}, obj: {}, hdri: { studio: 'assets/hdri/studio_small_09_2k.hdr' }, tex: {} };
   for (const { id, c } of castOf(F)) {
     if (c.is === 'person') { P.models[id] = `assets/cast/${c.model}.glb`; for (const k of [...HEADS, ...LIMBS, 'pelvis', 'spine', 'ribcage']) P.obj[k] = `assets/anatomy/${k}.obj`; }
+    if (c.is === 'xray') for (const k of ['pelvis', 'spine', 'ribcage', 'femurL', 'femurR']) P.obj[k] = `assets/anatomy/${k}.obj`;
     if (c.is === 'organ') for (const k of ORGANS[c.part] || []) P.obj[k] = `assets/anatomy/${k}.obj`;
     if (c.is === 'prop') P.models[id] = `assets/props/${c.model}/model.gltf`;
   }
@@ -124,7 +125,7 @@ const act = (k) => over(k) - 0.04 * hump(k, 0, 0.42);
 const LATE = { nod: 0.08, turnHead: 0.08, elbow: 0.06, wrist: 0.1, hand: 0.16, curl: 0.2 };
 /** things made of several parts. Each returns { group, mats, update(amount, t) } */
 const MODELS = {
-  xray: xrayTorso, head,
+  xray: (c) => xrayTorso(c, A.obj), head,
   planet, lock, helmet, build, water, crowd, custom, gut, leak, grasper, tray, theatre, tract: giTract, pathflow,
   /** air made visible: thin lines rushing up and parting round whatever sits at the middle, as strong and long as it is fast, gone when it rests. "stick": "<thing>" keeps them on it; "size" about 3x the thing */
   airflow: (c) => {
@@ -327,12 +328,13 @@ export function buildFilm(E, F) {
         if (c.mech) a.M = mech(a, cast);
         for (const m of a.mats) m.userData = { c: m.color.clone(), e: m.emissive.clone() };
         tr('show', c.hidden ? 0 : 1); tr('size', 1); tr('tilt', c.tilt || 0); tr('tint', [1, 1, 1, 0, 0]); tr('spin', 0); tr('shake', 0); tr('fill', c.fill || 0); tr('run', c.run || 0); tr('flow', c.flow || 0);
-        if (/^xray/.test(c.mat)) { xrayAll(a.spinner, c.mat); a.mats = []; }   // no tint on an X-ray
+        if (c.xray || /^xray/.test(c.mat)) { xrayAll(a.spinner, /^xray/.test(c.mat) && c.mat); a.mats = []; }   // no tint on an X-ray
         if (c.cut) { E.renderer.localClippingEnabled = true; a.recut = cutaway(a.spinner, c.cut, c.cut.part && [].concat(c.cut.part).map((n) => a.M?.part?.(n) || a.spinner.getObjectByName(n) || (() => { throw new Error(`"cut": ${a.n} has no part "${n}"`); })())); }
       }
       if (kind === 'organ') a.O.g.traverse((o) => { if (o.isMesh) translucent(o.material); });
       if (kind === 'person' || kind === 'thing') { tr('pos', p3(c.at)); tr('turn', c.turn || 0); }
     }
+    for (const a of Object.values(cast)) if (a.c.is === 'xray') for (const e of a.c.inside || []) if (e.thing) { if (!cast[e.thing]?.spinner) throw new Error(`"inside": no object called "${e.thing}" in scene ${si + 1}`); a.M.insert(cast[e.thing].spinner, e); }
 
     // a sound comes from where the thing is on screen (worked out only when the cue list is written)
     const heard = (c, at) => { if (at) Object.defineProperty(c, 'pan', { enumerable: true, get: () => { pose(c.t); place(c.t); const x = at().project(cam).x; return +(clamp(Number.isFinite(x) ? x : 0, -1, 1) * 0.55).toFixed(2); } }); return c; };

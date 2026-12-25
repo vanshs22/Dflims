@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fetch free assets into the engine's shared folder. Only fetches what is missing. Every file is logged in CREDITS.json.
-  fetch_assets.py bones                    posable arm and leg bones, whole lungs (BodyParts3D, CC BY 4.0: credit it)
+  fetch_assets.py bones                    posable arm and leg bones, pelvis, spine, ribs, whole lungs (BodyParts3D, CC BY 4.0: credit it)
   fetch_assets.py sfx                      real sound effects (wyzowl/sfx-kit, CC0)
   fetch_assets.py prop WoodenChair_01 ...  3D props by Poly Haven name (CC0). `props [word]` lists the names
   fetch_assets.py sky <name> ...           HDRI backgrounds from Poly Haven (CC0). `skies [word]` lists the names
@@ -22,6 +22,7 @@ BONES = {                                  # one rigid piece per rig bone: words
     'femur': ['{s} femur'], 'shank': ['{s} tibia', '{s} fibula', '{s} patella'], 'foot': ['{s} foot'],
     'humerus': ['{s} humerus'], 'forearm': ['{s} radius', '{s} ulna'], 'hand': ['{s} hand'], 'shoulder': ['{s} scapula', '{s} clavicle'],
 }
+TRUNK = {'pelvis': ['right hip bone', 'left hip bone', 'sacrum'], 'spine': ['vertebral column'], 'ribcage': ['rib cage']}
 SFX = 'https://huggingface.co/datasets/wyzowl/sfx-kit/resolve/main/'
 UA = {'User-Agent': 'asset-fetcher/1.0'}
 
@@ -48,9 +49,10 @@ def merge_obj(texts):
     return '\n'.join(out) + '\n'
 
 def bones(shared, archive=None):
-    want = [(k, s) for k in BONES for s in ('right', 'left')]
-    path = lambda k, s: shared / 'anatomy' / f'{k}{s[0].upper()}.obj'
-    if all(path(*w).exists() for w in want): return print('bones: already there')
+    want = {f'{k}{s[0].upper()}': [w.format(s=s) for w in words] for k, words in BONES.items() for s in ('right', 'left')} | TRUNK
+    path = lambda k: shared / 'anatomy' / f'{k}.obj'
+    want = {k: w for k, w in want.items() if not path(k).exists()}   # only the missing ones
+    if not want: return print('bones: already there')
     rows = [l.split('\t') for l in get(BP + 'partof_element_parts.txt').decode().splitlines()[1:]]
     ids = {}
     for _, name, fj in rows: ids.setdefault(name.strip().lower(), set()).add(fj.strip())
@@ -59,10 +61,11 @@ def bones(shared, archive=None):
         if not archive: print('bones: downloading 65 MB (once)'); get(BP + 'partof_BP3D_4.0_obj_99.zip', z)
         with zipfile.ZipFile(z) as arc:
             names = {Path(n).stem: n for n in arc.namelist() if n.endswith('.obj')}
-            for k, s in want:
-                fj = sorted({i for w in BONES[k] for i in ids.get(w.format(s=s), ())} & set(names))
-                if not fj: raise SystemExit(f'bones: no parts found for {s} {k}')
-                path(k, s).write_text(merge_obj([arc.read(names[i]).decode() for i in fj])); print(f'{path(k, s).name}: {len(fj)} parts')
+            path(next(iter(want))).parent.mkdir(parents=True, exist_ok=True)
+            for k, words in want.items():
+                fj = sorted({i for w in words for i in ids.get(w, ())} & set(names))
+                if not fj: raise SystemExit(f'bones: no parts found for {k}')
+                path(k).write_text(merge_obj([arc.read(names[i]).decode() for i in fj])); print(f'{k}.obj: {len(fj)} parts')
     credit(shared, 'BodyParts3D', by='The Database Center for Life Science', licence='CC BY 4.0', url=BP,
            credit='BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International')
 
