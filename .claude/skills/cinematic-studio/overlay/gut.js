@@ -13,22 +13,25 @@ const SHAPES = {
 };
 
 /** c = { path: [[x,y,z],...] (from the thing's "at"), radius: of the hollow (0.1), or [..] spread along the path, wall (0.4 x radius), ribs: depth of the rings as a share of radius,
- *  window: degrees open or {open, from, to (0..1 of the length), face: [x,y,z]}, fluid: how full (0..1 of the height), sss: two-pass light, shape: a name in SHAPES } */
+ *  window: degrees open or {open, from, to (0..1 of the length), face: [x,y,z]}, fluid: how full (0..1 of the height), sss: two-pass light, shape: a name in SHAPES }
+ *  for gi_tract.js: curve (in place of path), radiusAt(u), rings: the u of every ring, span: [first ring, last ring] this piece builds (no end cap where the tube goes on), fluid: {share, from, to} */
 export function gut(c) {
   if (c.shape) { if (!SHAPES[c.shape]) throw new Error(`"gut" "shape": "${c.shape}"? Use ${Object.keys(SHAPES)}`); c = { ...SHAPES[c.shape], ...c }; }
-  if (!(c.path?.length >= 2)) throw new Error('"gut" needs "path": [[x, y, z], ...] with 2 points or more');
+  if (!c.curve && !(c.path?.length >= 2)) throw new Error('"gut" needs "path": [[x, y, z], ...] with 2 points or more');
   const prof = [].concat(c.radius ?? 0.1), R = Math.max(...prof), W = c.wall ?? R * 0.4, win = typeof c.window === 'number' ? { open: c.window } : c.window, face = V(win?.face || [0, 0, 1]).normalize();
-  const curve = new THREE.CatmullRomCurve3(c.path.map(V), false, 'centripetal'), len = curve.getLength(), NS = Math.max(40, Math.min(200, Math.round(len / (R * 0.2)))), NT = 48;
-  const at = Array.from({ length: NS + 1 }, (_, i) => { const u = i / NS, p = curve.getPointAt(u), T = curve.getTangentAt(u), N = face.clone().addScaledVector(T, -face.dot(T)).normalize(); return { u, p, T, N, B: T.clone().cross(N) }; });
+  const curve = c.curve || new THREE.CatmullRomCurve3(c.path.map(V), false, 'centripetal'), len = curve.getLength(), NA = c.rings ? c.rings.length - 1 : Math.max(40, Math.min(200, Math.round(len / (R * 0.2)))), NT = 48;
+  const [first, last] = c.span || [0, NA], NS = last - first;
+  const all = Array.from({ length: NA + 1 }, (_, i) => { const u = c.rings ? c.rings[i] : i / NA, p = curve.getPointAt(u), T = curve.getTangentAt(u), N = face.clone().addScaledVector(T, -face.dot(T)).normalize(); return { u, p, T, N, B: T.clone().cross(N) }; });
   // radius of the hollow ring by ring, and how fast it changes, so ribs and bulges catch the light
   const spline = prof.length > 1 && new THREE.SplineCurve(prof.map((r, i) => new THREE.Vector2(i, r)));
-  at.forEach((f) => { f.r = (spline ? spline.getPoint(f.u).y : prof[0]) * (1 + (c.ribs ?? 0) * Math.cos((f.u * len * Math.PI * 2) / (R * 1.2))); });
-  at.forEach((f, i) => { const a = Math.max(0, i - 1), b = Math.min(NS, i + 1); f.dr = (at[b].r - at[a].r) / ((at[b].u - at[a].u) * len); });
+  all.forEach((f) => { f.r = (c.radiusAt ? c.radiusAt(f.u) : spline ? spline.getPoint(f.u).y : prof[0]) * (1 + (c.ribs ?? 0) * Math.cos((f.u * len * Math.PI * 2) / (R * 1.2))); });
+  all.forEach((f, i) => { const a = Math.max(0, i - 1), b = Math.min(NA, i + 1); f.dr = (all[b].r - all[a].r) / ((all[b].u - all[a].u) * len); });
+  const at = all.slice(first, last + 1);   // after the slopes, so two pieces share the same normals at their joint
   const dir = (i, j) => { const q = (j / NT) * Math.PI * 2, f = at[i]; return f.N.clone().multiplyScalar(Math.cos(q)).addScaledVector(f.B, Math.sin(q)); };
   const nrm = (i, j) => dir(i, j).addScaledVector(at[i].T, -at[i].dr).normalize();
   // a cell of the wall that the window takes away; theta 0 looks along "face". Where a tear will open the wall stays whole: "shut" = [u, half length in m]
   let shut = null;
-  const gone = (i, j) => { if (!win) return false; const u = (i + 0.5) / NS; if (shut && Math.abs(u - shut[0]) * len < shut[1]) return false; const q = (((j + 0.5 + NT) % NT) / NT) * 360; return u > (win.from ?? 0) && u < (win.to ?? 1) && Math.min(q, 360 - q) < (win.open ?? 130) / 2; };
+  const gone = (i, j) => { if (!win) return false; const u = (at[Math.max(0, i)].u + at[Math.min(NS, i + 1)].u) / 2; if (shut && Math.abs(u - shut[0]) * len < shut[1]) return false; const q = (((j + 0.5 + NT) % NT) / NT) * 360; return u > (win.from ?? 0) && u < (win.to ?? 1) && Math.min(q, 360 - q) < (win.open ?? 130) / 2; };
 
   let A;
   const vert = (i, p, n, col, layer) => { const f = at[i]; A.position.push(p.x, p.y, p.z); A.normal.push(n.x, n.y, n.z); A.color.push(col.r, col.g, col.b); A.aCentre.push(f.p.x, f.p.y, f.p.z); A.aAxis.push(f.T.x, f.T.y, f.T.z); A.aArcS.push(f.u * len); A.aLayer.push(layer); };
@@ -49,8 +52,8 @@ export function gut(c) {
     if (!gone(i, j)) {
       if (gone(i, j + 1)) faces.push([[i, j + 1], [i + 1, j + 1], ([a, b]) => dir(a, b + NT / 4)]);
       if (gone(i, j - 1)) faces.push([[i, j], [i + 1, j], ([a, b]) => dir(a, b + NT / 4).negate()]);
-      if (i === 0 || gone(i - 1, j)) faces.push([[i, j], [i, j + 1], ([a]) => at[a].T.clone().negate()]);
-      if (i === NS - 1 || gone(i + 1, j)) faces.push([[i + 1, j], [i + 1, j + 1], ([a]) => at[a].T.clone()]);
+      if (i === 0 ? first === 0 : gone(i - 1, j)) faces.push([[i, j], [i, j + 1], ([a]) => at[a].T.clone().negate()]);
+      if (i === NS - 1 ? last === NA : gone(i + 1, j)) faces.push([[i + 1, j], [i + 1, j + 1], ([a]) => at[a].T.clone()]);
     }
     for (const [a, b, n] of faces) for (const [s0, s1, layer, hex] of LAYERS) quad([[...a, s0], [...b, s0], [...b, s1], [...a, s1]], n, new THREE.Color(hex), layer || 0.02);
   }
@@ -65,21 +68,29 @@ export function gut(c) {
   const mesh = new THREE.Mesh(build(), mat); mesh.customDepthMaterial = mat.depth; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
   const group = new THREE.Group(); group.add(mesh);
   const spot = new THREE.Object3D(), mouth = new THREE.Object3D(); spot.name = 'pinch'; group.add(spot, mouth);   // mouth: where the hole is
-  if (c.fluid) group.add(liquid(at, dir, NS, NT, Math.min(1, c.fluid)));
-  group.userData.rest = at.map((f) => f.p); group.userData.lumen = { points: at.map((f) => f.p.clone()), radius: R };
+  if (typeof c.fluid === 'number' && c.fluid) group.add(liquid(at, dir, NS, NT, Math.min(1, c.fluid)));
+  else if (c.fluid) { const a = at.findIndex((f) => f.u >= c.fluid.from), b = at.findLastIndex((f) => f.u <= c.fluid.to); group.add(liquid(at.slice(a, b + 1), (i, j) => dir(i + a, j), b - a, NT, c.fluid.share, face)); }
+  group.userData.rest = at.map((f) => f.p); const lumen = group.userData.lumen = { points: at.map((f) => f.p.clone()), radius: R };
 
   const keys = { peristalsis: [], pinch: [], ischemia: [], tear: [] };
   const val = (n, t) => keys[n].reduce((v, k) => (t < k.t ? v : v + (k.v - v) * (k.d > 0 ? ease((t - k.t) / k.d) : 1)), 0);
-  let toward = null, speed = 1, where = 0.5;
+  let toward = null, speed = 1, where = 0.5, squash = 1;
   const O = {
     group, mats: [mat],
     part: (n) => (n === 'pinch' ? spot : n === 'hole' ? mouth : undefined),
     /** a verb: from t, over d seconds, to "amount" */
-    key(name, t, d, amount, more = {}) { keys[name].push({ t, d, v: amount }); keys[name].sort((a, b) => a.t - b.t); if (more.toward) toward = more.toward; if (more.speed != null) speed = more.speed; if (more.at != null) where = more.at; },
+    key(name, t, d, amount, more = {}) { keys[name].push({ t, d, v: amount }); keys[name].sort((a, b) => a.t - b.t); if (more.toward) toward = more.toward; if (more.speed != null) speed = more.speed; if (more.at != null) where = more.at; if (more.squash != null) squash = more.squash; },
+    rings: at, wall: W, len, uniforms: U, val,
+    /** where the wall's shader puts a point p of ring f (tear left out): keep in step with gutMove in bio_shaders.js */
+    moved(p, f) {
+      const s = f.u * len, d = p.clone().sub(f.p).multiplyScalar(1 - U.uWaveAmp.value * Math.max(0, Math.sin((s / U.uWaveLen.value - U.uPhase.value) * 6.28318)) ** 4), x = (s - U.uPinchS.value) / U.uPinchW.value;
+      d.addScaledVector(U.uPinchDir.value, -d.dot(U.uPinchDir.value) * 0.55 * Math.exp(-x * x) * U.uPinchAmt.value);
+      return d.add(f.p).addScaledVector(U.uPinchDir.value, U.uShift.value * Math.exp(-((x / 1.7) ** 2)));
+    },
     update(fill, t = 0) {
       U.uTime.value = t; U.uWaveAmp.value = 0.3 * val('peristalsis', t); U.uPhase.value = t * speed;
       // where the pinch is: the point of this tube nearest to what it is drawn to, else "at"
-      let i0 = Math.round(where * NS), want = null;
+      let i0 = at.reduce((b, f, i) => (Math.abs(f.u - where) < Math.abs(at[b].u - where) - 1e-9 ? i : b), 0), want = null;
       if (Array.isArray(toward)) want = V(toward);
       else if (toward?.group) { group.updateWorldMatrix(true, false); toward.group.updateWorldMatrix(true, false);
         const theirs = toward.group.userData.rest; let best = 1e9;
@@ -88,14 +99,14 @@ export function gut(c) {
       if (Array.isArray(toward)) at.forEach((f, i) => { if (f.p.distanceTo(want) < at[i0].p.distanceTo(want)) i0 = i; });
       const f = at[i0], to = want ? want.clone().sub(f.p) : face.clone().cross(f.T), far = to.length();
       to.normalize(); U.uPinchS.value = f.u * len; U.uPinchDir.value.copy(to);
-      const a = val('pinch', t); U.uPinchAmt.value = a; U.uShift.value = want ? a * Math.max(0, far - (R + W) * 0.45) : 0;
+      const a = val('pinch', t); U.uPinchAmt.value = a * squash; U.uShift.value = want ? a * Math.max(0, far - (R + W) * (1 - 0.55 * squash)) : 0;
       const starved = U.uIschemia.value = val('ischemia', t);
       // the hole opens towards the lens, a little to the squeezed side, on wall the window leaves whole
       const hole = Math.max(val('tear', t), 0.5 * ease((starved - 0.92) / 0.08)), rt = 0.95 * Math.min(f.r, W * 3), phi = (30 * Math.PI) / 180,
       d = face.clone().multiplyScalar(Math.cos(phi)).addScaledVector(want ? to : f.T.clone().cross(face), Math.sin(phi)).normalize();
       if (win && (keys.tear.length || keys.ischemia.some((k) => k.v > 0.92)) && shut?.[0] !== f.u) { shut = [f.u, rt * 2.2]; mesh.geometry.dispose(); mesh.geometry = build(); }
       U.uTear.value = hole; U.uTearR.value = rt * hole; U.uTearC.value.copy(f.p).addScaledVector(d, f.r + W * 0.5);
-      group.userData.lumen.points.forEach((p, i) => p.copy(at[i].p).addScaledVector(to, U.uShift.value * Math.exp(-(((at[i].u - f.u) * len / (U.uPinchW.value * 1.7)) ** 2))));
+      lumen.points.forEach((p, i) => p.copy(at[i].p).addScaledVector(to, U.uShift.value * Math.exp(-(((at[i].u - f.u) * len / (U.uPinchW.value * 1.7)) ** 2))));
       mouth.position.copy(U.uTearC.value).addScaledVector(to, U.uShift.value);
       spot.position.copy(f.p).addScaledVector(to, U.uShift.value).addScaledVector(face, f.r);
     },
@@ -107,11 +118,12 @@ export function gut(c) {
 
 // what a stomach holds: the hollow again, a little smaller, everything above the level pressed flat onto it
 // shortcut: it does not follow peristalsis or a pinch; give it the wall's deformation if a film squeezes a full stomach
-function liquid(at, dir, NS, NT, share) {
+// "face": the front is cut flat where the window is, like a tank's glass, so it never bulges out of the opening
+function liquid(at, dir, NS, NT, share, face) {
   const low = Math.min(...at.map((f) => f.p.y - f.r)), level = low + share * (Math.max(...at.map((f) => f.p.y + f.r)) - low), pos = [], idx = [];
-  at.forEach((f, i) => { for (let j = 0; j <= NT; j++) { const p = f.p.clone().addScaledVector(dir(i, j), i && i < NS ? f.r * 0.93 : 0); pos.push(p.x, Math.min(p.y, level), p.z); } });
+  at.forEach((f, i) => { for (let j = 0; j <= NT; j++) { const p = f.p.clone().addScaledVector(dir(i, j), i && i < NS ? f.r * 0.93 : 0); if (face) p.addScaledVector(face, -Math.max(0, p.clone().sub(f.p).dot(face) - f.r * 0.36)); pos.push(p.x, Math.min(p.y, level), p.z); } });
   for (let i = 0; i < NS; i++) for (let j = 0; j < NT; j++) { const a = i * (NT + 1) + j, b = a + NT + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: '#E8930C', emissive: '#7A3A00', emissiveIntensity: 0.45, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.6 }));
-  m.name = 'fluid'; return m;
+  m.name = 'fluid'; m.userData.level = level; return m;
 }
