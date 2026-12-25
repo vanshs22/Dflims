@@ -637,6 +637,7 @@ def gut_test(three):
           assert(U.uWaveAmp.value > 0 && U.uIschemia.value === 1 && U.uPinchAmt.value === 1 && U.uShift.value > 0 && U.uTearR.value > 0);
           assert(U.uTearC.value.z > 0 && mesh.geometry.attributes.position.count > n && covered(), 'the tear is not on whole wall facing the lens');
           O.update(0, 0); assert(U.uTearR.value === 0 && U.uIschemia.value === 0);
+          assert(mesh.geometry.attributes.position.count === n, 'the window is closed before the tissue starts to die');
           assert(gut({ shape: 'stomach' }).group.getObjectByName('fluid')); gut({ shape: 'gullet' });
           // one tract: no gap at a joint, no fold in the wall, beads on the lining all the way, apart, then locked where the clamp puts them
           const { giTract } = await import('./gi_tract.mjs'), { Object3D } = await import('THREE_URI'), G = giTract({}), W = G.parts[0].wall;

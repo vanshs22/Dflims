@@ -29,7 +29,7 @@ export function gut(c) {
   const at = all.slice(first, last + 1);   // after the slopes, so two pieces share the same normals at their joint
   const dir = (i, j) => { const q = (j / NT) * Math.PI * 2, f = at[i]; return f.N.clone().multiplyScalar(Math.cos(q)).addScaledVector(f.B, Math.sin(q)); };
   const nrm = (i, j) => dir(i, j).addScaledVector(at[i].T, -at[i].dr).normalize();
-  // a cell of the wall that the window takes away; theta 0 looks along "face". Where a tear will open the wall stays whole: "shut" = [u, half length in m]
+  // a cell of the wall that the window takes away; theta 0 looks along "face". Where a tear will open the wall is whole once the tissue starts to die: "shut" = [u, half length in m]
   let shut = null;
   const gone = (i, j) => { if (!win) return false; const u = (at[Math.max(0, i)].u + at[Math.min(NS, i + 1)].u) / 2; if (shut && Math.abs(u - shut[0]) * len < shut[1]) return false; const q = (((j + 0.5 + NT) % NT) / NT) * 360; return u > (win.from ?? 0) && u < (win.to ?? 1) && Math.min(q, 360 - q) < (win.open ?? 130) / 2; };
 
@@ -104,7 +104,9 @@ export function gut(c) {
       // the hole opens towards the lens, a little to the squeezed side, on wall the window leaves whole
       const hole = Math.max(val('tear', t), 0.5 * ease((starved - 0.92) / 0.08)), rt = 0.95 * Math.min(f.r, W * 3), phi = (30 * Math.PI) / 180,
       d = face.clone().multiplyScalar(Math.cos(phi)).addScaledVector(want ? to : f.T.clone().cross(face), Math.sin(phi)).normalize();
-      if (win && (keys.tear.length || keys.ischemia.some((k) => k.v > 0.92)) && shut?.[0] !== f.u) { shut = [f.u, rt * 2.2]; mesh.geometry.dispose(); mesh.geometry = build(); }
+      // it is whole only from the key where that tissue starts to die (put a cut there); before it the window shows what is inside
+      const whole = win && (keys.tear.length || keys.ischemia.some((k) => k.v > 0.92)) && [...keys.ischemia, ...keys.tear].some((k) => k.v > 0 && t >= k.t);
+      if (whole ? shut?.[0] !== f.u : shut) { shut = whole ? [f.u, rt * 2.2] : null; mesh.geometry.dispose(); mesh.geometry = build(); }
       U.uTear.value = hole; U.uTearR.value = rt * hole; U.uTearC.value.copy(f.p).addScaledVector(d, f.r + W * 0.5);
       lumen.points.forEach((p, i) => p.copy(at[i].p).addScaledVector(to, U.uShift.value * Math.exp(-(((at[i].u - f.u) * len / (U.uPinchW.value * 1.7)) ** 2))));
       mouth.position.copy(U.uTearC.value).addScaledVector(to, U.uShift.value);
