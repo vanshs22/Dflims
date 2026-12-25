@@ -71,7 +71,7 @@ export function frameTelemetry(renderer, scene, camera, things, at, t, sceneId) 
     let c = cover[i];
     if (a.kind === 'spray') { const p = at(a).project(camera); c = visible && Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && p.z < 1 ? 0.1 : 0; }   // shortcut: sprays move in their shader; "source in frame" stands for coverage
     const ownsLumen = L.some((l) => l.gut === a.n), mid = box.isEmpty() ? null : box.getCenter(new THREE.Vector3());
-    return { name: a.n, is: a.c.is, aabb: mid && [box.min.toArray().map(round), box.max.toArray().map(round)], coverage: +c.toFixed(3), visible, lumen: mid && !ownsLumen ? nearest(mid, L) : null, ownsLumen, cutaway: !!(a.c.cut || a.c.window) };
+    return { name: a.n, is: a.c.is, aabb: mid && [box.min.toArray().map(round), box.max.toArray().map(round)], coverage: +c.toFixed(3), visible, lumen: mid && !ownsLumen ? nearest(mid, L) : null, ownsLumen, cutaway: !!(a.c.cut || a.c.window), probe: (a.M?.group.userData.probe || o?.userData.probe)?.() };
   });
   return { t: +t.toFixed(3), scene: sceneId, cutaway: list.some((q) => q.cutaway && q.coverage > 0), things: list };
 }

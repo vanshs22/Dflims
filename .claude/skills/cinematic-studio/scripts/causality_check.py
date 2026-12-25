@@ -2,7 +2,12 @@
 """Does the film show its causal chain, in order, where it says it happens?
 Usage: causality_check.py <project name or folder>   (needs data/scene_telemetry.json from film.py look); exit 1 on fail
        causality_check.py --self-test
-film.json: "causality_dag": [{"id", "zone", "things": [cast names], "mode": "inside_lumen|external|clinical", "say": "words"}]"""
+film.json: "causality_dag": [{"id", "zone", "things": [cast names], "mode": "inside_lumen|external|clinical", "say": "words"}]
+Probe checks run on whatever a visible thing's userData.probe() reports:
+  tract   {junctions: [{name, gap}], travellers: [{name, u, loop, contact_dist, limit}], clamped}
+  swallow {lip_close, larynx_lift_m, epiglottis_deg, inside_oral, beads}
+  xray    {magnet_frac_of_abdomen}
+film.json "probe_checks": [names below], only for things the film has: a named check with no probe to read fails."""
 import hashlib, json, re, sys, tempfile
 from pathlib import Path
 
@@ -28,8 +33,54 @@ def windows(dag, words, lines):
         last = words[i + len(want) - 1]; out.append((s, words[i]['s'], max(lines[last['line']]['end'], last['e'])))
     return out
 
+CHECKS = dict(SEAM_CONTINUITY='junctions', SWALLOW_VERIFIED='lip_close', SEPARATION_ORDER='travellers', CLAMP_LOCK='travellers', XRAY_SCALE='magnet_frac_of_abdomen')   # -> the probe key it reads
+SEAM, LIPS, TILT, APART, SLACK, SHADOW = 0.005, 0.85, 25, 0.18, 1.05, 0.06
+
+def probe_fails(samples, gullet_at=None, declared=()):
+    """-> fails; one line per check and culprit, at the first time it goes wrong. gullet_at: when the words reach the gullet"""
+    bad = {f'?{n}': f'probe_checks: no check "{n}"; there are {", ".join(CHECKS)}' for n in declared if n not in CHECKS}
+    P = [(q['t'], x['name'], x['probe']) for q in sorted(samples, key=lambda q: q['t']) for x in q['things'] if x.get('probe') and x.get('visible', True)]
+    for n in declared:
+        if n in CHECKS and not any(CHECKS[n] in p for _, _, p in P): bad[n] = f'{n}: no thing on screen reports "{CHECKS[n]}" from userData.probe()'
+    def fail(check, who, t, why): bad.setdefault(check + who, f'{check}: {who} at {t:.1f}s: {why}')
+    for t, who, p in P:
+        try:
+            for j in p.get('junctions', []):
+                if not j['gap'] < SEAM: fail('SEAM_CONTINUITY', f'{who}.{j["name"]}', t, f'gap {j["gap"]:.4f} m, want under {SEAM}')
+            T, held = p.get('travellers', []), p.get('clamped')
+            if len(T) == 2:
+                a, b = T
+                if held and a['loop'] == b['loop']: fail('SEPARATION_ORDER', who, t, f'clamped in one loop ({a["loop"]}): they must meet across two walls')
+                if not held and abs(a['u'] - b['u']) < APART: fail('SEPARATION_ORDER', who, t, f'{a["name"]} and {b["name"]} only {abs(a["u"] - b["u"]):.2f} apart before the clamp, want {APART}')
+            for q in T if held else []:
+                if not q['contact_dist'] <= SLACK * q['limit']: fail('CLAMP_LOCK', f'{who}.{q["name"]}', t, f'{q["contact_dist"]:.4f} m from contact while clamped, limit {q["limit"]:.4f}')
+            if 'magnet_frac_of_abdomen' in p and not p['magnet_frac_of_abdomen'] <= SHADOW: fail('XRAY_SCALE', who, t, f'a magnet is {p["magnet_frac_of_abdomen"]:.2f} of the abdomen, at most {SHADOW}')
+        except (KeyError, TypeError) as e: fail('BAD_PROBE', who, t, f'wrong shape: {e!r}')
+    S = [(t, who, p) for t, who, p in P if 'lip_close' in p]
+    if S:
+        t, who = S[0][:2]; top = lambda k: max((p.get(k) or 0 for _, _, p in S), default=0)
+        if top('lip_close') < LIPS: fail('SWALLOW_VERIFIED', who, t, f'lips only close to {top("lip_close"):.2f}, want {LIPS}')
+        if not top('larynx_lift_m') > 0: fail('SWALLOW_VERIFIED', who + ' ', t, 'the larynx never lifts')
+        if not top('epiglottis_deg') > TILT: fail('SWALLOW_VERIFIED', who + '  ', t, f'epiglottis tips {top("epiglottis_deg"):g} deg, want over {TILT}')
+        if not any(p.get('inside_oral') and (gullet_at is None or t < gullet_at) for t, _, p in S): fail('SWALLOW_VERIFIED', who + '   ', t, 'nothing is inside the mouth before the gullet')
+    return list(bad.values())
+
+def check_probes(P, F):
+    declared = F.get('probe_checks', []); T = P / 'data/scene_telemetry.json'
+    T = json.loads(T.read_text()) if T.exists() else {}
+    if not T or T.get('film') != film_key(P): return ['probe_checks: no fresh telemetry: run film.py look'] if declared else []
+    at = None
+    if F.get('causality_dag'):
+        g = [s for s in F['causality_dag'] if s.get('zone') == 'gullet']
+        if g: at = windows(g[:1], json.loads((P / 'data/words.json').read_text()), json.loads((P / 'data/lines.json').read_text())['lines'])[0][1]
+    return probe_fails(T['samples'], at, declared)
+
 def check(P):
     """-> (fails, warnings)"""
+    bad, warn = check_chain(P)
+    return bad + check_probes(P, json.loads((P / 'film.json').read_text())), warn
+
+def check_chain(P):
     F = json.loads((P / 'film.json').read_text()); dag = F.get('causality_dag')
     if not dag:
         msg = 'no "causality_dag" in film.json (references/film-file.md)'
@@ -84,6 +135,19 @@ def self_test():
         assert run([], medical=True)[0] and run([])[1] and not run([])[0]
         run(good); (P / 'film.json').write_text((P / 'film.json').read_text() + ' '); assert 'older' in check(P)[0][0]
         (P / 'projects/x').mkdir(parents=True); assert project('x', P) == (P / 'projects/x').resolve() and project(d, P) == P.resolve()
+    def one(*probes, **k): return ' '.join(probe_fails([dict(t=t, things=[dict(name='x', probe=p)]) for t, p in enumerate(probes)], **k))
+    tract = lambda **k: dict(dict(junctions=[dict(name='j', gap=.001)], travellers=[dict(name='a', u=.5, loop=1, contact_dist=.01, limit=.01), dict(name='b', u=.2, loop=2, contact_dist=.01, limit=.01)], clamped=False), **k)
+    pair = lambda u, loop, d=.01: [dict(name=n, u=u + i * .01, loop=loop[i], contact_dist=d, limit=.01) for i, n in enumerate('ab')]
+    assert one(tract(), tract(clamped=True, travellers=pair(.5, (1, 2)))) == ''
+    assert 'SEAM_CONTINUITY' in one(tract(junctions=[dict(name='j', gap=.005)]))
+    assert 'SEPARATION_ORDER' in one(tract(travellers=pair(.5, (1, 2)))) and 'one loop' in one(tract(clamped=True, travellers=pair(.5, (1, 1))))
+    assert 'CLAMP_LOCK' in one(tract(clamped=True, travellers=pair(.5, (1, 2), .0106)))
+    gulp = dict(lip_close=.9, larynx_lift_m=.01, epiglottis_deg=40, inside_oral=True, beads=2)
+    assert one(gulp, gullet_at=1) == ''
+    for k, v in (('lip_close', .8), ('larynx_lift_m', 0), ('epiglottis_deg', 25), ('inside_oral', False)): assert 'SWALLOW_VERIFIED' in one({**gulp, k: v}), k
+    assert 'before the gullet' in one(dict(gulp, inside_oral=False), gulp, gullet_at=1)
+    assert one(dict(magnet_frac_of_abdomen=.06)) == '' and 'XRAY_SCALE' in one(dict(magnet_frac_of_abdomen=.07))
+    assert 'no thing' in one(declared=['XRAY_SCALE']) and 'no check' in one(declared=['NOPE']) and 'BAD_PROBE' in one(dict(travellers=[{}, {}]))
     print('self-test OK')
 
 def main():
