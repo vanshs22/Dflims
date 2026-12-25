@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Does the film show its causal chain, in order, where it says it happens?
-Usage: causality_check.py <project>   (needs data/scene_telemetry.json from film.py look); exit 1 on fail
+Usage: causality_check.py <project name or folder>   (needs data/scene_telemetry.json from film.py look); exit 1 on fail
        causality_check.py --self-test
 film.json: "causality_dag": [{"id", "zone", "things": [cast names], "mode": "inside_lumen|external|clinical", "say": "words"}]"""
 import hashlib, json, re, sys, tempfile
@@ -10,6 +10,11 @@ MODES = ('inside_lumen', 'external', 'clinical')
 REACH = 1.05                      # x lumen radius
 
 def film_key(P): return hashlib.md5((P / 'film.json').read_bytes() + (P / 'data/lines.json').read_bytes()).hexdigest()
+
+def project(arg, studio):
+    """a project folder, or its bare name as film.py takes it"""
+    if arg == Path(arg).name and studio and not (Path(arg) / 'film.json').exists(): arg = studio / 'projects' / arg
+    return Path(arg).resolve()
 
 def norm(s): return re.sub(r'[^a-z0-9]', '', s.lower())
 
@@ -78,12 +83,14 @@ def self_test():
         assert 'never said' in run([stage('a', 'vomit')])[0][0]
         assert run([], medical=True)[0] and run([])[1] and not run([])[0]
         run(good); (P / 'film.json').write_text((P / 'film.json').read_text() + ' '); assert 'older' in check(P)[0][0]
+        (P / 'projects/x').mkdir(parents=True); assert project('x', P) == (P / 'projects/x').resolve() and project(d, P) == P.resolve()
     print('self-test OK')
 
 def main():
     if '--self-test' in sys.argv: self_test(); return
     if len(sys.argv) != 2: sys.exit(__doc__)
-    P = Path(sys.argv[1]).resolve()
+    from film import STUDIO
+    P = project(sys.argv[1], STUDIO)
     if not (P / 'film.json').exists(): sys.exit(f'no film.json in {P}')
     bad, warn = check(P)
     for x in warn: print('WARNING: ' + x)

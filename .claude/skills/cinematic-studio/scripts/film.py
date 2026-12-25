@@ -31,6 +31,7 @@ SHAPES = {'case': ('case', 'Strange case'), 'belief': ('how-it-works', 'Wrong be
 STOP = WEAK | set('i me us them him what when where why how which if not no nor only just even every all one some any then there here do does did can could would will has have had been being than too very into onto over under up down out off about after before through while'.split())
 RISES = ('riser', 'heartbeat', 'creak', 'rumble', 'inhale', 'clock', 'drone')   # sounds that make people wait for something
 words = lambda s: re.findall(r"[a-z0-9']+", s.lower())
+bare = lambda w: re.sub(r"[^a-z0-9']", '', w.lower())   # one spoken word as Wd() in timing.js matches it: "X-ray" is "xray"
 beats = lambda F: [(i, j, b) for i, s in enumerate(F.get('scenes', [])) for j, b in enumerate(s.get('beats', []))]
 as_list = lambda x: x if isinstance(x, list) else [x] if x else []
 
@@ -106,7 +107,7 @@ def story_notes(F):
     for f in FILLER:
         if f in text.lower(): out.append(f'filler: "{f}"')
     if B:
-        b0 = B[0][2]; ws = words(b0.get('say', '')); early = lambda e: (e.get('on', 0) if isinstance(e.get('on', 0), (int, float)) else next((k * .35 for k, w in enumerate(ws) if w.startswith(e['on'].lower())), 9)) <= 1
+        b0 = B[0][2]; ws = [bare(w) for w in b0.get('say', '').split()]; early = lambda e: (e.get('on', 0) if isinstance(e.get('on', 0), (int, float)) else next((k * .35 for k, w in enumerate(ws) if w.startswith(bare(e['on']))), 9)) <= 1
         if not (b0.get('do') or b0.get('sfx') or b0.get('hit')) or not any(early(x) for x in b0.get('do', []) + b0.get('sfx', []) + as_list(b0.get('hit'))): out.append('nothing moves or sounds in the first second: is the strangest picture of the story on frame 1?')
     for i, j, b in B:
         t = f'scene {i + 1} beat {j + 1}'
@@ -172,10 +173,10 @@ def name_problems(F, shared=None):
                 if c.get('is') == 'custom' and not (STUDIO / 'projects' / f"{F.get('_dir', '')}/things/{c.get('file')}.js").exists(): out.append(f"{n}: things/{c.get('file')}.js is missing in the project folder")
                 if f and not (shared / f).exists(): out.append(f'{n}: assets {f} missing (' + ('make_character.py' if c['is'] == 'person' else 'fetch_assets.py prop') + f" {c.get('model')})")
         for j, b in enumerate(s.get('beats', [])):
-            t, ws = f'scene {i + 1} beat {j + 1}', words(b.get('say', ''))
+            t, ws = f'scene {i + 1} beat {j + 1}', [bare(w) for w in b.get('say', '').split()]
             for e in as_list(b.get('cam')) + [x for c in as_list(b.get('cam')) for x in c.get('set', [])] + b.get('do', []) + b.get('sfx', []) + as_list(b.get('big')) + [{'on': h} if isinstance(h, str) else h for h in as_list(b.get('hit'))]:
                 on = e.get('on')
-                if isinstance(on, str) and not any(w.startswith(re.sub(r"[^a-z0-9']", '', on.lower())) for w in ws): out.append(f'{t}: "on": "{on}" is not a word in its line')
+                if isinstance(on, str) and not any(w.startswith(bare(on)) for w in ws): out.append(f'{t}: "on": "{on}" is not a word in its line')
                 if 'who' in e and e['who'].split('.')[0] not in cast: out.append(f'{t}: "{e["who"]}" is not in the cast')
                 if shared and isinstance(e.get('play'), str) and e['play'] not in LAYERED and not (shared / 'sfx' / f"{e['play']}.wav").exists(): out.append(f"{t}: no sound called {e['play']}")
     return out
@@ -633,8 +634,18 @@ def gut_test(three):
           assert(gut({ shape: 'stomach' }).group.getObjectByName('fluid')); gut({ shape: 'gullet' });"""
         subprocess.run(['node', '--input-type=module', '-e', js], cwd=d, check=True)
 
+def coverage_test(three):
+    """in node: what telemetry.js counts as on screen"""
+    with tempfile.TemporaryDirectory() as d:
+        for n in ('telemetry', 'xray_shader'): (Path(d) / f'{n}.mjs').write_text((SKILL / f'overlay/{n}.js').read_text().replace("from 'three'", f"from '{three.as_uri()}'"))
+        js = """import assert from 'node:assert'; import { painted } from './telemetry.mjs'; import { xrayTorso } from './xray_shader.mjs';
+          let n = 0; xrayTorso({ metal: [[0, 0, 0]] }).group.traverse((o) => { if (o.isMesh) { n++; assert(painted(o, o.material, 1), 'an X-ray is not counted'); } }); assert(n > 9);
+          const helper = { isMesh: true, userData: { noAO: true } }, m = { visible: true, colorWrite: true, opacity: 1 };
+          assert(!painted(helper, m, 0) && !painted(helper, { ...m, colorWrite: false }, 1) && !painted(helper, { ...m, opacity: 0 }, 1));"""
+        subprocess.run(['node', '--input-type=module', '-e', js], cwd=d, check=True)
+
 def self_test():
-    if STUDIO and (three := next(STUDIO.glob('projects/*/vendor/three.module.js'), None)): gut_test(three)
+    if STUDIO and (three := next(STUDIO.glob('projects/*/vendor/three.module.js'), None)): gut_test(three); coverage_test(three)
     old = "const chrome = spawn(CHROME, ['--headless=new'], { stdio: 'ignore' });\n  const close = () => { try { ws.close(); } catch {} chrome.kill('SIGKILL'); setTimeout(() => {}); };"; new = capture_patch(old); assert 'xvfb-run' in new and 'ALLOW_SWIFTSHADER' in new and capture_patch(new) == new
     assert not software_gl({'GPU': '1'})
     assert 'sink' in action_fields()['fall'] and {'gel-block', 'dummy-head'} <= set(json.loads((SKILL / 'overlay/ready.json').read_text()))
@@ -659,6 +670,7 @@ def self_test():
     assert motion_problems([2] * 60, 15) == [] and 'frozen' in motion_problems([2] * 14 + [.1] * 40, 15)[0] and 'changes fast' in motion_problems([2] * 14 + [20] * 7 + [2] * 14, 15)[0] and motion_problems([2] * 14 + [90] + [2] * 14, 15) == []
     t = json.loads(json.dumps(good)); t['scenes'][0]['cast']['man']['turn'] = [0, 90, 0]; assert 'one number' in ' '.join(field_problems(t))
     bad = json.loads(json.dumps(good)); bad['scenes'][0]['beats'][0]['do'][0]['on'] = 'banana'; assert 'banana' in name_problems(bad)[0]
+    x = json.loads(json.dumps(good)); x['scenes'][0]['beats'][0]['say'] += ' An X-ray.'; x['scenes'][0]['beats'][0]['do'][0]['on'] = 'X-ray'; assert name_problems(x) == [], name_problems(x)
     said = lambda f: ' '.join(story_notes(f)); full = json.loads((SKILL / 'template/case.json').read_text()); assert story_notes(full) == [], story_notes(full); C = lambda: json.loads(json.dumps(full)); every = lambda f: [b for s in f['scenes'] for b in s['beats']]
     for f in (SKILL / 'template').glob('*.json'): assert opening_problems(json.loads(f.read_text())) == [], (f.name, opening_problems(json.loads(f.read_text())))
     for n in {v[0] for v in SHAPES.values()}: assert field_problems(json.loads((SKILL / f'template/{n}.json').read_text())) == [], field_problems(json.loads((SKILL / f'template/{n}.json').read_text()))

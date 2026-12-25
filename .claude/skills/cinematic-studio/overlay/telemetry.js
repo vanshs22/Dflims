@@ -8,33 +8,41 @@ const shown = (o) => { for (; o; o = o.parent) if (!o.visible) return false; ret
 const objectOf = (a) => (a.kind === 'organ' ? a.O.g : a.kind === 'fibre' ? a.F.mesh : a.kind === 'spray' ? a.S.mesh : a.obj);
 const round = (v) => +v.toFixed(4);
 
+// does a mesh go into the coverage picture? Every owned one that draws colour (an X-ray is noAO); an unowned helper only if it hides things
+export const painted = (o, m, id) => !!(o.isMesh && m.visible && m.colorWrite && m.opacity >= 0.05 && (id || !(o.userData.noAO || m.transparent)));
+
 /** share (%) of the screen each thing covers: every mesh is painted in its owner's flat colour, the nearest wins */
 // shortcut: the flat paint drops shader displacement (a gut's pinch and tear) and shader cut-outs of skin; a material-aware id pass if a check ever needs those
 function coverage(renderer, scene, camera, things) {
   const owner = new Map(), open = new Set();
   [...things].sort((a, b) => (a.kind === 'person' ? 0 : 1) - (b.kind === 'person' ? 0 : 1)).forEach((a) => objectOf(a)?.traverse((o) => owner.set(o, things.indexOf(a) + 1)));
   for (const a of things) if (a.kind === 'organ' && shown(a.O.g)) open.add(things.findIndex((p) => p.n === a.c.of) + 1);   // a person whose organs show is see-through here
-  const undo = [];
+  const undo = [], seen = [];
   scene.traverseVisible((o) => {
     if (!o.isMesh && !o.isPoints && !o.isLine && !o.isSprite) return;
     const id = owner.get(o) || 0, m = [].concat(o.material)[0];
-    if (!o.isMesh || o.userData.noAO || !m.visible || m.opacity < 0.05) { undo.push([o, 'visible', o.visible]); o.visible = false; return; }
+    if (!painted(o, m, id)) { undo.push([o, 'visible', o.visible]); o.visible = false; return; }
     // see-through walls and opened skin hide nothing: painted first, leaving no depth
     const see = m.transparent || open.has(id), key = `${id}:${m.side}:${see}:${m.depthTest}:${m.depthWrite}:${m.clippingPlanes ? o.uuid : ''}`;
     let p = flat.get(key);
     if (!p) { p = new THREE.MeshBasicMaterial({ side: m.side, fog: false, toneMapped: false, depthWrite: !see && m.depthWrite, depthTest: m.depthTest }); p.color.setRGB(id / 255, 0, 0); if (!m.clippingPlanes) flat.set(key, p); }
     p.clippingPlanes = m.clippingPlanes;
     undo.push([o, 'material', o.material]); o.material = p;
-    if (see) { undo.push([o, 'renderOrder', o.renderOrder]); o.renderOrder = -1; }   // painted first, leaves no depth: what is inside shows over it
+    if (see) { undo.push([o, 'renderOrder', o.renderOrder]); seen.push(o); }
   });
   target ||= new THREE.WebGLRenderTarget(W, H);
   const was = { target: renderer.getRenderTarget(), colour: renderer.getClearColor(new THREE.Color()), alpha: renderer.getClearAlpha(), background: scene.background, auto: renderer.autoClear };
-  scene.background = null; renderer.autoClear = true; renderer.setClearColor(0x000000, 1); renderer.setRenderTarget(target); renderer.render(scene, camera);
-  const px = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(target, 0, 0, W, H, px);
+  scene.background = null; renderer.autoClear = true; renderer.setClearColor(0x000000, 1); renderer.setRenderTarget(target);
+  // two pictures, the larger share counts: see-through painted first (what is inside shows over it), then last (it shows over what is behind it)
+  const px = new Uint8Array(W * H * 4), pictures = [-1, 1e6].map((order) => {
+    for (const o of seen) o.renderOrder = order;
+    renderer.render(scene, camera); renderer.readRenderTargetPixels(target, 0, 0, W, H, px);
+    const n = new Array(things.length + 1).fill(0); for (let i = 0; i < px.length; i += 4) n[px[i]]++;
+    return n;
+  });
   renderer.setRenderTarget(was.target); renderer.setClearColor(was.colour, was.alpha); scene.background = was.background; renderer.autoClear = was.auto;
   for (const [o, k, v] of undo.reverse()) o[k] = v;
-  const n = new Array(things.length + 1).fill(0); for (let i = 0; i < px.length; i += 4) n[px[i]]++;
-  return n.slice(1).map((c) => (c / (W * H)) * 100);
+  return things.map((_, i) => (Math.max(...pictures.map((n) => n[i + 1])) / (W * H)) * 100);
 }
 
 /** every gut centre line that is switched on, in world space */
