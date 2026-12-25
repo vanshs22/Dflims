@@ -34,22 +34,22 @@ Six roles make one film, in order. `film.py crew <name>` reads the project's fil
 
 ## Director
 **Job:** solve every shot on paper before any 3D code exists.
-**Read:** references/visuals.md (the logic lock), `research.json`, `script.json`.
-**Do:** for each beat of `film.json` write its entry in `director_plan.json` (start from template/director_plan.json): where the thing starts, what moves it, what contains or hides it, where it ends; three states that can be seen; foreground, midground, background and camera angle; how a cutaway keeps things inside; where each model comes from; light; the sound event. Then run `director_check.py <name>`.
+**Read:** references/visuals.md (the logic lock), references/science.md ("Any topic"), `research.json`, `script.json`.
+**Do:** for each beat of `film.json` write its entry in `director_plan.json` (start from template/director_plan.json): where the thing starts, what moves it, what contains or hides it, where it ends; three states that can be seen; foreground, midground, background and camera angle; how a cutaway keeps things inside; where each model comes from; light; the sound event. First break the subject into `parts`, `links` and `state_changes` and pin each with `rules` (references/science.md, "Any topic"): that works for a body, a machine or anything else. Then run `director_check.py <name>`.
 **Hand on:** a `director_plan.json` that passes, and `story.md` part 7.
 **Send back to the scriptwriter:** a line nobody can film, or two lines with the same picture.
 
 ## Look-Dev
 **Job:** make each thing so real that nobody needs a label.
 **Read:** references/build-real.md, references/film-file.md, `director_plan.json`.
-**Do:** follow each `asset_sourcing`: a downloaded mesh (`fetch_assets.py`, `film.py list`) or sculpted geometry of many parts, never a stand-in primitive. Put places, people and objects into the `cast` of `film.json`. For each built object run `film.py object <name> <thing>`, look, compare with a photo, improve, at least twice.
+**Do:** follow each `asset_sourcing`: a downloaded mesh (`fetch_assets.py`, `film.py list`) or sculpted geometry of many parts, never a stand-in primitive. Give every part that the plan names that same name in the model. Put places, people and objects into the `cast` of `film.json`. For each built object run `film.py object <name> <thing>`, look, compare with a photo, improve, at least twice.
 **Hand on:** a `cast` in which every built object has been looked at from all sides.
 **Send back to the director:** an object that cannot be recognised at the size asked for.
 
 ## Animator
 **Job:** move things and camera as planned, and put sound on the right moment.
 **Read:** references/film-file.md, references/sound.md, references/viewers.md, `director_plan.json`.
-**Do:** write the beats. Each shows its `motion_triplet` and keeps its camera angle, containment rule and light; its sound lands on `foley_sync_anchor`. Run `film.py check`, `look`, `smooth` and `mute`. Look at every picture of `review/look.jpg` at full size: is the thing whole, clear of the captions, inside what it should be inside? Change the plan first if the plan was wrong.
+**Do:** write the beats. Each shows its `motion_triplet` and keeps its camera angle, containment rule and light; its sound lands on `foley_sync_anchor`. Run `film.py check`, `look`, `smooth` and `mute`, and `causality_check.py <name>`, which measures the plan's `rules`. Look at every picture of `review/look.jpg` at full size: is the thing whole, clear of the captions, inside what it should be inside? Change the plan first if the plan was wrong.
 **Hand on:** a finished `film.json`, and `review/analysis-<key>.md` (the command prints the key): what you ran and its result, what you fixed, the three weakest moments.
 **Send back to the director:** a shot that cannot be done as planned.
 

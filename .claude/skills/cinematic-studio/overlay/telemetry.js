@@ -62,9 +62,97 @@ function nearest(p, L) {
   return best && { gut: best.gut, distance: round(best.distance), radius: round(best.radius), signed: round(best.distance - best.radius) };
 }
 
+// ---- what the plan's rules need: true surfaces, not boxes ----
+// even directions, tilted off the axes so that no ray runs along a mesh edge
+const RAYS = Array.from({ length: 26 }, (_, i) => { const y = 1 - (2 * i + 1) / 26, r = Math.sqrt(1 - y * y), k = i * 2.399963 + 0.37; return new THREE.Vector3(r * Math.cos(k), y, r * Math.sin(k)).applyEuler(new THREE.Euler(0.31, 0.17, 0.23)); });
+const fine = (v) => +v.toFixed(7);
+
+/** the world triangles of all that shows under o, and the box round them that turns with it. shortcut: shader displacement is not in it */
+export function shapeOf(o) {
+  const tri = [], p = new THREE.Vector3(), M = new THREE.Matrix4(), I = new THREE.Matrix4(); let main = null, most = -1;
+  o.updateWorldMatrix(true, true);
+  (shown(o) ? o.traverseVisible : o.traverse).call(o, (m) => {
+    if (!m.isMesh || !m.geometry.attributes.position) return;
+    const mat = [].concat(m.material)[0]; if (!painted(m, mat, 1) && shown(m)) return;
+    const ix = m.geometry.index, n = ix ? ix.count : m.geometry.attributes.position.count, planes = mat.clippingPlanes || [];
+    if (n > most) { most = n; main = m; }   // a thing turns as its biggest mesh does: spinners sit below the thing's own group
+    for (let k = 0; k < (m.isInstancedMesh ? m.count : 1); k++) {
+      M.copy(m.matrixWorld); if (m.isInstancedMesh) { m.getMatrixAt(k, I); M.multiply(I); }
+      for (let i = 0; i + 2 < n; i += 3) {
+        const at = tri.length, mid = new THREE.Vector3();
+        for (let j = 0; j < 3; j++) { m.getVertexPosition(ix ? ix.getX(i + j) : i + j, p).applyMatrix4(M); tri.push(p.x, p.y, p.z); mid.addScaledVector(p, 1 / 3); }
+        if (planes.some((q) => q.distanceToPoint(mid) < 0)) tri.length = at;   // cut away
+      }
+    }
+  });
+  if (!tri.length) return null;
+  const q = new THREE.Quaternion(); (main || o).matrixWorld.decompose(new THREE.Vector3(), q, new THREE.Vector3());
+  const back = q.clone().invert(), turned = new THREE.Box3(), box = new THREE.Box3();
+  for (let i = 0; i < tri.length; i += 3) { p.set(tri[i], tri[i + 1], tri[i + 2]); box.expandByPoint(p); turned.expandByPoint(p.applyQuaternion(back)); }
+  const half = turned.getSize(new THREE.Vector3()).multiplyScalar(0.5);
+  return { tri, q, box, half, centre: turned.getCenter(new THREE.Vector3()).applyQuaternion(q), wide: 2 * Math.max(half.x, half.y, half.z) };
+}
+/** a place without a mesh, such as a hand on a person */
+export const pointShape = (v) => ({ tri: [v.x, v.y, v.z, v.x, v.y, v.z, v.x, v.y, v.z], q: new THREE.Quaternion(), box: new THREE.Box3(v.clone(), v.clone()), half: new THREE.Vector3(), centre: v.clone(), wide: 0 });
+
+/** the triangles of X that can be within `reach` of a box */
+function near(X, box, reach) {
+  const out = [], v = (i) => new THREE.Vector3(X.tri[i], X.tri[i + 1], X.tri[i + 2]);
+  for (let i = 0; i < X.tri.length; i += 9) { const a = v(i), b = v(i + 3), c = v(i + 6), m = a.clone().add(b).add(c).divideScalar(3), r = Math.sqrt(Math.max(m.distanceToSquared(a), m.distanceToSquared(b), m.distanceToSquared(c))); if (box.distanceToPoint(m) - r <= reach) out.push({ T: new THREE.Triangle(a, b, c), m, r }); }
+  return out;
+}
+
+/** the smallest distance between two surfaces, 0 where they cross */
+export function gapOf(A, B) {
+  const step = Math.min(A.wide || Infinity, B.wide || Infinity) / 20, some = (X) => { const o = [], k = 3 * Math.ceil(X.tri.length / 450); for (let i = 0; i < X.tri.length; i += k) o.push(new THREE.Vector3(X.tri[i], X.tri[i + 1], X.tri[i + 2])); return o; };
+  let best = Infinity; const b0 = some(B); for (const p of some(A)) for (const q of b0) best = Math.min(best, p.distanceTo(q));
+  const q = new THREE.Vector3(), line = new THREE.Line3();
+  for (const [X, Y] of [[A, B], [B, A]]) {
+    const faces = near(Y, X.box, best); let pts = [];
+    // long edges are walked in small steps: two things can cross far from any corner
+    for (const { T, m } of near(X, Y.box, best)) { pts.push(m); for (const [a, b] of [[T.a, T.b], [T.b, T.c], [T.c, T.a]]) { const n = Number.isFinite(step) ? Math.min(400, Math.max(1, Math.ceil(a.distanceTo(b) / step))) : 1; for (let i = 0; i < n; i++) pts.push(line.set(a, b).at(i / n, new THREE.Vector3())); } }
+    pts = pts.filter((p) => Y.box.distanceToPoint(p) <= best); const every = Math.ceil(pts.length / 1500);
+    for (let i = 0; i < pts.length; i += every) for (const f of faces) if (pts[i].distanceTo(f.m) - f.r < best) best = Math.min(best, f.T.closestPointToPoint(pts[i], q).distanceTo(pts[i]));
+  }
+  return best;
+}
+
+/** how much of B is round A: the share of directions that meet B's surface, from A's middle and its six ends, the worst counts. Under a half: outside, or out of the open side */
+export function enclosureOf(A, B) {
+  const ends = [A.centre], v = new THREE.Vector3(), ray = new THREE.Ray(), hit = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), T = B.tri;
+  if (A.wide) for (const axis of [[1, 0, 0], [0, 1, 0], [0, 0, 1]]) for (const s of [1, -1]) {
+    const d = new THREE.Vector3(...axis).multiplyScalar(s).applyQuaternion(A.q); let far = -Infinity, end = null;
+    for (let i = 0; i < A.tri.length; i += 3) { const k = v.set(A.tri[i], A.tri[i + 1], A.tri[i + 2]).dot(d); if (k > far) { far = k; end = v.clone(); } }
+    ends.push(end.lerp(A.centre, 0.1));
+  }
+  return Math.min(...ends.map((p) => RAYS.filter((d) => { ray.set(p, d); for (let i = 0; i < T.length; i += 9) if (ray.intersectTriangle(a.set(T[i], T[i + 1], T[i + 2]), b.set(T[i + 3], T[i + 4], T[i + 5]), c.set(T[i + 6], T[i + 7], T[i + 8]), false, hit)) return true; return false; }).length / RAYS.length));
+}
+
+/** window.__rules = [{from, to, names, gaps: [[a, b]], inside: [[a, b]]}] (scripts/telemetry.py sets it): only what those need, and no picture is drawn */
+function ruleTelemetry(things, at, t, sceneId) {
+  const now = window.__rules.filter((r) => r.from - 1e-3 <= t && t <= r.to + 1e-3), names = {}, S = {}, pairs = {};
+  for (const n of new Set(now.flatMap((r) => r.names))) {
+    const [who, ...rest] = n.split('.'), part = rest.join('.'), a = things.find((q) => q.n === who); if (!a) continue;   // not in this scene
+    let o = part ? a.M?.part?.(part) : objectOf(a); if (part && !o?.isObject3D) o = objectOf(a)?.getObjectByName(part);
+    let s = o?.isObject3D ? shapeOf(o) : null;
+    if (part && !o) try { s = pointShape(at({ c: { at: n } }).clone()); o = objectOf(a); } catch { s = null; }   // a place on a person
+    if (!s) { names[n] = { missing: true }; continue; }
+    S[n] = s; names[n] = { visible: shown(o), c: s.centre.toArray().map(fine), q: s.q.toArray().map(fine), half: s.half.toArray().map(fine), box: [s.box.min.toArray().map(fine), s.box.max.toArray().map(fine)] };
+  }
+  const both = (key, f) => { for (const [a, b] of now.flatMap((r) => r[key])) if (S[a] && S[b] && names[a].visible && names[b].visible) { const k = `${a}|${b}`; (pairs[k] ||= {})[key] ??= f(a, b); } };
+  both('gaps', (a, b) => fine(gapOf(S[a], S[b])));
+  if (Math.round(t * 30) % 3 === 0 || now.some((r) => r.to - r.from < 0.2)) {
+    const L = lumens(things);
+    // a gut's wall moves in its shader: its centre line is the truth
+    both('inside', (a, b) => { const own = L.filter((l) => l.gut === b); if (own.length) return nearest(S[a].centre, own).distance <= 1.05 * nearest(S[a].centre, own).radius ? 1 : 0; return +enclosureOf(S[a], S[b]).toFixed(3); });
+  }
+  return { t: +t.toFixed(3), scene: sceneId, names, pairs };
+}
+
 /** call after the scene is posed and the camera placed for time t */
 export function frameTelemetry(renderer, scene, camera, things, at, t, sceneId) {
   scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+  if (window.__rules) return ruleTelemetry(things, at, t, sceneId);
   const L = lumens(things), cover = coverage(renderer, scene, camera, things);
   const list = things.map((a, i) => {
     const o = objectOf(a), visible = !!o && shown(o), box = new THREE.Box3(); if (o) box.setFromObject(o);

@@ -9,7 +9,8 @@ Probe checks run on whatever a visible thing's userData.probe() reports:
   tools   {bead, tip_to_bead_m, grip, opening, events}
   xray    {magnet_frac_of_abdomen}
 TRUE_3D_DEPTH reads director_plan.json; FOLEY_VISUAL_SYNC reads data/cues.json; bead motion is read from the bead's world box.
-film.json "probe_checks": [names below], only for things the film has: a named check with no probe to read fails."""
+film.json "probe_checks": [names below], only for things the film has: a named check with no probe to read fails.
+Rules, for any topic: director_plan.json "rules" of a beat (its spoken window) or of the whole film; see references/science.md, "Any topic"."""
 import hashlib, json, math, re, sys, tempfile
 from pathlib import Path
 
@@ -107,6 +108,199 @@ def probe_fails(samples, gullet_at=None, declared=(), cuts=(), cues=None, organi
     except (KeyError, TypeError) as e: fail('BAD_PROBE', 'events', 0, f'wrong shape: {e!r}')
     return list(bad.values())
 
+# ---- rules for any topic: which named things touch, hold, drive or follow each other ----
+FPS = 30
+# rule -> how many names it takes (None: one or more)
+RULES = dict(inside=2, touches=2, apart=2, moves_only_with=2, meshes=2, follows=1, continuous=None)
+OPTIONS = dict(inside=('behind',), touches=('at', 'within'), apart=(), moves_only_with=('within',), meshes=('teeth', 'same_way', 'within'), follows=('within',), continuous=('max_step',))
+TOUCH, ENCLOSED, LOOSE, TEETH, RADII = 0.04, 0.5, 0.05, 0.05, 0.15   # share of the smaller thing's size; share of directions; free travel, share of its size; ratio errors
+
+def rule_kind(r): return next((k for k in RULES if k in r), None) if isinstance(r, dict) else None
+
+def names_of(r):
+    k = rule_kind(r); v = r[k]
+    return [v[0], *[x for x in v[1] if isinstance(x, str)]] if k == 'follows' else [x for x in v if isinstance(x, str)]
+
+def rule_problem(r):
+    """-> what is wrong with how a rule is written, or None"""
+    k = rule_kind(r); num = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool); text = lambda x: isinstance(x, str) and bool(x.strip())
+    if not k: return f'{json.dumps(r)}: a rule is one of {", ".join(RULES)}'
+    v = r[k]; extra = [o for o in r if o not in (k, 'from', 'to', *OPTIONS[k])]
+    if extra: return f'{k}: "{extra[0]}" is not an option; there are {", ".join(["from", "to", *OPTIONS[k]])}'
+    if any(not (num(r[o]) or text(r[o])) for o in ('at', 'from', 'to') if o in r): return f'{k}: at, from and to are a second of the film or words of the line'
+    if any(not (num(r[o]) and r[o] >= 0) for o in ('within', 'max_step') if o in r): return f'{k}: within and max_step are metres'
+    if not isinstance(v, list) or not v or not text(v[0]): return f'{k}: needs a list that starts with a name'
+    if k == 'follows':
+        way = v[1] if len(v) == 2 else None
+        if not isinstance(way, list) or len(way) < 2 or not (all(map(text, way)) or all(isinstance(p, list) and len(p) == 3 and all(map(num, p)) for p in way)): return 'follows: [a, [thing, thing, ...]] in order, or [a, [[x, y, z], ...]]'
+        return None
+    names = v[:2] if k == 'apart' else v
+    if not all(map(text, names)) or (RULES[k] and len(names) != RULES[k]) or len(set(names)) != len(names): return f'{k}: needs {RULES[k] or "one or more"} different names'
+    if k == 'apart' and not (len(v) == 3 and num(v[2]) and v[2] > 0): return 'apart: [a, b, the smallest gap in metres]'
+    if 'behind' in r and not (isinstance(r['behind'], str) and re.fullmatch('[+-][xyz]', r['behind'])): return 'inside: behind is the side the cut faces: "+z", "-x", ...'
+    if 'teeth' in r and not (isinstance(r['teeth'], list) and len(r['teeth']) == 2 and all(num(n) and n > 0 for n in r['teeth'])): return 'meshes: teeth is [teeth of a, teeth of b]'
+
+def plan_of(P): return json.loads((P / 'director_plan.json').read_text()) if (P / 'director_plan.json').exists() else {}
+
+def plan_key(P):
+    D = plan_of(P); return hashlib.md5(json.dumps([D.get('rules'), [[b.get('say'), b.get('rules')] for b in D.get('beats', [])]], sort_keys=True).encode()).hexdigest()
+
+def rule_windows(P):
+    """-> [(where, rule, start, end)]; start None: its words are not said there. Badly written rules are left to director_check.py"""
+    D = plan_of(P); B = D.get('beats', [])
+    if not D.get('rules') and not any(b.get('rules') for b in B): return []
+    L = json.loads((P / 'data/lines.json').read_text()); W = json.loads((P / 'data/words.json').read_text()); end = L['duration'] - 1 / FPS
+    # in order, so a line that is said twice finds its own place; a silent beat lies between its neighbours
+    spans, i = [], 0
+    for b in B:
+        got = windows([b], W[i:], L['lines'])[0][1:] if b.get('say') else (None, None)
+        if got[0] is not None: i = next(k for k in range(i, len(W)) if W[k]['s'] == got[0]) + len(b['say'].split())
+        spans.append([*got, bool(b.get('say'))])
+    for k, s in enumerate(spans):
+        if s[0] is None and not s[2]: s[:2] = max([q[1] for q in spans[:k] if q[1]], default=0), min([q[0] for q in spans[k + 1:] if q[0] is not None], default=end)
+    out = []
+    for where, rules, a, z in [('film', D.get('rules') or [], 0, end), *((f'beat {n}', b.get('rules') or [], s[0], s[1]) for n, (b, s) in enumerate(zip(B, spans), 1))]:
+        for r in rules:
+            if rule_problem(r): continue
+            def when(v, other):
+                if v is None or a is None: return other
+                return v if not isinstance(v, str) else windows([dict(say=v)], [w for w in W if a - 1e-6 <= w['s'] <= z], L['lines'])[0][1]
+            f, t = (when(r['at'], None),) * 2 if 'at' in r else (when(r.get('from'), a), when(r.get('to'), z))
+            out.append((where, r, *((None, None) if f is None or t is None else (round(max(0, f), 3), round(min(t, end), 3)))))
+    return out
+
+def turned(p, q):
+    """the turn from quaternion p to q -> its axis times its angle, in the world"""
+    (a, b, c, d), (x, y, z, w) = p, q; a, b, c = -a, -b, -c
+    v = [w * a + x * d + y * c - z * b, w * b - x * c + y * d + z * a, w * c + x * b - y * a + z * d]; s = w * d - x * a - y * b - z * c
+    n = math.hypot(*v); k = 2 * math.atan2(n, abs(s)) / n * (1 if s >= 0 else -1) if n > 1e-9 else 0
+    return [k * i for i in v]
+
+def dot(a, b): return sum(x * y for x, y in zip(a, b))
+def size(x): return 2 * max(x['half'])
+def off_box(p, x):
+    """from a point to the box that turns with a thing"""
+    return math.hypot(*[max(0, abs(d) - h) for d, h in zip(turned_back(x['q'], [a - b for a, b in zip(p, x['c'])]), x['half'])])
+
+def along(p, way):
+    """-> (distance from a polyline, how far along it)"""
+    best, done = (math.inf, 0), 0
+    for a, b in zip(way, way[1:]):
+        ab = [j - i for i, j in zip(a, b)]; n = math.hypot(*ab); k = min(1, max(0, dot([j - i for i, j in zip(a, p)], ab) / (n * n))) if n else 0
+        best = min(best, (math.dist(p, [i + k * j for i, j in zip(a, ab)]), done + k * n), key=lambda x: x[0]); done += n
+    return (*best, done)
+
+def rule_fail(r, S, cuts):
+    """-> (time, why) at the first place where the samples break the rule, or None. S: the samples of its window, one a frame"""
+    k = rule_kind(r); N = names_of(r); a, b = N[0], N[1] if len(N) > 1 else None
+    if not S: return 0, 'no picture was measured in its window'
+    for n in N:
+        got = [q['names'][n] for q in S if n in q['names']]
+        if not got: return S[0]['t'], f'nothing named "{n}" is in the scene'
+        if any(x.get('missing') for x in got): return S[0]['t'], f'"{n}" has no such part: name the mesh or part in the model'
+        if k != 'follows' and not any(x['visible'] for x in got): return S[0]['t'], f'"{n}" is never visible'
+    seen = lambda q, *n: all(q['names'].get(m, {}).get('visible') for m in n); pair = lambda q, key: q['pairs'].get(f'{a}|{b}', {}).get(key)
+    both = [q for q in S if b and seen(q, a, b)]
+    if k in ('inside', 'touches', 'apart', 'moves_only_with', 'meshes') and not both: return S[0]['t'], f'"{a}" and "{b}" are never visible together'
+    reach = lambda q: r.get('within', TOUCH * min([s for s in (size(q['names'][a]), size(q['names'][b])) if s] or [1]))
+    steps = [(p, q) for p, q in zip(S, S[1:]) if p['scene'] == q['scene'] and q['t'] - p['t'] < 1.6 / FPS and not any(p['t'] < c <= q['t'] + 1e-3 for c in cuts)]
+    if k == 'inside':
+        for q in both:
+            x, y, share = q['names'][a], q['names'][b], pair(q, 'inside')
+            if share is not None and share < ENCLOSED: return q['t'], f'"{a}" is not inside "{b}": its worst end has the wall on {share:.0%} of its sides, want {ENCLOSED:.0%}'
+            if r.get('behind'):
+                s, i = (1 if r['behind'][0] == '+' else -1), 'xyz'.index(r['behind'][1]); front = lambda v: max(s * v['box'][0][i], s * v['box'][1][i])
+                if front(x) > front(y) + 0.02 * size(x): return q['t'], f'"{a}" sticks {front(x) - front(y):.3f} m out of the cut face of "{b}" ({r["behind"]})'
+    if k == 'touches':
+        for q in both:
+            if pair(q, 'gaps') > reach(q): return q['t'], f'"{a}" is {pair(q, "gaps"):.3f} m from "{b}", touching is under {reach(q):.3f}'
+    if k == 'apart':
+        for q in both:
+            if pair(q, 'gaps') < r[k][2]: return q['t'], f'"{a}" is {pair(q, "gaps"):.3f} m from "{b}", want at least {r[k][2]}'
+    def travel(p, q, n):
+        x, y = p['names'][n], q['names'][n]; return math.dist(x['c'], y['c']) + math.hypot(*turned(x['q'], y['q'])) * size(y) / 2
+    if k == 'moves_only_with':
+        free = total = 0
+        for p, q in steps:
+            if not seen(p, a) or not seen(q, a): continue
+            far = travel(p, q, a); total += far; why = None
+            if not seen(p, b) or not seen(q, b): why = f'"{b}" is not there'
+            elif min(pair(p, 'gaps'), pair(q, 'gaps')) > reach(q): why = f'"{b}" is {pair(q, "gaps"):.3f} m away'
+            elif travel(p, q, b) < 0.1 * far * min(1, size(q['names'][b]) / (size(q['names'][a]) or 1)): why = f'"{b}" stands still'
+            else:
+                A, B = ([j - i for i, j in zip(p['names'][n]['c'], q['names'][n]['c'])] for n in (a, b)); la, lb = math.hypot(*A), math.hypot(*B)
+                if la > 0.5 * far and lb > 0.9 * travel(p, q, b) and dot(A, B) < -0.2 * la * lb: why = f'"{b}" goes the other way'
+            if why: free += far
+            if why and free > LOOSE * (size(q['names'][a]) or 0.1): return q['t'], f'"{a}" moves while {why}'
+        if total <= LOOSE * (size(both[0]['names'][a]) or 0.1): return S[0]['t'], f'"{a}" never moves, so nothing shows that "{b}" drives it'
+    if k == 'meshes':
+        bad, n = [], 0
+        for p, q in steps:
+            if not seen(p, a, b) or not seen(q, a, b): continue
+            dt = q['t'] - p['t']; wa, wb = (turned(p['names'][m]['q'], q['names'][m]['q']) for m in (a, b)); fa, fb = math.hypot(*wa) / dt, math.hypot(*wb) / dt
+            if max(fa, fb) < 0.1: continue
+            n += 1
+            if min(fa, fb) < 0.02: bad.append((q['t'], f'"{b if fb < fa else a}" stands still while "{a if fb < fa else b}" turns')); continue
+            def radius(m, w):
+                x = q['names'][m]; u = [abs(i) for i in turned_back(x['q'], w)]; return max(h for i, h in enumerate(x['half']) if i != u.index(max(u)))
+            want = r['teeth'][1] / r['teeth'][0] if 'teeth' in r else radius(b, wb) / radius(a, wa); cos = dot(wa, wb) / math.hypot(*wa) / math.hypot(*wb)
+            if not r.get('same_way') and pair(q, 'gaps') > reach(q): bad.append((q['t'], f'"{a}" and "{b}" turn {pair(q, "gaps"):.3f} m apart'))
+            elif abs(cos) > 0.5 and (cos > 0) != bool(r.get('same_way')): bad.append((q['t'], f'"{a}" and "{b}" turn {"the same way" if cos > 0 else "opposite ways"}'))
+            elif abs(fa / fb / want - 1) > (TEETH if 'teeth' in r else RADII): bad.append((q['t'], f'"{a}" turns {fa / fb:.2f} times as fast as "{b}", their {"teeth" if "teeth" in r else "radii"} ask for {want:.2f}'))
+        if not n: return S[0]['t'], f'neither "{a}" nor "{b}" turns'
+        if len(bad) > 0.1 * n: return bad[0]
+    if k == 'follows':
+        track = [q for q in S if seen(q, a)]; way = r[k][1]
+        if not track: return S[0]['t'], f'"{a}" is never visible'
+        near = lambda q: r.get('within', size(q['names'][a]) / 2 or 0.05)
+        if isinstance(way[0], str):
+            last, before = -1, None
+            for n in way:
+                t = next((q['t'] for q in track if n in q['names'] and off_box(q['names'][a]['c'], q['names'][n]) <= near(q)), None)
+                if t is None: return track[-1]['t'], f'"{a}" never reaches "{n}"'
+                if t < last: return t, f'"{a}" is at "{n}" before "{before}"'
+                last, before = t, n
+        else:
+            most = 0
+            for i, q in enumerate(track):
+                off, done, whole = along(q['names'][a]['c'], way)
+                if off > near(q): return q['t'], f'"{a}" is {off:.3f} m off its path'
+                if i == 0 and done > near(q): return q['t'], f'"{a}" starts {done:.3f} m along its path, not at its start'
+                if done < most - near(q): return q['t'], f'"{a}" goes back along its path'
+                most = max(most, done)
+            if whole - most > near(q): return q['t'], f'"{a}" stops {whole - most:.3f} m before the end of its path'
+    if k == 'continuous':
+        mid = lambda v: sorted(v)[len(v) // 2] if v else 0
+        for n in N:
+            Q = [q for q in S if seen(q, n)]
+            # a thing that vanishes and comes back elsewhere jumps too; a new shot or scene may place it anew
+            D = [None if p['scene'] != q['scene'] or any(p['t'] < c <= q['t'] + 1e-3 for c in cuts) or (q['t'] - p['t'] > 1.6 / FPS and any(p['t'] < o['t'] < q['t'] and n not in o['names'] for o in S)) else math.dist(p['names'][n]['c'], q['names'][n]['c']) for p, q in zip(Q, Q[1:])]
+            for i, d in enumerate(D):
+                if d is None: continue
+                if 'max_step' in r: ok = d <= r['max_step']
+                else:   # fast is fine; a jump stands out from the frames before and after it
+                    lo, hi = i, i
+                    while lo > 0 and i - lo < 5 and D[lo - 1] is not None: lo -= 1
+                    while hi < len(D) - 1 and hi - i < 5 and D[hi + 1] is not None: hi += 1
+                    ok = d <= 0.5 * (size(Q[i]['names'][n]) or 0.1) or d <= 5 * max(mid(D[lo:i]), mid(D[i + 1:hi + 1]))
+                if not ok: return Q[i + 1]['t'], f'"{n}" jumps {d:.3f} m in one frame'
+
+def turned_back(q, v):
+    """a world direction, seen from a thing that is turned by q"""
+    x, y, z, w = -q[0], -q[1], -q[2], q[3]; t = [2 * (y * v[2] - z * v[1]), 2 * (z * v[0] - x * v[2]), 2 * (x * v[1] - y * v[0])]
+    return [v[0] + w * t[0] + y * t[2] - z * t[1], v[1] + w * t[1] + z * t[0] - x * t[2], v[2] + w * t[2] + x * t[1] - y * t[0]]
+
+def check_rules(P):
+    D = plan_of(P); bad = [f'RULE {w}: {e}' for w, R in [('film', D.get('rules') or []), *((f'beat {i}', b.get('rules') or []) for i, b in enumerate(D.get('beats', []), 1))] for r in R if (e := rule_problem(r))]
+    if bad or not (R := rule_windows(P)): return bad
+    T = P / 'data/scene_telemetry.json'; T = json.loads(T.read_text()) if T.exists() else {}
+    if T.get('film') != film_key(P) or T.get('plan') != plan_key(P): return ['RULES: the film or the rules changed since the last look: run film.py look']
+    for w, r, a, z in R:
+        if a is None: bad.append(f'RULE {w}: {json.dumps(r)}: its words are not said there'); continue
+        if z < a: bad.append(f'RULE {w}: {json.dumps(r)}: ends before it starts'); continue
+        if e := rule_fail(r, [q for q in T.get('rules', []) if a - 0.02 <= q['t'] <= z + 0.02], T.get('cuts', [])): bad.append(f'RULE {w}: {rule_kind(r)} at {e[0]:.1f}s: {e[1]}')
+    return bad
+
 def organic_windows(P):
     """the spoken windows of director_plan.json's organic beats that promise three layers of depth"""
     plan = P / 'director_plan.json'
@@ -128,7 +322,7 @@ def check_probes(P, F):
 def check(P):
     """-> (fails, warnings)"""
     bad, warn = check_chain(P)
-    return bad + check_probes(P, json.loads((P / 'film.json').read_text())), warn
+    return bad + check_probes(P, json.loads((P / 'film.json').read_text())) + check_rules(P), warn
 
 def check_chain(P):
     F = json.loads((P / 'film.json').read_text()); dag = F.get('causality_dag')
@@ -165,7 +359,48 @@ def check_chain(P):
                 if l['distance'] > REACH * l['radius']: bad.append(f'stage {s["id"]}: "{n}" floats outside {l["gut"]} at {t:.1f}s: {l["distance"]:.3f} m from the centre line, radius {l["radius"]:.3f}'); break
     return bad, []
 
+def rule_test():
+    """a passing and a failing case for each rule"""
+    def spin(ang, axis=(0, 0, 1)): return [*(math.sin(ang / 2) * i for i in axis), math.cos(ang / 2)]
+    def film(t1, frames=31, cuts=(), scene=0, gap=0.0, share=1.0, **things):   # things: name -> f(second) -> (centre, quaternion, half sizes[, visible])
+        S = []
+        for i in range(frames):
+            t = i / FPS; N = {}
+            for n, f in things.items():
+                c, q, h, *v = f(t); N[n] = dict(visible=v[0] if v else True, c=list(c), q=list(q), half=list(h), box=[[a - b for a, b in zip(c, h)], [a + b for a, b in zip(c, h)]])
+            g = gap(t) if callable(gap) else gap; S.append(dict(t=round(t, 3), scene=0, names=N, pairs={f'{a}|{b}': dict(gaps=g, inside=share) for a in N for b in N if a != b}))
+        e = rule_fail(t1, S, cuts); return e[1] if e else ''
+    still, S1 = spin(0), (.1, .1, .1); at = lambda *c: lambda t: (c, still, S1); ab = dict(a=at(0, 0, 0), b=at(.2, 0, 0))
+    inside = dict(inside=['a', 'b']); assert film(inside, **ab) == '' and 'not inside' in film(inside, share=.4, **ab)
+    cut = dict(inside, behind='+z'); big = lambda t: ((0, 0, 0), still, (.5, .5, .1)); assert film(cut, a=at(0, 0, 0), b=big) == '' and 'cut face' in film(cut, a=at(0, 0, .05), b=big) and film(dict(inside, behind='-z'), a=at(0, 0, .05), b=big) == ''
+    touch = dict(touches=['a', 'b']); assert film(touch, gap=.007, **ab) == '' and 'touching is under' in film(touch, gap=.02, **ab) and film(dict(touch, within=.03), gap=.02, **ab) == ''
+    apart = dict(apart=['a', 'b', .1]); assert film(apart, gap=.11, **ab) == '' and 'at least' in film(apart, gap=.09, **ab)
+    go = lambda x0, v: lambda t: ((x0 + v * t, 0, 0), still, S1); push = dict(moves_only_with=['a', 'b'])
+    assert film(push, a=go(0, .5), b=go(.2, .5)) == '' and 'stands still' in film(push, a=go(0, .5), b=go(.2, 0)) and 'away' in film(push, gap=.1, a=go(0, .5), b=go(.2, .5)) and 'other way' in film(push, a=go(0, .5), b=go(.2, -.5)) and 'never moves' in film(push, **ab)
+    wheel = lambda r, w, x=0: lambda t: ((x, 0, 0), spin(w * t), (r, r, .05)); gears = lambda wb, r=dict(meshes=['a', 'b']), **k: film(r, a=wheel(.1, 4), b=wheel(.2, wb, .3), **k)
+    assert gears(-2) == '' and 'same way' in gears(2) and 'times as fast' in gears(-4) and 'stands still' in gears(0) and 'apart' in gears(-2, gap=.1) and 'neither' in film(dict(meshes=['a', 'b']), **ab)
+    assert gears(-2, dict(meshes=['a', 'b'], teeth=[10, 20])) == '' and 'teeth' in gears(-2, dict(meshes=['a', 'b'], teeth=[10, 25])) and gears(2, dict(meshes=['a', 'b'], same_way=True), gap=.3) == ''
+    tip = lambda t: ((0, 0, 0), spin(4 * t, (1, 0, 0)), (.05, .1, .1)); assert film(dict(meshes=['a', 'b']), a=tip, b=lambda t: ((0, .3, 0), spin(-2 * t, (1, 0, 0)), (.05, .2, .2))) == '', 'any axis'
+    way = dict(follows=['a', ['m', 's']]); stops = dict(m=at(0, 0, 0), s=at(1, 0, 0)); assert film(way, a=go(0, 1), **stops) == '' and 'before' in film(way, a=go(1, -1), **stops) and 'never reaches "s"' in film(way, a=go(0, .5), **stops)
+    line = dict(follows=['a', [[0, 0, 0], [1, 0, 0]]]); assert film(line, a=go(0, 1)) == '' and 'off its path' in film(line, a=at(0, .2, 0)) and 'before the end' in film(line, a=go(0, .5)) and 'not at its start' in film(line, a=go(.5, .5))
+    jump = lambda t: ((0 if t < .5 else 1, 0, 0), still, S1); one = dict(continuous=['a'])
+    assert film(one, a=go(0, 9)) == '' and 'jumps' in film(one, a=jump) and film(one, cuts=[.5], a=jump) == '' and film(one, a=lambda t: ((max(0, t - .5) * 9, 0, 0), still, S1)) == '', 'a fast start is no jump'
+    assert 'jumps' in film(one, a=lambda t: (*jump(t), not .4 < t < .6)) and 'jumps' in film(dict(one, max_step=.01), a=go(0, 1))
+    assert 'nothing named' in film(dict(continuous=['z']), **ab) and 'never visible' in film(one, a=lambda t: (*jump(t), False))
+    for r in (inside, cut, touch, dict(touch, at='go'), apart, push, way, line, one, dict(meshes=['a', 'b'], teeth=[9, 9])): assert rule_problem(r) is None, r
+    for r in ({}, 'x', dict(inside=['a']), dict(touches=['a', 'a']), dict(apart=['a', 'b']), dict(follows=['a', 'b']), dict(continuous=[]), dict(touch, near=1), dict(cut, behind='z'), dict(meshes=['a', 'b'], teeth=[1]), dict(touch, at=[])): assert rule_problem(r), r
+    with tempfile.TemporaryDirectory() as d:
+        P = Path(d); (P / 'data').mkdir(); save = lambda n, x: (P / n).write_text(json.dumps(x)); save('film.json', {})
+        save('data/lines.json', dict(duration=4, lines=[dict(start=0, end=1.5), dict(start=2, end=3.5)])); save('data/words.json', [dict(w=w, line=l, s=s, e=s + .4) for w, l, s in (('go', 0, 0), ('now', 0, .5), ('go', 1, 2), ('now', 1, 2.5))])
+        plan = lambda *r: save('director_plan.json', dict(rules=[one], beats=[dict(say='go now'), dict(say='go now', rules=list(r))]))
+        plan(dict(touch, at='now'), dict(touch, **{'from': 'now'}), dict(touch, at='never')); assert [x[2:] for x in rule_windows(P)] == [(0, 3.967), (2.5, 2.5), (2.5, 3.5), (None, None)]
+        plan(touch); assert 'run film.py look' in check_rules(P)[0]
+        N = {n: dict(visible=True, c=[0, 0, 0], q=still, half=S1) for n in 'ab'}; S = [dict(t=round(i / FPS, 3), scene=0, names=N, pairs={'a|b': dict(gaps=.5)}) for i in range(119)]
+        save('data/scene_telemetry.json', dict(film=film_key(P), plan=plan_key(P), cuts=[], rules=S)); assert len(e := check_rules(P)) == 1 and e[0].startswith('RULE beat 2: touches at 2.0s'), e
+        plan(dict(touch, at='now')); assert 'run film.py look' in check_rules(P)[0]
+
 def self_test():
+    rule_test()
     with tempfile.TemporaryDirectory() as d:
         P = Path(d); (P / 'data').mkdir()
         lines = [dict(start=0, end=2), dict(start=2, end=4)]

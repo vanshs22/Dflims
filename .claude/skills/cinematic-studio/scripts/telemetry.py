@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Used by film.py: write() makes camera_log.json and data/scene_telemetry.json, contact() the beat sheet, triplets() the start/middle/end sheet.
 Usage: telemetry.py --self-test"""
-import json, re, shutil, sys
-from causality_check import film_key, windows
+import json, re, shutil, subprocess, sys, tempfile
+from pathlib import Path
+from causality_check import FPS, film_key, names_of, plan_key, rule_kind, rule_windows, windows
 
 def times(P, F):
     """30 moments spread over the film, and 3 inside each causality stage's spoken window (12 when it is a swallow or a clamp)"""
@@ -22,6 +23,20 @@ def events_of(samples):
     """-> [(name, t)] from every probe, in time order"""
     return sorted({(e['name'], e['t']) for q in samples for x in q['things'] for e in (x.get('probe') or {}).get('events', [])}, key=lambda e: e[1])
 
+def rule_jobs(R):
+    """what the page must measure for the plan's rules, and at which frames"""
+    J = []
+    for _, r, a, z in R:
+        if a is None: continue
+        n, k = names_of(r), rule_kind(r)
+        J.append(dict([('from', a), ('to', z)], names=n, gaps=[n[:2]] if k in ('touches', 'apart', 'moves_only_with', 'meshes') else [], inside=[n[:2]] if k == 'inside' else []))
+    return J, sorted({round(k / FPS, 3) for j in J for k in range(round(j['from'] * FPS), round(j['to'] * FPS) + 1)})
+
+def rule_samples(P, ask):
+    J, T = rule_jobs(rule_windows(P)); out = []
+    for i in range(0, len(T), 150): out += ask(f'(window.__rules = {json.dumps(J)}, __film.telemetry({json.dumps(T[i:i + 150])}))')
+    return out
+
 def write(P, F, run):
     def ask(js): return json.loads(run(['node', 'tools/capture.mjs', 'eval', js], P, QS='&res=0.1&aa=0'))
     (P / 'data/scene_telemetry.json').unlink(missing_ok=True)
@@ -30,7 +45,7 @@ def write(P, F, run):
     if more: samples = sorted(samples + ask(f'__film.telemetry({json.dumps(more)})'), key=lambda q: q['t'])
     run(['node', 'tools/capture.mjs', 'cues'], P, QS='&res=0.1&aa=0')   # data/cues.json, for FOLEY_VISUAL_SYNC
     (P / 'camera_log.json').write_text(json.dumps(dict(fps=30, frames=ask('__film.cameraLog(30)'))))
-    (P / 'data/scene_telemetry.json').write_text(json.dumps(dict(film=film_key(P), samples=samples, cuts=ask('__film.cuts()'))))
+    (P / 'data/scene_telemetry.json').write_text(json.dumps(dict(film=film_key(P), samples=samples, cuts=ask('__film.cuts()'), plan=plan_key(P), rules=rule_samples(P, ask))))
 
 def beat_times(lines, duration, want=16, most=18):
     """the middle of every spoken line; the longest lines get more until there are `want`; never more than `most`"""
@@ -73,9 +88,27 @@ def triplets(P, run):
             im = Image.open(d / f't{t:.2f}.jpg').resize((360, 640)); ImageDraw.Draw(im).text((8, 8), f'{i + 1}{"abc"[k]}', fill='white', stroke_width=3, stroke_fill='black', font_size=28); S.paste(im, (k * 366, i * 652))
     S.save(out); print(out)
 
+def shape_test(three):
+    """in node: the surface measurements behind the rules"""
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / 't.mjs').write_text((Path(__file__).resolve().parent.parent / 'overlay/telemetry.js').read_text().replace("from 'three'", f"from '{three.as_uri()}'"))
+        js = """import assert from 'node:assert'; import * as THREE from 'THREE_URL'; import { shapeOf, gapOf, enclosureOf, pointShape } from './t.mjs';
+          const M = new THREE.MeshBasicMaterial(), put = (g, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(g, M); m.position.set(x, y, z); return m; }, near = (a, b, e = 0.004) => assert(Math.abs(a - b) < e, `${a} is not ${b}`);
+          const ball = (r, ...p) => shapeOf(put(new THREE.SphereGeometry(r, 32, 24), ...p)), box = (w, h, l, ...p) => shapeOf(put(new THREE.BoxGeometry(w, h, l), ...p));
+          near(gapOf(ball(.1), ball(.1, .3)), .1); near(gapOf(box(1, 1, 1), ball(.1, .8, .2, .1)), .2); near(gapOf(box(1, .1, .1), box(.1, 1, .1)), 0, .004); near(gapOf(pointShape(new THREE.Vector3(0, .7, 0)), box(1, 1, 1)), .2);
+          const pipe = (len) => shapeOf(put(new THREE.CylinderGeometry(.2, .2, 2, 48, 1, true, 0, len)));   // starts at +z, runs to +x
+          assert(enclosureOf(ball(.1), pipe(Math.PI * 2)) >= .5 && enclosureOf(ball(.1, .3), pipe(Math.PI * 2)) < .5 && enclosureOf(ball(.1, .17), pipe(Math.PI * 2)) < .5, 'whole pipe');
+          assert(enclosureOf(ball(.05, .08), pipe(Math.PI)) >= .5 && enclosureOf(ball(.05, -.08), pipe(Math.PI)) < .5, 'cut pipe');
+          const thing = new THREE.Group(), spin = new THREE.Group(); thing.add(spin); spin.add(put(new THREE.BoxGeometry(.4, .4, .1))); spin.rotation.z = .5; thing.position.x = 2; const s = shapeOf(thing); near(s.half.x, .2); near(s.centre.x, 2); near(s.q.z, Math.sin(.25));
+          const cut = put(new THREE.SphereGeometry(.2, 32, 24)); cut.material = new THREE.MeshBasicMaterial({ clippingPlanes: [new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)] }); assert(shapeOf(cut).box.max.z < .02, 'the cut half is gone');"""
+        subprocess.run(['node', '--input-type=module', '-e', js.replace('THREE_URL', three.as_uri())], cwd=d, check=True)
+
 def self_test():
-    import tempfile
-    from pathlib import Path
+    from film import STUDIO
+    if STUDIO and (three := next(STUDIO.glob('projects/*/vendor/three.module.js'), None)): shape_test(three)
+    else: print('no engine: the surface measurements were not tested')
+    J, T = rule_jobs([('beat 1', dict(meshes=['g.a', 'g.b']), 1.0, 1.1), ('beat 1', dict(inside=['a', 'b']), 1.0, 1.0), ('beat 2', dict(continuous=['a']), None, None)])
+    assert J[0]['names'] == ['g.a', 'g.b'] and J[0]['gaps'] == [['g.a', 'g.b']] and J[1]['inside'] == [['a', 'b']] and len(J) == 2 and T == [1.0, 1.033, 1.067, 1.1]
     assert dense([1.0], 9)[0] == 0.5 and len(dense([1.0], 9)) == 31 and dense([0.0], 1)[0] == 0
     with tempfile.TemporaryDirectory() as d:
         P = Path(d); (P / 'data').mkdir()

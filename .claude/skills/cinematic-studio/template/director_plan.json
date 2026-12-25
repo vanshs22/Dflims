@@ -3,6 +3,51 @@
   {
    "say": "If a child swallows two magnets,",
    "shot_kind": "organic",
+   "parts": [
+    "magnet",
+    "mouth",
+    "gullet"
+   ],
+   "links": [
+    [
+     "magnet",
+     "mouth",
+     "starts inside it, closed in by the lips"
+    ],
+    [
+     "magnet",
+     "gullet",
+     "squeezed down inside it"
+    ]
+   ],
+   "state_changes": [
+    [
+     "magnet",
+     "in the mouth",
+     "in the upper gullet"
+    ],
+    [
+     "mouth",
+     "open",
+     "shut"
+    ]
+   ],
+   "rules": [
+    {
+     "follows": [
+      "magnet",
+      [
+       "mouth",
+       "gullet"
+      ]
+     ]
+    },
+    {
+     "continuous": [
+      "magnet"
+     ]
+    }
+   ],
    "physical_logic_check": {
     "starts_at": "first magnet held between the lips of an open mouth",
     "moved_by": "the tongue presses it back, then the throat muscles squeeze it down",
@@ -34,6 +79,73 @@
   {
    "say": "they can pull together through the gut.",
    "shot_kind": "xray",
+   "parts": [
+    "magnet_a",
+    "magnet_b",
+    "loop_a",
+    "loop_b"
+   ],
+   "links": [
+    [
+     "magnet_a",
+     "loop_a",
+     "lies inside it"
+    ],
+    [
+     "magnet_b",
+     "loop_b",
+     "lies inside it"
+    ],
+    [
+     "loop_a",
+     "loop_b",
+     "walls pressed together by the magnets"
+    ]
+   ],
+   "state_changes": [
+    [
+     "loop_a",
+     "clear of the other loop",
+     "pinched against it"
+    ],
+    [
+     "magnet_a",
+     "apart from the other magnet",
+     "facing it across two walls"
+    ],
+    [
+     "magnet_b",
+     "apart from the other magnet",
+     "facing it across two walls"
+    ]
+   ],
+   "rules": [
+    {
+     "inside": [
+      "magnet_a",
+      "loop_a"
+     ]
+    },
+    {
+     "inside": [
+      "magnet_b",
+      "loop_b"
+     ]
+    },
+    {
+     "touches": [
+      "loop_a",
+      "loop_b"
+     ],
+     "from": "through the gut"
+    },
+    {
+     "continuous": [
+      "magnet_a",
+      "magnet_b"
+     ]
+    }
+   ],
    "physical_logic_check": {
     "starts_at": "two magnets in two separate bowel loops",
     "moved_by": "magnetic attraction across both walls",
