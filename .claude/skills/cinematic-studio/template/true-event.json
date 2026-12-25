@@ -666,7 +666,8 @@
        "over": 0,
        "sfx": false
       }
-     ]
+     ],
+     "required_label": true
     },
     {
      "say": "But then the hose comes loose.",
@@ -1404,7 +1405,8 @@
        "gain": 0.4,
        "dur": 1.2
       }
-     ]
+     ],
+     "required_label": true
     },
     {
      "say": "Then he opens his eyes.",

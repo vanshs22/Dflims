@@ -160,7 +160,8 @@
      "music": {
       "level": 0.8,
       "on": 0
-     }
+     },
+     "required_label": true
     }
    ]
   },
@@ -514,7 +515,8 @@
        "on": "slides",
        "gain": 0.5
       }
-     ]
+     ],
+     "required_label": true
     }
    ]
   },

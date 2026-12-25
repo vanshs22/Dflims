@@ -132,7 +132,8 @@
       "text": "Real case, 2023",
       "on": "crackled",
       "for": 1.7
-     }
+     },
+     "required_label": true
     }
    ]
   },
@@ -534,14 +535,6 @@
       "gain": 0.75,
       "amount": 0.7
      },
-     "big": {
-      "gauge": 20,
-      "text": "up to",
-      "base": "normal sneeze",
-      "on": "climb",
-      "over": 1.25,
-      "for": 2.0
-     },
      "tag": {
       "text": "Doctors’ estimate",
       "on": "no",
@@ -565,11 +558,11 @@
       "on": "normal",
       "delay": 0.42,
       "for": 0.62
-     }
+     },
+     "required_label": true
     },
     {
      "say": "And his windpipe ripped open.",
-     "callout": {"at": "man.neckfront", "text": "TEAR", "on": "ripped", "for": 1.5},
      "key": "ripped",
      "see": "the tube bursts: ragged flaps fly outward and white air jets from the hole",
      "cam": {
@@ -642,12 +635,6 @@
     {
      "say": "The hole was smaller than a grain of rice.",
      "key": "rice",
-     "big": {
-      "text": "2 mm",
-      "on": "hole",
-      "for": 1.3,
-      "size": 190
-     },
      "see": "a grain of rice next to the torn hole: the hole is smaller",
      "cam": [
       {
@@ -1028,16 +1015,6 @@
        "gain": 0.45
       }
      ],
-     "big": {
-      "count": [
-       1,
-       5
-      ],
-      "label": "WEEK",
-      "on": 0,
-      "over": 1.7,
-      "for": 3.2
-     },
      "sfx": [
       {
        "play": "notification-success-chime",
