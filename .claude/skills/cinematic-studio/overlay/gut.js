@@ -85,8 +85,8 @@ export function gut(c) {
     for (const n of ['position', 'aCentre', 'aAxis', 'aArcS']) g[n].needsUpdate = true; lip.geometry.computeVertexNormals();
   }
   const spot = new THREE.Object3D(), mouth = new THREE.Object3D(); spot.name = 'pinch'; group.add(spot, mouth);   // mouth: where the hole is
-  if (typeof c.fluid === 'number' && c.fluid) group.add(liquid(at, dir, NS, NT, Math.min(1, c.fluid)));
-  else if (c.fluid) { const a = at.findIndex((f) => f.u >= c.fluid.from), b = at.findLastIndex((f) => f.u <= c.fluid.to); group.add(liquid(at.slice(a, b + 1), (i, j) => dir(i + a, j), b - a, NT, c.fluid.share, face)); }
+  if (typeof c.fluid === 'number' && c.fluid) group.add(liquid(at, dir, NS, NT, Math.min(1, c.fluid), null, U.uTime));
+  else if (c.fluid) { const a = at.findIndex((f) => f.u >= c.fluid.from), b = at.findLastIndex((f) => f.u <= c.fluid.to); group.add(liquid(at.slice(a, b + 1), (i, j) => dir(i + a, j), b - a, NT, c.fluid.share, face, U.uTime)); }
   group.userData.rest = at.map((f) => f.p); const lumen = group.userData.lumen = { points: at.map((f) => f.p.clone()), radius: R };
 
   const keys = { peristalsis: [], pinch: [], ischemia: [], tear: [] };
@@ -141,11 +141,21 @@ export function gut(c) {
 // what a stomach holds: the hollow again, a little smaller, everything above the level pressed flat onto it
 // shortcut: it does not follow peristalsis or a pinch; give it the wall's deformation if a film squeezes a full stomach
 // "face": the front is cut flat where the window is, like a tank's glass, so it never bulges out of the opening
-function liquid(at, dir, NS, NT, share, face) {
+function liquid(at, dir, NS, NT, share, face, uTime) {
   const low = Math.min(...at.map((f) => f.p.y - f.r)), level = low + share * (Math.max(...at.map((f) => f.p.y + f.r)) - low), pos = [], idx = [];
   at.forEach((f, i) => { for (let j = 0; j <= NT; j++) { const p = f.p.clone().addScaledVector(dir(i, j), i && i < NS ? f.r * 0.93 : 0); if (face) p.addScaledVector(face, -Math.max(0, p.clone().sub(f.p).dot(face) - f.r * 0.3)); pos.push(p.x, Math.min(p.y, level), p.z); } });
   for (let i = 0; i < NS; i++) for (let j = 0; j < NT; j++) { const a = i * (NT + 1) + j, b = a + NT + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: '#E8930C', emissive: '#7A3A00', emissiveIntensity: 0.45, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.6 }));
+  // faint caustics: the light net a moving surface throws through the liquid, cells sized to the vessel
+  const uCell = { value: 3.5 / Math.max(1e-4, at.reduce((s, f) => s + f.r, 0) / at.length) };
+  m.material.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { uTime, uCell });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vC;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvC = position;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uTime, uCell; varying vec3 vC;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { vec3 q = vC * uCell; q += 0.7 * sin(q.yzx * 1.3 + uTime * vec3(0.9, 1.1, 0.7));
+    totalEmissiveRadiance += vec3(1.0, 0.72, 0.3) * 0.28 * pow(max(0.0, 1.0 - abs(sin(q.x) + sin(q.y + uTime * 0.8) + sin(q.z)) / 1.2), 4.0); }`);
+  };
+  m.material.customProgramCacheKey = () => 'fluid-caustics';
   m.name = 'fluid'; m.userData.level = level; return m;
 }
