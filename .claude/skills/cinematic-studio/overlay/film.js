@@ -20,6 +20,7 @@ import { spray, SPRAYS, softDepth } from './spray.js';
 import { atmosphere, basePost } from './atmosphere.js';
 import { xrayTorso, xrayAll } from './xray_shader.js';
 import { head } from './swallow.js';
+import { grasper, tray, theatre } from './tools.js';
 import { LANDS, water, crowd } from './lands.js';
 import { car, clinic, body as insideBody, skinBlock } from './worlds.js';
 
@@ -121,7 +122,7 @@ const LATE = { nod: 0.08, turnHead: 0.08, elbow: 0.06, wrist: 0.1, hand: 0.16, c
 /** things made of several parts. Each returns { group, mats, update(amount, t) } */
 const MODELS = {
   xray: xrayTorso, head,
-  planet, lock, helmet, build, water, crowd, custom, gut, leak,
+  planet, lock, helmet, build, water, crowd, custom, gut, leak, grasper, tray, theatre,
   /** air made visible: thin lines rushing up and parting round whatever sits at the middle, as strong and long as it is fast, gone when it rests. "stick": "<thing>" keeps them on it; "size" about 3x the thing */
   airflow: (c) => {
     const g = new THREE.Group(), N = 7, U = { uT: { value: 0 }, uK: { value: 1 }, uC: { value: new THREE.Color(c.color || '#BFEFFF') } };
@@ -215,7 +216,7 @@ export const VERBS = {
     glow: [0.5, (a, e, t, d) => glowKey(a, e, t, d, e.to, e.amount)],
     // true falling: "on" is the moment it LANDS. "onto": a place or thing (nothing = the floor). "drag": top speed m/s. "over": seconds the fall is seen for
     // "slowmo": the last "near" metres take this many seconds, so the eye sees it arrive
-    fall: [0, (a, e, t, d) => { a.falls.push({ land: t, onto: e.onto, from: e.from, over: d, drag: e.drag || 0, bounce: e.sink ? 0 : e.bounce ?? 0.35, sink: e.sink || 0, tumble: e.tumble ?? 0, slowmo: e.slowmo || 0, near: e.near ?? 0.45 }); a.falls.sort((x, y) => x.land - y.land); }],
+    fall: [0, (a, e, t, d) => { a.falls.push({ land: t, stay: !!e.stay, onto: e.onto, from: e.from, over: d, drag: e.drag || 0, bounce: e.sink ? 0 : e.bounce ?? 0.35, sink: e.sink || 0, tumble: e.tumble ?? 0, slowmo: e.slowmo || 0, near: e.near ?? 0.45 }); a.falls.sort((x, y) => x.land - y.land); }],
     // it flies apart into pieces that fall and stay. "inside": colour of what was in it
     break: [0, (a, e, t) => { a.broke = { t, n: e.pieces ?? 26, power: e.power ?? 1, inside: e.inside }; }],
     // a part flies in from "from" metres away and is seated on the word
@@ -228,6 +229,8 @@ export const VERBS = {
     run: [1, (a, e, t, d) => a.tr.run.key(t, d, e.speed ?? 0.5)], stop: [0.8, (a, e, t, d) => a.tr.run.key(t, d, 0)], flow: [0.5, (a, e, t, d) => a.tr.flow.key(t, d, e.amount ?? 1)],
     // a "head" only: two fingers put the bead on the tongue, it is swallowed and stops at the lower end of the gullet
     swallow: [1.6, (a, e, t, d) => { if (!a.M?.swallow) throw new Error(`"swallow": ${a.n} is not a "head"`); a.M.swallow(t, d, e.bead); a.obj.userData.probe = a.M.group.userData.probe; }],
+    // a "grasper": jaws open and shut; "grab" names what rides in them from the moment they shut until they open
+    open: [0.35, (a, e, t, d) => { a.tr.fill.key(t, d, e.amount ?? 1); (a.lets ||= []).push(t); }], close: [0.35, (a, e, t, d) => { a.tr.fill.key(t, d, 0); if (e.grab) (a.grips ||= []).push({ t: t + d, who: [e.grab].flat() }); }],
     // a "gut" only
     peristalsis: [0.6, (a, e, t, d) => gutKey(a, 'peristalsis', t, d, e.amount ?? 1, { speed: e.speed })], pinch: [0.6, (a, e, t, d) => gutKey(a, 'pinch', t, d, e.amount ?? 1, { toward: e.toward, at: e.at })],
     ischemia: [2, (a, e, t, d) => gutKey(a, 'ischemia', t, d, e.amount ?? 1)], tear: [0.8, (a, e, t, d) => gutKey(a, 'tear', t, d, e.amount ?? 1, { at: e.at })],
@@ -396,7 +399,7 @@ export function buildFilm(E, F) {
         if (a.falls) { const f = [...a.falls].reverse().find((q) => q.go && q.start <= t && !a.tr.pos.k.some((k) => k.t > q.start && k.t <= t));
           if (f) { const u = f.d > 0 ? Math.min(1, (t - f.start) / f.d) : 1, p0 = f.go, p1 = f.end, fast = f.H - f.near, s = t - (f.land - f.slowmo);
             const k = (f.slowmo && s > 0 ? fast + f.near * Math.min(1, s / f.slowmo) : fallen(u * f.T, f.drag)) / f.H, across = f.slowmo && s > 0 ? 1 : u; a.obj.position.set(p0.x + (p1.x - p0.x) * across, p0.y + (p1.y - p0.y) * k, p0.z + (p1.z - p0.z) * across);
-            if (t > f.land && f.bounce > 0) { const [y, w] = hop(t - f.land, f.up, f.floor - p1.y, f.bounce); const o = f.away || V(0.58, 0, 0.81); a.obj.position.set(p1.x + 0.43 * o.x * w * Math.min(1, f.up), p1.y + y, p1.z + 0.43 * o.z * w * Math.min(1, f.up)); }
+            if (t > f.land && f.bounce > 0) { const [y, w] = hop(t - f.land, f.up, f.floor - p1.y, f.bounce); const o = f.away || (f.stay ? V() : V(0.58, 0, 0.81)); a.obj.position.set(p1.x + 0.43 * o.x * w * Math.min(1, f.up), p1.y + y, p1.z + 0.43 * o.z * w * Math.min(1, f.up)); }
             if (t > f.land && f.sink) a.obj.position.y -= f.sink * (1 - (1 - Math.min(1, (t - f.land) / f.sunk)) ** 2);   // goes in at the speed it came with and is braked to a stop
             a.obj.rotation.x += f.tumble * Math.PI * 2 * (Math.min(t, f.land) - f.start) * (1 - io((t - f.land) / 0.25)); } }
         if (a.broke && t >= a.broke.t) a.obj.visible = false;
@@ -418,6 +421,10 @@ export function buildFilm(E, F) {
         const touch = ['R', 'L'].flatMap((hand) => { let sum = 0; const m = a.tr['touch' + hand].mix(t); m.sort((x, y) => (x[0] ? 1 : 0) - (y[0] ? 1 : 0)); return m.map(([to, w]) => { sum += w; return to && { hand, how: to.how, k: w / sum, sides: () => ['wingL', 'wingR'].map((q) => cast[to.to.split('.')[0]].P.at(q)), at: () => { const o = onSkin(to.to, t); if (to.how === 'press') { const h = a.P.at('shoulder' + hand).setY(o.y); o.addScaledVector(o.clone().sub(h).normalize(), 0.0045 * Math.sin(t * 9) - 0.002); } return o; } }; }).filter(Boolean); });
         const faces = (least) => a.tr.face.mix(t, io, least).reduce((o, [n, w]) => ({ ...o, [n]: (o[n] || 0) + w }), {});
         a.P.pose(P, faces(0), t, look, touch, eyes, faces(0.45));
+      }
+      for (const a of Object.values(cast)) for (const q of a.grips || []) if (t >= q.t) {   // carried: moved by as much as the jaws have moved since they shut
+        const d = V(...a.tr.pos.at(Math.min(t, ...(a.lets || []).filter((x) => x > q.t)))).sub(V(...a.tr.pos.at(q.t)));
+        for (const n of q.who) { if (!cast[n]?.obj) throw new Error(`"grab": "${n}" is not a thing in the cast`); cast[n].obj.position.add(d); cast[n].obj.updateMatrixWorld(true); }
       }
       for (const a of Object.values(cast)) if (a.kind === 'thing' && a.c.stick) { const to = find(a.c.stick)(); if (a.c.is === 'arrow') a.flat = { to, at: a.obj.position.clone(), q: a.obj.quaternion.clone() }; a.obj.position.add(to); a.obj.updateMatrixWorld(true); }   // rides on a place on someone; its own "at" is the distance from there
     };
@@ -442,7 +449,7 @@ export function buildFilm(E, F) {
             /* on what is really under it, not on the top of its box */ const solid = []; o.obj.children.forEach((c) => c.traverseVisible((m) => m.isMesh && solid.push(m))); const [hit] = new THREE.Raycaster(end.clone().setY(q.max.y + 1), V(0, -1, 0)).intersectObjects(solid, false); if (hit) end.y = hit.point.y; end.add(off); } else { end = find(f.onto)().clone();
             if (o.kind === 'person') { const n = end.clone().sub(o.P.at('head')).normalize(), h = box.getSize(V()).multiplyScalar(0.5); f.away = V(n.x, 0, n.z).normalize(); f.tumble = Math.round(f.tumble * 2 * (f.over || 1)) / 2 / (f.over || 1); end.addScaledVector(n, h.multiply(n).length()).add(V().subVectors(a.obj.position, box.getCenter(V()))); } else end.add(off); } }   // on the skin, touching it from outside, right way up as it lands
           const H = from.y - end.y; if (H <= 0.001) throw new Error(`${a.n} cannot fall: it starts at ${from.y.toFixed(2)} m, not above where it lands (${end.y.toFixed(2)} m). Give "from" or a higher "at"`);
-          f.near = f.slowmo ? Math.min(f.near, H * 0.9) : 0; const T0 = fallTime(H - f.near, f.drag), d = f.over || T0; Object.assign(f, { go: from, end, floor: FLOOR.includes(S.world?.is || 'studio') ? floor : -1e3, H, T: T0, d, start: f.land - f.slowmo - d, sunk: clamp(2 * f.sink / (f.slowmo ? f.near / f.slowmo : (fallen(T0, f.drag) - fallen(T0 - 0.02, f.drag)) / 0.02), 0.12, 0.8), up: Math.min(f.onto ? 0.8 : 1.3, f.bounce * (fallen(T0, f.drag) - fallen(T0 - 0.02, f.drag)) / 0.02) });
+          f.near = f.slowmo ? Math.min(f.near, H * 0.9) : 0; const T0 = fallTime(H - f.near, f.drag), d = f.over || T0; Object.assign(f, { go: from, end, floor: f.stay ? end.y : FLOOR.includes(S.world?.is || 'studio') ? floor : -1e3, H, T: T0, d, start: f.land - f.slowmo - d, sunk: clamp(2 * f.sink / (f.slowmo ? f.near / f.slowmo : (fallen(T0, f.drag) - fallen(T0 - 0.02, f.drag)) / 0.02), 0.12, 0.8), up: Math.min(f.onto ? 0.8 : 1.3, f.bounce * (fallen(T0, f.drag) - fallen(T0 - 0.02, f.drag)) / 0.02) });
         }
       }
     };
