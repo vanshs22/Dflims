@@ -107,6 +107,25 @@ One name per turn of the story, not one per line. An operating-room or daylight 
 - A real, named person is shown with respect: no gore, no invented expression of guilt or stupidity.
 - Pain is a glow and danger is a colour. Blood and wounds make people leave.
 
+## Assets: a real model for any subject
+When the thing matters and `film.py list` has none, fetch one. Then cast it like any prop: `{"is": "prop", "model": "engine", "height": 0.6}` (the command prints its proportions).
+
+```
+fetch_assets.py model engine <url or file> --licence cc0 --credit "Who" --source <its page>
+```
+OBJ, STL, GLB, glTF, also inside a zip (`--member`). It is stood on the floor, y up (`--up z` if it lies on its back), its largest side 1 m, at most 80000 triangles (`--max-tris`). `--color "#C9A27E"` paints an untextured one; `--only body` keeps one OBJ group. Models go to the studio's shared assets, never into git. Credit and licence are logged in `assets/CREDITS.json`: put every CC BY line in the video's description.
+
+Licence: CC0 or CC BY. Non-commercial, no-derivatives and unknown are refused; share-alike needs `--allow-sa`. Read the licence on the model's own page. Never guess it.
+
+Sources that need no account (checked 2026-12-25):
+| Source | For | Licence | Where |
+|---|---|---|---|
+| Poly Haven | furniture, everyday things | CC0 | polyhaven.com (`fetch_assets.py prop`) |
+| ambientCG | scanned food, wood, small things (zip with OBJ) | CC0 | ambientcg.com, "3D models"; `https://ambientcg.com/get?file=3DApple001_LQ-1K-JPG.zip` |
+| MakeHuman base mesh | a human body | CC0 (LICENSE.md) | github.com/makehumancommunity/makehuman, `makehuman/data/3dobjs/base.obj`, `--only body` |
+| BodyParts3D | human anatomy (OBJ, z up: `--up z`) | CC BY 4.0. Credit: "BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International" | dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/ |
+| Wikimedia Commons | STL of many subjects | differs file by file | read each file page |
+
 ## Things that went wrong in our own films
 | What we made | What people saw | What fixed it |
 |---|---|---|
