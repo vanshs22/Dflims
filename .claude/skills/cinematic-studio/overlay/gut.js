@@ -64,7 +64,7 @@ export function gut(c) {
   mat.side = THREE.DoubleSide;   // through a tear the eye meets the far wall from behind, never the backdrop
   const mesh = new THREE.Mesh(build(), mat); mesh.customDepthMaterial = mat.depth; mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
   const group = new THREE.Group(); group.add(mesh);
-  const spot = new THREE.Object3D(); spot.name = 'pinch'; group.add(spot);
+  const spot = new THREE.Object3D(), mouth = new THREE.Object3D(); spot.name = 'pinch'; group.add(spot, mouth);   // mouth: where the hole is
   if (c.fluid) group.add(liquid(at, dir, NS, NT, Math.min(1, c.fluid)));
   group.userData.rest = at.map((f) => f.p); group.userData.lumen = { points: at.map((f) => f.p.clone()), radius: R };
 
@@ -73,7 +73,7 @@ export function gut(c) {
   let toward = null, speed = 1, where = 0.5;
   const O = {
     group, mats: [mat],
-    part: (n) => (n === 'pinch' ? spot : undefined),
+    part: (n) => (n === 'pinch' ? spot : n === 'hole' ? mouth : undefined),
     /** a verb: from t, over d seconds, to "amount" */
     key(name, t, d, amount, more = {}) { keys[name].push({ t, d, v: amount }); keys[name].sort((a, b) => a.t - b.t); if (more.toward) toward = more.toward; if (more.speed != null) speed = more.speed; if (more.at != null) where = more.at; },
     update(fill, t = 0) {
@@ -96,6 +96,7 @@ export function gut(c) {
       if (win && (keys.tear.length || keys.ischemia.some((k) => k.v > 0.92)) && shut?.[0] !== f.u) { shut = [f.u, rt * 2.2]; mesh.geometry.dispose(); mesh.geometry = build(); }
       U.uTear.value = hole; U.uTearR.value = rt * hole; U.uTearC.value.copy(f.p).addScaledVector(d, f.r + W * 0.5);
       group.userData.lumen.points.forEach((p, i) => p.copy(at[i].p).addScaledVector(to, U.uShift.value * Math.exp(-(((at[i].u - f.u) * len / (U.uPinchW.value * 1.7)) ** 2))));
+      mouth.position.copy(U.uTearC.value).addScaledVector(to, U.uShift.value);
       spot.position.copy(f.p).addScaledVector(to, U.uShift.value).addScaledVector(face, f.r);
     },
     prepass: mat.sssPass && ((renderer, camera) => mat.sssPass(renderer, mesh, camera)),

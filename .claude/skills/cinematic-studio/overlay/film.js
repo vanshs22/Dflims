@@ -11,6 +11,7 @@ import { moveAt, drift, easeCubic } from './camera_rig.js';
 import { relight, presetFor } from './lighting.js';
 import { cutaway, glower } from './cutaway.js';
 import { gut } from './gut.js';
+import { leak } from './leak.js';
 import { frameTelemetry } from './telemetry.js';
 import { physical, translucent } from './quality.js';
 import { person, POSES, mixPose, REGIONS, ORGANS } from './person.js';
@@ -120,7 +121,7 @@ const LATE = { nod: 0.08, turnHead: 0.08, elbow: 0.06, wrist: 0.1, hand: 0.16, c
 /** things made of several parts. Each returns { group, mats, update(amount, t) } */
 const MODELS = {
   xray: xrayTorso, head,
-  planet, lock, helmet, build, water, crowd, custom, gut,
+  planet, lock, helmet, build, water, crowd, custom, gut, leak,
   /** air made visible: thin lines rushing up and parting round whatever sits at the middle, as strong and long as it is fast, gone when it rests. "stick": "<thing>" keeps them on it; "size" about 3x the thing */
   airflow: (c) => {
     const g = new THREE.Group(), N = 7, U = { uT: { value: 0 }, uK: { value: 1 }, uC: { value: new THREE.Color(c.color || '#BFEFFF') } };
