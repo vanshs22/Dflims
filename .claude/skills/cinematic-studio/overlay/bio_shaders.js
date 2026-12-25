@@ -11,10 +11,10 @@ const DEFORM = `
 #define GRIP_MAX ${GRIP_MAX}
 attribute vec3 aCentre, aAxis; attribute float aArcS, aLayer;
 uniform float uWaveAmp, uPhase, uWaveLen, uPinchS, uPinchW, uPinchAmt, uShift, uPinchR, uTear, uTearR, uIschemia;
-uniform vec3 uPinchDir, uTearC;
+uniform vec3 uPinchDir, uTearC; uniform vec2 uCalm;   // uCalm: from, to along the tube where no wave runs
 vec3 gutMove(vec3 p, vec3 c, float s) {
   vec3 d = p - c;
-  d *= 1.0 - uWaveAmp * pow(max(0.0, sin((s / uWaveLen - uPhase) * 6.28318)), 4.0);
+  d *= 1.0 - uWaveAmp * (1.0 - smoothstep(uCalm.x, uCalm.x + 0.1, s) * (1.0 - smoothstep(uCalm.y, uCalm.y + 0.1, s))) * pow(max(0.0, sin((s / uWaveLen - uPhase) * 6.28318)), 4.0);
   d *= 1.0 + 0.16 * smoothstep(0.75, 0.95, uIschemia) * exp(-pow(distance(p, uTearC) / (uPinchW * 0.55), 2.0));   // the dead spot goes soft and sags out
   // the clamp: the wall facing the other bead is pressed onto one plane and thinned to THIN of itself, then the whole tube is squashed
   float x = (s - uPinchS) / uPinchW, x2 = x * x, g = exp(-x2 * x2) * uPinchAmt, len = length(d) + 1e-6, e = dot(d, uPinchDir);
@@ -44,18 +44,18 @@ function swap(src, chunk, code) { if (!src.includes(chunk)) throw new Error(`bio
 /** opts: { twoPassSSS (false: one-pass wrapped light, right for CPU rendering), scale (lumen radius, sizes the capillaries), ...material fields }.
  *  material.bio holds the uniforms. material.sssPass(renderer, mesh, camera) before each frame when twoPassSSS. material.depth = the matching shadow material. */
 export function createBiologicalTissueMaterial({ twoPassSSS = false, scale = 0.1, ...opts } = {}) {
-  const U = { uWaveAmp: { value: 0 }, uPhase: { value: 0 }, uWaveLen: { value: 0.3 }, uPinchS: { value: 0 }, uPinchW: { value: 0.1 }, uPinchAmt: { value: 0 }, uPinchR: { value: scale }, uWall: { value: scale * 0.4 }, uDeadC: { value: new THREE.Vector3(1e4, 0, 0) }, uTearT: { value: new THREE.Vector3(1, 0, 0) }, uTearN: { value: new THREE.Vector3(0, 0, 1) }, uBeads: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uShift: { value: 0 }, uPinchDir: { value: new THREE.Vector3(1, 0, 0) },
+  const U = { uWaveAmp: { value: 0 }, uPhase: { value: 0 }, uWaveLen: { value: 0.3 }, uCalm: { value: new THREE.Vector2(1e5, 1e5) }, uRidge: { value: new THREE.Vector2(1, 0) }, uPinchS: { value: 0 }, uPinchW: { value: 0.1 }, uPinchAmt: { value: 0 }, uPinchR: { value: scale }, uWall: { value: scale * 0.4 }, uDeadC: { value: new THREE.Vector3(1e4, 0, 0) }, uTearT: { value: new THREE.Vector3(1, 0, 0) }, uTearN: { value: new THREE.Vector3(0, 0, 1) }, uBeads: { value: [new THREE.Vector4(0, 0, 0, 0), new THREE.Vector4(0, 0, 0, 0)] }, uShift: { value: 0 }, uPinchDir: { value: new THREE.Vector3(1, 0, 0) },
     uTear: { value: 0 }, uTearR: { value: 0 }, uTearC: { value: new THREE.Vector3(1e4, 0, 0) }, uIschemia: { value: 0 }, uTime: { value: 0 }, uFreq: { value: 2.2 / scale }, uBack: { value: null }, uRes: { value: new THREE.Vector2(1, 1) } };
   const m = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, clearcoat: 0.9, clearcoatRoughness: 0.1, sheen: 0.22, sheenColor: new THREE.Color('#ffc4be'), envMapIntensity: 0.7, ...opts });
   m.bio = U; const key = `bio-tissue-${twoPassSSS ? 2 : 1}`; m.customProgramCacheKey = () => key;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
-    let v = swap(sh.vertexShader, '#include <common>', '#include <common>\nvarying vec3 vRest, vMoved; varying float vArc, vLayer;\n' + DEFORM);
+    let v = swap(sh.vertexShader, '#include <common>', '#include <common>\nvarying vec3 vRest, vMoved; varying float vArc, vLayer; varying vec3 vAlong;\n' + DEFORM);
     v = swap(v, '#include <beginnormal_vertex>', NORMAL);
-    sh.vertexShader = swap(v, '#include <begin_vertex>', 'vec3 transformed = p0; vRest = position; vMoved = p0; vArc = aArcS; vLayer = aLayer;');
+    sh.vertexShader = swap(v, '#include <begin_vertex>', 'vec3 transformed = p0; vRest = position; vMoved = p0; vArc = aArcS; vLayer = aLayer; vAlong = normalMatrix * aAxis;');
     let f = swap(sh.fragmentShader, '#include <common>', `#include <common>
-varying vec3 vRest, vMoved; varying float vArc, vLayer;
-uniform float uTear, uTearR, uIschemia, uTime, uFreq, uWall; uniform vec3 uTearC, uTearT, uTearN, uDeadC; uniform vec4 uBeads[2]; uniform sampler2D uBack; uniform vec2 uRes;
+varying vec3 vRest, vMoved; varying float vArc, vLayer; varying vec3 vAlong;
+uniform float uTear, uTearR, uIschemia, uTime, uFreq, uWall; uniform vec3 uTearC, uTearT, uTearN, uDeadC; uniform vec4 uBeads[2]; uniform vec2 uRidge; uniform sampler2D uBack; uniform vec2 uRes;
 float gDead, gWet, gHollow;
 float tearEdge(float a) { return 1.0 + 0.2 * sin(2.0 * a + 0.6) + 0.13 * sin(3.0 * a + 2.1) + 0.09 * sin(5.0 * a + 0.9) + 0.06 * sin(9.0 * a + 4.0) + 0.035 * sin(17.0 * a + 1.0); }
 ` + NOISE);
@@ -69,6 +69,9 @@ float tearEdge(float a) { return 1.0 + 0.2 * sin(2.0 * a + 0.6) + 0.13 * sin(3.0
     if (!rim && tearD < 1.0) discard;
   }
   // everything spreads from the clamp contact (uDeadC), rho in lumen radii: flow stops first, the colour follows it, the middle dies last
+  // the lining stands in circular folds: dark between them (the normal follows below). uRidge: spacing in metres, strength
+  float fold = vArc / uRidge.x * 6.28318 + 1.6 * (vn(vRest * uFreq * 0.7) - 0.5);
+  if (vLayer < 0.01) diffuseColor.rgb *= 1.0 - 0.5 * uRidge.y * pow(0.5 - 0.5 * sin(fold), 2.0);
   float I = uIschemia, ragged = 1.1 * (fbm(vRest * uFreq * 0.8) - 0.5) + 0.35 * (vn(vRest * uFreq * 3.0) - 0.5), rho = distance(vRest, uDeadC) * uFreq / 2.2 + ragged;
   float stopR = 3.2 * smoothstep(0.0, 0.6, I), plumR = 2.9 * smoothstep(0.08, 0.72, I), deadR = 1.5 * smoothstep(0.7, 0.95, I);
   float still = smoothstep(0.0, 0.06, I) * (1.0 - smoothstep(stopR - 0.5, stopR, rho));
@@ -76,7 +79,7 @@ float tearEdge(float a) { return 1.0 + 0.2 * sin(2.0 * a + 0.6) + 0.13 * sin(3.0
   float dead = smoothstep(0.7, 0.9, I) * (1.0 - smoothstep(deadR - 0.9, deadR + 0.1, rho));
   if (uTear > 0.01) dead = max(dead, 0.9 * (1.0 - smoothstep(0.9, 2.3, tearD + 1.5 * ragged)));
   vec3 base = diffuseColor.rgb, shade = vec3(0.75) + 0.24 * layer;
-  diffuseColor.rgb = mix(base, vec3(0.5, 0.3, 0.3) * shade, 0.45 * still);
+  diffuseColor.rgb = mix(base, vec3(0.86, 0.68, 0.6) * shade, 0.8 * still);
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.2, 0.035, 0.17), vec3(0.11, 0.02, 0.13), fbm(vRest * uFreq * 1.3)) * shade, 0.92 * plum);
   diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.018, 0.004, 0.012), vec3(0.05, 0.01, 0.022), fbm(vRest * uFreq * 1.7)), dead);
   gDead = max(0.5 * plum, 0.85 * dead);
@@ -94,7 +97,8 @@ float tearEdge(float a) { return 1.0 + 0.2 * sin(2.0 * a + 0.6) + 0.13 * sin(3.0
   }
   if (rim) { diffuseColor.rgb = base * (0.45 + 1.1 * fbm(vRest * uFreq * 5.0)); gWet = 1.0; gDead = 0.0; }
   // the shadow a bead throws where it touches
-  for (int i = 0; i < 2; i++) if (uBeads[i].w > 0.0) diffuseColor.rgb *= 1.0 - 0.82 * exp(-max(0.0, distance(vMoved, uBeads[i].xyz) - uBeads[i].w) / (uBeads[i].w * 0.32));`);
+  for (int i = 0; i < 2; i++) if (uBeads[i].w > 0.0) diffuseColor.rgb *= 1.0 - 0.82 * exp(-max(0.0, distance(vMoved, uBeads[i].xyz) - uBeads[i].w) / (uBeads[i].w * 0.45));`);
+    f = swap(f, '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (vLayer < 0.01 && uRidge.y > 0.0) normal = normalize(normal + vAlong * uRidge.y * cos(fold) * (1.0 - gHollow));');
     f = swap(f, '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(mix(roughnessFactor, 0.85, smoothstep(0.08, 0.8, gDead)), 0.14, gWet);');
     // gloss dies with the tissue, and the dark inside mirrors no sky
     f = swap(f, '#include <lights_physical_fragment>', `#include <lights_physical_fragment>

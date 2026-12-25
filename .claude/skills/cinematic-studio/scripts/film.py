@@ -649,7 +649,11 @@ def gut_test(three):
           for (let t = 0; t <= 9; t += 0.1) for (const q of see(t).travellers) assert(q.contact_dist <= q.limit, JSON.stringify([t, q]));
           assert(see(0).junctions.every((q) => q.gap < 1e-4), JSON.stringify(see(0).junctions)); const mid = see(5).travellers; assert(mid[0].loop !== mid[1].loop && !see(8.5).clamped);
           const end = see(12); assert(end.clamped && Math.abs(end.travellers[0].contact_dist - W * 0.232 - 0.026) < 1e-3, JSON.stringify(end)); b.obj.position.x += 0.02; assert(!G.group.userData.probe().clamped, 'a bead that drifts must show');
-          G.key('tear', 9.5, 0.5, 1); G.update(0, 12); assert(G.part('hole').position.distanceTo(G.parts[0].part('hole').position) < 1e-9 && G.part('hole').position.length() > 0.1, 'a "leak" cannot ride on a tract tear');
+          // beads: always inside the hollow and behind the window plane, no jump on the way down into the stomach; the coils have depth
+          b.obj.position.x -= 0.02; let was = null; for (let t = 3; t <= 12; t += 1 / 30) { const q = see(t).travellers; for (const k of q) assert(!k.in_front_of_cut && k.radial < 1, JSON.stringify([t, k])); }
+          for (let t = 0; t <= 2; t += 1 / 30) { const q = see(t).travellers[0]; assert(!was || Math.hypot(...q.pos.map((v, i) => v - was[i])) < 0.2, JSON.stringify([t, q, was])); was = q.pos; }
+          const { PerspectiveCamera } = await import('THREE_URI'), cam = new PerspectiveCamera(30, 9 / 16, 0.1, 50); cam.position.set(0, -0.79, 3.4); cam.lookAt(0, -0.79, 0); G.parts[0].group.children[0].onBeforeRender(null, null, cam); const D = see(12).depth; assert(D.z_range / D.xy_span >= 0.18, JSON.stringify(D));
+          G.key('tear', 9.5, 0.5, 1); G.update(0, 12); assert.deepEqual(G.group.userData.probe().events.map((q) => q.name), ['splash', 'splash', 'clack', 'tear']); assert(G.part('hole').position.distanceTo(G.parts[0].part('hole').position) < 1e-9 && G.part('hole').position.length() > 0.1, 'a "leak" cannot ride on a tract tear');
           for (const p of G.parts) p.rings.forEach((f, i) => { const g = p.rings[i + 1]; if (g) assert(f.T.angleTo(g.T) / f.p.distanceTo(g.p) * (f.r + W) < 1.02, `the wall folds into itself at ${f.u}`); });""".replace('THREE_URI', three.as_uri())
         subprocess.run(['node', '--input-type=module', '-e', js], cwd=d, check=True)
 

@@ -14,6 +14,7 @@ const SHAPES = {
 
 /** c = { path: [[x,y,z],...] (from the thing's "at"), radius: of the hollow (0.1), or [..] spread along the path, wall (0.4 x radius), ribs: depth of the rings as a share of radius,
  *  window: degrees open or {open, from, to (0..1 of the length), face: [x,y,z]}, fluid: how full (0..1 of the height), sss: two-pass light, shape: a name in SHAPES }
+ *  cut: the window is one flat plane this share of the radius in front of the centreline (in place of the edges along the radius), wave: how deep peristalsis squeezes (0.3)
  *  for gi_tract.js: curve (in place of path), radiusAt(u), rings: the u of every ring, span: [first ring, last ring] this piece builds (no end cap where the tube goes on), fluid: {share, from, to} */
 export function gut(c) {
   if (c.shape) { if (!SHAPES[c.shape]) throw new Error(`"gut" "shape": "${c.shape}"? Use ${Object.keys(SHAPES)}`); c = { ...SHAPES[c.shape], ...c }; }
@@ -27,15 +28,18 @@ export function gut(c) {
   all.forEach((f) => { f.r = (c.radiusAt ? c.radiusAt(f.u) : spline ? spline.getPoint(f.u).y : prof[0]) * (1 + (c.ribs ?? 0) * Math.cos((f.u * len * Math.PI * 2) / (R * 1.2))); });
   all.forEach((f, i) => { const a = Math.max(0, i - 1), b = Math.min(NA, i + 1); f.dr = (all[b].r - all[a].r) / ((all[b].u - all[a].u) * len); });
   const at = all.slice(first, last + 1);   // after the slopes, so two pieces share the same normals at their joint
-  const dir = (i, j) => { const q = (j / NT) * Math.PI * 2, f = at[i]; return f.N.clone().multiplyScalar(Math.cos(q)).addScaledVector(f.B, Math.sin(q)); };
-  const nrm = (i, j) => dir(i, j).addScaledVector(at[i].T, -at[i].dr).normalize();
+  // with "cut", the cells next to the window end on its plane at every depth of the wall, so the cut face is flat and shows the full thickness
+  const half = win && c.cut != null ? (Math.ceil((((win.open ?? 130) / 2) * NT) / 360 - 0.5) / NT) * 2 * Math.PI : 0;
+  const turnAt = (i, j, s) => { let q = (j / NT) * Math.PI * 2; if (!half || s == null) return q; q = ((q + 3 * Math.PI) % (2 * Math.PI)) - Math.PI; const a = Math.abs(q), e = Math.acos((c.cut * at[i].r) / (at[i].r + W * s)); return Math.sign(q) * (a < half ? (a / half) * e : e + ((a - half) / (Math.PI - half)) * (Math.PI - e)); };
+  const dir = (i, j, s) => { const q = turnAt(i, j, s), f = at[i]; return f.N.clone().multiplyScalar(Math.cos(q)).addScaledVector(f.B, Math.sin(q)); };
+  const nrm = (i, j, s) => dir(i, j, s).addScaledVector(at[i].T, -at[i].dr).normalize();
   // a cell of the wall that the window takes away; theta 0 looks along "face". Where a tear opens, the window on its side is whole, a slot on the other side keeps showing what is inside: "shut" = [u, half length in m, side]
   let shut = null;
   const gone = (i, j) => { if (!win) return false; const u = (at[Math.max(0, i)].u + at[Math.min(NS, i + 1)].u) / 2; const q = (((j + 0.5 + NT) % NT) / NT) * 360; if (shut && Math.abs(u - shut[0]) * len < shut[1] && (q > 180 ? q - 360 : q) * shut[2] > -18) return false; return u > (win.from ?? 0) && u < (win.to ?? 1) && Math.min(q, 360 - q) < (win.open ?? 130) / 2; };
 
   let A;
   const vert = (i, p, n, col, layer) => { const f = at[i]; A.position.push(p.x, p.y, p.z); A.normal.push(n.x, n.y, n.z); A.color.push(col.r, col.g, col.b); A.aCentre.push(f.p.x, f.p.y, f.p.z); A.aAxis.push(f.T.x, f.T.y, f.T.z); A.aArcS.push(f.u * len); A.aLayer.push(layer); };
-  const wallAt = (i, j, share) => at[i].p.clone().addScaledVector(dir(i, j), at[i].r + W * share);
+  const wallAt = (i, j, share) => at[i].p.clone().addScaledVector(dir(i, j, share), at[i].r + W * share);
   // one quad, corners as (i, j, share), with a given normal per corner; wound to face that normal
   function quad(k, normal, col, layer) {
     const P = k.map(([i, j, s]) => wallAt(i, j, s)), N = k.map(normal), flip = P[1].clone().sub(P[0]).cross(P[2].clone().sub(P[0])).add(P[2].clone().sub(P[0]).cross(P[3].clone().sub(P[0]))).dot(N[0]) < 0;
@@ -46,12 +50,12 @@ export function gut(c) {
   A = { position: [], normal: [], color: [], aCentre: [], aAxis: [], aArcS: [], aLayer: [] };
   for (let i = 0; i < NS; i++) for (let j = 0; j < NT; j++) {
     const k = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
-    if (!gone(i, j)) { quad(k.map((q) => [...q, 0]), ([a, b]) => nrm(a, b).negate(), inner, 0); quad(k.map((q) => [...q, 1]), ([a, b]) => nrm(a, b), outer, 1); }
+    if (!gone(i, j)) { quad(k.map((q) => [...q, 0]), ([a, b, s]) => nrm(a, b, s).negate(), inner, 0); quad(k.map((q) => [...q, 1]), ([a, b, s]) => nrm(a, b, s), outer, 1); }
     // the cut faces: wherever wall meets nothing (window edges and both ends), in the three layer colours
     const faces = [];
     if (!gone(i, j)) {
-      if (gone(i, j + 1)) faces.push([[i, j + 1], [i + 1, j + 1], ([a, b]) => dir(a, b + NT / 4)]);
-      if (gone(i, j - 1)) faces.push([[i, j], [i + 1, j], ([a, b]) => dir(a, b + NT / 4).negate()]);
+      if (gone(i, j + 1)) faces.push([[i, j + 1], [i + 1, j + 1], ([a, b]) => (half ? at[a].N.clone() : dir(a, b + NT / 4))]);
+      if (gone(i, j - 1)) faces.push([[i, j], [i + 1, j], ([a, b]) => (half ? at[a].N.clone() : dir(a, b + NT / 4).negate())]);
       if (i === 0 ? first === 0 : gone(i - 1, j)) faces.push([[i, j], [i, j + 1], ([a]) => at[a].T.clone().negate()]);
       if (i === NS - 1 ? last === NA : gone(i + 1, j)) faces.push([[i + 1, j], [i + 1, j + 1], ([a]) => at[a].T.clone()]);
     }
@@ -93,16 +97,16 @@ export function gut(c) {
     part: (n) => (n === 'pinch' ? spot : n === 'hole' ? mouth : undefined),
     /** a verb: from t, over d seconds, to "amount" */
     key(name, t, d, amount, more = {}) { keys[name].push({ t, d, v: amount }); keys[name].sort((a, b) => a.t - b.t); if (more.toward) toward = more.toward; if (more.speed != null) speed = more.speed; if (more.at != null) where = more.at; if (more.squash != null) squash = more.squash; },
-    rings: at, wall: W, len, uniforms: U, val,
+    rings: at, wall: W, len, uniforms: U, val, keys,
     /** where the wall's shader puts a point p of ring f (tear left out): keep in step with gutMove in bio_shaders.js */
     moved(p, f) {
-      const s = f.u * len, d = p.clone().sub(f.p).multiplyScalar(1 - U.uWaveAmp.value * Math.max(0, Math.sin((s / U.uWaveLen.value - U.uPhase.value) * 6.28318)) ** 4), x = (s - U.uPinchS.value) / U.uPinchW.value;
+      const s = f.u * len, d = p.clone().sub(f.p).multiplyScalar(1 - U.uWaveAmp.value * (1 - ease((s - U.uCalm.value.x) / 0.1) * (1 - ease((s - U.uCalm.value.y) / 0.1))) * Math.max(0, Math.sin((s / U.uWaveLen.value - U.uPhase.value) * 6.28318)) ** 4), x = (s - U.uPinchS.value) / U.uPinchW.value;
       const D = U.uPinchDir.value, R0 = U.uPinchR.value, g = Math.exp(-(x ** 4)) * U.uPinchAmt.value, l = d.length() + 1e-6, was = d.dot(D), inner = (was / l) * Math.min(l, R0);
       const e = was + (Math.min(inner, R0 * FLAT) + (was - inner) * (1 + (THIN - 1) * ease((inner / R0 - 0.45) / (FLAT - 0.45))) - was) * (inner >= 0 ? Math.min(1, g / GRIP_MAX) : 0);
       return d.addScaledVector(D, e * (1 - 0.55 * g) - was).add(f.p).addScaledVector(D, U.uShift.value * Math.exp(-((x / 1.7) ** 4)));
     },
     update(fill, t = 0) {
-      U.uTime.value = t; U.uWaveAmp.value = 0.3 * val('peristalsis', t); U.uPhase.value = t * speed;
+      U.uTime.value = t; U.uWaveAmp.value = (c.wave ?? 0.3) * val('peristalsis', t); U.uPhase.value = t * speed;
       // where the pinch is: the point of this tube nearest to what it is drawn to, else "at"
       let i0 = at.reduce((b, f, i) => (Math.abs(f.u - where) < Math.abs(at[b].u - where) - 1e-9 ? i : b), 0), want = null;
       if (Array.isArray(toward)) want = V(toward);
@@ -113,8 +117,8 @@ export function gut(c) {
       if (Array.isArray(toward)) at.forEach((f, i) => { if (f.p.distanceTo(want) < at[i0].p.distanceTo(want)) i0 = i; });
       const f = at[i0], to = want ? want.clone().sub(f.p) : face.clone().cross(f.T), far = to.length();
       to.normalize(); U.uPinchS.value = f.u * len; U.uPinchDir.value.copy(to);
-      const a = val('pinch', t); U.uPinchAmt.value = a * squash; U.uPinchR.value = f.r;
-      const press = Math.min(1, squash / GRIP_MAX); U.uShift.value = want ? a * Math.max(0, far - (f.r + W + (f.r * (FLAT - 1) + W * (THIN - 1)) * press) * (1 - 0.55 * squash)) : 0;   // the outer faces meet
+      const a = val('pinch', t); U.uPinchAmt.value = squash * ease((a - 0.3) / 0.7); const lean = a < 0 ? a : ease(a / 0.7);   /* the walls lean over to each other first, then go flat */ U.uPinchR.value = f.r;
+      const press = Math.min(1, squash / GRIP_MAX); U.uShift.value = want ? lean * Math.max(0, far - (f.r + W + (f.r * (FLAT - 1) + W * (THIN - 1)) * press) * (1 - 0.55 * squash)) : 0;   // the outer faces meet
       const starved = U.uIschemia.value = val('ischemia', t);
       // the hole opens towards the lens, a little to the squeezed side, on wall the window leaves whole
       const hole = Math.max(val('tear', t), 0.5 * ease((starved - 0.92) / 0.08)), rt = 0.72 * Math.min(f.r, W * 3), phi = (18 * Math.PI) / 180,
@@ -139,7 +143,7 @@ export function gut(c) {
 // "face": the front is cut flat where the window is, like a tank's glass, so it never bulges out of the opening
 function liquid(at, dir, NS, NT, share, face) {
   const low = Math.min(...at.map((f) => f.p.y - f.r)), level = low + share * (Math.max(...at.map((f) => f.p.y + f.r)) - low), pos = [], idx = [];
-  at.forEach((f, i) => { for (let j = 0; j <= NT; j++) { const p = f.p.clone().addScaledVector(dir(i, j), i && i < NS ? f.r * 0.93 : 0); if (face) p.addScaledVector(face, -Math.max(0, p.clone().sub(f.p).dot(face) - f.r * 0.36)); pos.push(p.x, Math.min(p.y, level), p.z); } });
+  at.forEach((f, i) => { for (let j = 0; j <= NT; j++) { const p = f.p.clone().addScaledVector(dir(i, j), i && i < NS ? f.r * 0.93 : 0); if (face) p.addScaledVector(face, -Math.max(0, p.clone().sub(f.p).dot(face) - f.r * 0.3)); pos.push(p.x, Math.min(p.y, level), p.z); } });
   for (let i = 0; i < NS; i++) for (let j = 0; j < NT; j++) { const a = i * (NT + 1) + j, b = a + NT + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
   const m = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial({ color: '#E8930C', emissive: '#7A3A00', emissiveIntensity: 0.45, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.6 }));
