@@ -112,7 +112,7 @@ export function gapOf(A, B) {
     // long edges are walked in small steps: two things can cross far from any corner
     for (const { T, m } of near(X, Y.box, best)) { pts.push(m); for (const [a, b] of [[T.a, T.b], [T.b, T.c], [T.c, T.a]]) { const n = Number.isFinite(step) ? Math.min(400, Math.max(1, Math.ceil(a.distanceTo(b) / step))) : 1; for (let i = 0; i < n; i++) pts.push(line.set(a, b).at(i / n, new THREE.Vector3())); } }
     pts = pts.filter((p) => Y.box.distanceToPoint(p) <= best); const every = Math.ceil(pts.length / 1500);
-    for (let i = 0; i < pts.length; i += every) for (const f of faces) if (pts[i].distanceTo(f.m) - f.r < best) best = Math.min(best, f.T.closestPointToPoint(pts[i], q).distanceTo(pts[i]));
+    for (let i = 0; i < pts.length; i += every) for (const f of faces) if (pts[i].distanceTo(f.m) - f.r < best) { const d = f.T.closestPointToPoint(pts[i], q).distanceTo(pts[i]); if (d < best) best = d; }   // a zero-area face answers NaN: not a distance
   }
   return best;
 }

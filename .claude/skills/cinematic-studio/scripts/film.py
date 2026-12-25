@@ -676,8 +676,17 @@ def mech_test(three):
         (Path(d) / 'mech.mjs').write_text((SKILL / 'overlay/mech.js').read_text().replace("from 'three'", f"from '{three.as_uri()}'"))
         subprocess.run(['node', '--input-type=module', '-e', "import assert from 'node:assert'; import { test } from './mech.mjs'; test(assert);"], cwd=d, check=True)
 
+def gap_test(three):
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / 't.mjs').write_text((SKILL / 'overlay/telemetry.js').read_text().replace("from 'three'", f"from '{three.as_uri()}'"))
+        js = f"""import assert from 'node:assert'; import * as THREE from '{three.as_uri()}'; import {{ gapOf }} from './t.mjs';
+const shape = (g, y) => {{ g = g.toNonIndexed(); g.translate(0, y, 0); const tri = Array.from(g.attributes.position.array), box = new THREE.Box3(); for (let i = 0; i < tri.length; i += 3) box.expandByPoint(new THREE.Vector3(tri[i], tri[i + 1], tri[i + 2])); return {{ tri, box, wide: 0.18 }}; }};
+const pin = new THREE.LatheGeometry([[0, -0.09], [0.043, -0.07], [0.043, 0.09], [0, 0.09]].map(([x, y]) => new THREE.Vector2(x, y)), 24);   // its tips are zero-area faces
+const g = gapOf(shape(pin, 0.97), shape(new THREE.CylinderGeometry(0.043, 0.043, 0.15, 32), 1.135)); assert(g >= 0 && g < 1e-3, 'gap ' + g);"""
+        subprocess.run(['node', '--input-type=module', '-e', js], cwd=d, check=True)
+
 def self_test():
-    if STUDIO and (three := next(STUDIO.glob('projects/*/vendor/three.module.js'), None)): gut_test(three); coverage_test(three); mech_test(three)
+    if STUDIO and (three := next(STUDIO.glob('projects/*/vendor/three.module.js'), None)): gut_test(three); coverage_test(three); mech_test(three); gap_test(three)
     lab = lambda *b: label_problems({'scenes': [{'beats': list(b)}]}); ok = {'big': {'text': 'x'}, 'required_label': True}
     assert lab(ok, ok) == [] and 'stray' in lab({'callout': {'text': 'x'}})[0] and 'at most 2' in lab(ok, ok, ok)[0] and field_problems({'scenes': [{'beats': [ok]}]}) == []
     old = "const chrome = spawn(CHROME, ['--headless=new'], { stdio: 'ignore' });\n  const close = () => { try { ws.close(); } catch {} chrome.kill('SIGKILL'); setTimeout(() => {}); };"; new = capture_patch(old); assert 'xvfb-run' in new and 'ALLOW_SWIFTSHADER' in new and capture_patch(new) == new
