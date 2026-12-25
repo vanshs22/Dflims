@@ -71,7 +71,7 @@ Written before any 3D code, one entry per beat of `film.json`, in order, with th
 | `cutaway_containment_rule` | how far behind the cut rim the thing sits (radial or Z offset), or "n/a" | |
 | `asset_sourcing` | a downloaded mesh, or sculpted geometry of many parts. Never sausage fingers, picket-fence teeth, a torus for a pelvis or a flat intestine | |
 | `atmosphere_and_lighting` | `look`, `target_luma` | luma outside 0.45 to 0.52 |
-| `foley_sync_anchor` | `event` (gulp, splash, clack, tear, grip, tray, xray or null) and `t`, the second it is seen | |
+| `foley_sync_anchor` | `event` (gulp, splash, clack, click, tear, grip, tray, xray or null) and `t`: a word of the line, a probe event name or the second it is seen | |
 | `shot_kind` | organic, world, external_human, xray, object | |
 | `parts` | what matters in the shot, named as in `film.json`: `"pump"`, `"pump.piston"`, `"man.handR"` | no rule names a part |
 | `links` | `[part, part, "how one holds, drives or feeds the other"]` | two or more parts and no link, a link no rule pins |
