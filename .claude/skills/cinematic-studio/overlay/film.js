@@ -15,7 +15,9 @@ import { frameTelemetry } from './telemetry.js';
 import { physical, translucent } from './quality.js';
 import { person, POSES, mixPose, REGIONS, ORGANS } from './person.js';
 import { fibre, FIBRES } from './fibre.js';
-import { spray, SPRAYS } from './spray.js';
+import { spray, SPRAYS, softDepth } from './spray.js';
+import { atmosphere, basePost } from './atmosphere.js';
+import { xrayTorso, xrayAll } from './xray_shader.js';
 import { LANDS, water, crowd } from './lands.js';
 import { car, clinic, body as insideBody, skinBlock } from './worlds.js';
 
@@ -116,6 +118,7 @@ const act = (k) => over(k) - 0.04 * hump(k, 0, 0.42);
 const LATE = { nod: 0.08, turnHead: 0.08, elbow: 0.06, wrist: 0.1, hand: 0.16, curl: 0.2 };
 /** things made of several parts. Each returns { group, mats, update(amount, t) } */
 const MODELS = {
+  xray: xrayTorso,
   planet, lock, helmet, build, water, crowd, custom, gut,
   /** air made visible: thin lines rushing up and parting round whatever sits at the middle, as strong and long as it is fast, gone when it rests. "stick": "<thing>" keeps them on it; "size" about 3x the thing */
   airflow: (c) => {
@@ -306,10 +309,11 @@ export function buildFilm(E, F) {
         a.obj = new THREE.Group(); a.spinner = new THREE.Group(); a.obj.add(a.spinner); sc.add(a.obj); a.mats = [];
         if (c.is === 'prop') { const m = A.models[`${si}:${n}`].scene; m.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(m), z = b.getSize(V()); if (c.height) m.scale.multiplyScalar(c.height / z.y); m.updateMatrixWorld(true); const b2 = new THREE.Box3().setFromObject(m), q = b2.getCenter(V()); m.position.sub(V(q.x, b2.min.y, q.z)); a.spinner.add(m); m.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.material = physical(o.material); a.mats.push(o.material); } }); a.mid = b2.getSize(V()).y / 2; }
         else if (MODELS[c.is]) { a.M = MODELS[c.is](c); a.mats = a.M.mats; const q = Array.isArray(c.size) ? 1 : c.size || 1; a.M.group.scale.setScalar(q); a.M.group.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(a.M.group); a.mid = b.min.y > -0.02 && c.is !== 'stream' && c.is !== 'crowd' && c.is !== 'water' ? (b.min.y + b.max.y) / 2 : 0; a.spinner.add(a.M.group); }   // made standing on its own zero: the camera looks at its middle, not at its feet
-        else if (SHAPES[c.is]) { const m = new THREE.Mesh(SHAPES[c.is](), c.mat ? surfaceLook(c.mat, colour(c.color || 'white')) : new THREE.MeshPhysicalMaterial({ color: colour(c.color || 'white'), roughness: 0.35, clearcoat: 0.6, vertexColors: c.is === 'pencil' })); m.castShadow = m.receiveShadow = c.mat !== 'glass'; m.userData.noAO = c.mat === 'glass'; m.scale.set(...(Array.isArray(c.size) ? c.size : [c.size || 0.3, c.size || 0.3, c.size || 0.3])); a.spinner.add(m); a.mats.push(m.material); a.mid = 0; }
+        else if (SHAPES[c.is]) { const m = new THREE.Mesh(SHAPES[c.is](), c.mat ? surfaceLook(/^xray/.test(c.mat) ? 'plain' : c.mat, colour(c.color || 'white')) : new THREE.MeshPhysicalMaterial({ color: colour(c.color || 'white'), roughness: 0.35, clearcoat: 0.6, vertexColors: c.is === 'pencil' })); m.castShadow = m.receiveShadow = c.mat !== 'glass'; m.userData.noAO = c.mat === 'glass'; m.scale.set(...(Array.isArray(c.size) ? c.size : [c.size || 0.3, c.size || 0.3, c.size || 0.3])); a.spinner.add(m); a.mats.push(m.material); a.mid = 0; }
         else throw new Error(`"${n}" is "${c.is}": use person, prop, organ, ${Object.keys(FIBRES)}, ${Object.keys(SPRAYS)}, ${Object.keys(SHAPES)}, ${Object.keys(MODELS)}`);
         for (const m of a.mats) m.userData = { c: m.color.clone(), e: m.emissive.clone() };
         tr('show', c.hidden ? 0 : 1); tr('size', 1); tr('tilt', c.tilt || 0); tr('tint', [1, 1, 1, 0, 0]); tr('spin', 0); tr('shake', 0); tr('fill', c.fill || 0); tr('run', c.run || 0); tr('flow', c.flow || 0);
+        if (/^xray/.test(c.mat)) { xrayAll(a.spinner, c.mat); a.mats = []; }   // no tint on an X-ray
         if (c.cut) { E.renderer.localClippingEnabled = true; a.recut = cutaway(a.spinner, c.cut); }
       }
       if (kind === 'organ') a.O.g.traverse((o) => { if (o.isMesh) translucent(o.material); });
@@ -329,11 +333,12 @@ export function buildFilm(E, F) {
     /** "size": "fit": just far enough to see the whole thing or part, in all its states */
     const fit = (q, [az, el]) => { const [n, p] = String(q).split('.'), a = cast[n]; if (a?.kind !== 'thing') return a?.kind === 'person' ? 2.1 : 1; const o = p && a.M?.part?.(p), B = new THREE.Box3(); for (const k of o ? [0] : [0, 1, 2]) { a.M?.update?.(k, 0); a.obj.updateMatrixWorld(true); if (o) B.setFromObject(o, true); else partsIn(a).forEach(([, b]) => B.union(b)); } return far(B, [az, el]); };
     const far = (B, [az, el]) => { const z = B.getSize(V()); const c = Math.abs(Math.cos(az * Math.PI / 180)), s = Math.abs(Math.sin(az * Math.PI / 180)), e = el * Math.PI / 180; return Math.max((z.y * Math.cos(e) + (z.x * s + z.z * c) * Math.abs(Math.sin(e))) * 1.4, (z.x * c + z.z * s) * 2, 0.05); };
-    const camKeys = [], hits = [], tags = [], bigs = [], cuts = [], slows = [], splits = [], calls = [];
+    const atmoKeys = [], camKeys = [], hits = [], tags = [], bigs = [], cuts = [], slows = [], splits = [], calls = [];
     /** slow motion: the scene's own clock runs slow, then catches up; voice, captions and camera keep real time */
     const warp = (t) => { for (const q of slows) { const u = t - q.t; if (u > 0 && u < q.d) return q.t + u * q.r; if (u >= q.d && u < 2 * q.d) return q.t + q.d * q.r + (u - q.d) * (2 - q.r); } return t; };
     S.beats.forEach((b, bi) => {
       const li = b.say ? line++ : null, start = li == null ? (T.lines[line - 1]?.end ?? 0) : L(li), id = `scene ${si + 1} beat ${bi + 1}`;
+      if (b.atmosphere) atmoKeys.push({ t: start, name: b.atmosphere });
       const when = (e) => { let t = start; if (typeof e.on === 'number') t += e.on; else if (e.on) { if (li == null) throw new Error(`${id}: "on" needs "say"`); t = Wd(e.on, li) - 0.05; } return Math.max(0, t + (e.delay || 0)); };
       const cams = b.cam ? [].concat(b.cam) : [];
       const doIt = (e, t, now) => {
@@ -501,7 +506,7 @@ export function buildFilm(E, F) {
     const second = (sp, lens, blit) => {
       const cv = ctx.canvas, W2 = cv.width, H2 = cv.height; half.width = W2; half.height = H2 / 2; const x = half.getContext('2d'); x.drawImage(cv, 0, H2 / 4, W2, H2 / 2, 0, 0, W2, H2 / 2);
       const p = sp.fn(), az = (sp.az + drift(t).daz) * Math.PI / 180, el = (sp.el + drift(t).del) * Math.PI / 180, d = sp.h / (2 * Math.tan(cam.fov * Math.PI / 360)); cam.position.set(p.x + d * Math.sin(az) * Math.cos(el), Math.max(0.03, p.y + d * Math.sin(el)), p.z + d * Math.cos(az) * Math.cos(el)); cam.near = Math.min(0.05, d * 0.1); cam.updateProjectionMatrix(); cam.lookAt(p); cam.updateMatrixWorld(true); faceArrows();
-      E.render(sc, cam, { ...lens, focus: d }); blit();
+      if (atm?.soft() || sprays.some((a) => a.S.mesh.visible)) softDepth(E.renderer, sc, cam); E.render(sc, cam, { ...lens, focus: d }); blit();
       const low = document.createElement('canvas'); low.width = W2; low.height = H2 / 2; low.getContext('2d').drawImage(cv, 0, H2 / 4, W2, H2 / 2, 0, 0, W2, H2 / 2);
       ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(half, 0, 0); ctx.drawImage(low, 0, H2 / 2); ctx.fillStyle = '#fff'; ctx.fillRect(0, H2 / 2 - 4, W2, 8);
       (sp.labels || []).slice(0, 2).forEach((s, i) => { ctx.font = `900 ${W2 * 0.06}px Inter`; ctx.textAlign = 'center'; ctx.lineWidth = W2 * 0.012; ctx.strokeStyle = '#14161C'; ctx.strokeText(s, W2 / 2, H2 * (i ? 0.56 : 0.08)); ctx.fillText(s, W2 / 2, H2 * (i ? 0.56 : 0.08)); }); ctx.restore(); place(lens.t);
@@ -530,11 +535,13 @@ export function buildFilm(E, F) {
       for (const q of hits) { const u = t - q.t, a = q.squash && cast[q.squash]; if (!a || u <= 0 || u > 0.6) continue; const b = new THREE.Box3().setFromObject(a.obj, true); if (b.getSize(V()).length() < 0.15) continue;   // a tiny thing raises no dust
         ctx.save(); ctx.fillStyle = '#E9E2D6'; for (let i = 0; i < 14; i++) { const s = i % 2 ? 1 : -1, v = (i * 0.618) % 1, [x, y] = flat(V(s < 0 ? b.min.x : b.max.x, b.min.y, b.max.z)), k = 1 - Math.exp(-u * 7); ctx.globalAlpha = 0.5 * (1 - u / 0.6); ctx.beginPath(); ctx.arc(x + s * (20 + 150 * v) * k, y - (8 + 60 * ((v * 7) % 1)) * k + 40 * u * u, 8 + 26 * v * k, 0, 7); ctx.fill(); } ctx.restore(); }
     };
+    if (S.atmosphere) atmoKeys.unshift({ t: at0, name: S.atmosphere });
+    const atm = atmosphere(W, atmoKeys, S.world?.light ?? 1), sprays = Object.values(cast).filter((a) => a.kind === 'spray' && a.S.D.soft);
     let drawn = false;
     shots.push({ scene: sc, id: `S${String(si + 1).padStart(2, '0')}`, at: at0, note: S.beats.map((b) => b.see).filter(Boolean).join(' / '), transition: si && S.enter && S.enter !== 'wipe' ? { type: S.enter, dur: 0.4 } : undefined, draw(lt, d, t, blit) {
       if (!drawn) { drawn = true; this.draw(lt, d, t, () => {}); }   // the first drawing of a scene comes out slightly different (some positions settle in it): do it twice, so slices join
       const late = Math.max(t - 0.07, Math.min(t, allCuts.filter((c) => c <= t + 1e-6).pop() ?? 0)), people = Object.values(cast).filter((a) => a.kind === 'person'); pose(late); const was = people.map((a) => a.P.headTurn()); pose(t); people.forEach((a, i) => a.P.hairSway(was[i]));   // hair follows the head a moment late
-      const c = place(t); W.aimKey?.(c.p, c.h); for (const a of Object.values(cast)) { a.recut?.(); for (const g of Object.values(a.glows || {})) g.set(...g.k.at(t)); } const lens = { bloom: 0.28, bloomThreshold: 0.9, focus: c.dist, ao: W.ao ?? 0.85, aperture: S.sharp ? 0 : clamp(0.0006 / c.h, 0.0003, 0.0022), maxblur: 0.007, vignette: (MOOD[S.world?.mood] || MOOD.none)[1], grain: 0.012, warm: (MOOD[S.world?.mood] || MOOD.none)[0], aoRadius: clamp(c.h * 0.12, 0.02, 0.2), t }; for (const a of Object.values(cast)) a.M?.prepass?.(E.renderer, cam); E.render(sc, cam, lens); blit(); const sp = splits.find((q) => t >= q.t && t < q.e && !allCuts.some((c) => c > q.t + 0.1 && c <= t)); if (sp) second(sp, lens, blit); marks(t, sp); for (const q of tags) if (t > q.t && t < q.e) { const k = io(Math.min((t - q.t) / 0.25, (q.e - t) / 0.25)); ctx.save(); ctx.globalAlpha = k; ctx.font = '800 56px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(q.text).width + 72; ctx.fillStyle = 'rgba(12,26,38,0.72)'; ctx.beginPath(); ctx.roundRect(540 - w / 2, 236 - 48 - 12 * (1 - k), w, 96, 48); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(q.text, 540, 238 - 12 * (1 - k)); ctx.restore(); } window.__badge = false; for (const q of bigs) if (t >= q.t && t < q.e) { if (!q.gauge) window.__badge = true; drawBig(q, t, q.at && cast[q.at] && flat(cast[q.at].obj.getWorldPosition(V()))); } } });
+      const c = place(t); W.aimKey?.(c.p, c.h); for (const a of Object.values(cast)) { a.recut?.(); for (const g of Object.values(a.glows || {})) g.set(...g.k.at(t)); } const lens = { bloom: 0.28, bloomThreshold: 0.9, focus: c.dist, ao: W.ao ?? 0.85, aperture: S.sharp ? 0 : clamp(0.0006 / c.h, 0.0003, 0.0022), maxblur: 0.007, vignette: (MOOD[S.world?.mood] || MOOD.none)[1], grain: 0.012, warm: (MOOD[S.world?.mood] || MOOD.none)[0], aoRadius: clamp(c.h * 0.12, 0.02, 0.2), t }; if (atm) atm.apply(t, c.p, c.h, c.dist, lens); else basePost(); for (const a of Object.values(cast)) a.M?.prepass?.(E.renderer, cam); if (atm?.soft() || sprays.some((a) => a.S.mesh.visible)) softDepth(E.renderer, sc, cam); E.render(sc, cam, lens); blit(); const sp = splits.find((q) => t >= q.t && t < q.e && !allCuts.some((c) => c > q.t + 0.1 && c <= t)); if (sp) second(sp, lens, blit); marks(t, sp); for (const q of tags) if (t > q.t && t < q.e) { const k = io(Math.min((t - q.t) / 0.25, (q.e - t) / 0.25)); ctx.save(); ctx.globalAlpha = k; ctx.font = '800 56px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(q.text).width + 72; ctx.fillStyle = 'rgba(12,26,38,0.72)'; ctx.beginPath(); ctx.roundRect(540 - w / 2, 236 - 48 - 12 * (1 - k), w, 96, 48); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(q.text, 540, 238 - 12 * (1 - k)); ctx.restore(); } window.__badge = false; for (const q of bigs) if (t >= q.t && t < q.e) { if (!q.gauge) window.__badge = true; drawBig(q, t, q.at && cast[q.at] && flat(cast[q.at].obj.getWorldPosition(V()))); } } });
     // telemetry.js: what is on screen, and where the lens is
     teles.push((t) => { if (t < at0 || t >= sceneEnd()) return null; pose(t); place(t); for (const a of Object.values(cast)) a.recut?.(); return frameTelemetry(E.renderer, sc, cam, Object.values(cast), (a) => find(a.c.at)(), t, si); });
     camLogs.push((t) => { if (t < at0 || t >= sceneEnd()) return null; pose(t); const c = place(t), aim = cam.position.clone().add(cam.getWorldDirection(V()).multiplyScalar(c.dist)).toArray(); return { position: cam.position.toArray(), lookAt: aim, target: aim, fov: cam.fov, scene: si }; });

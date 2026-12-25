@@ -75,7 +75,7 @@ There is no right number of cuts and no right length, with one limit: show a new
 | numbers, ideas | `studio` | objects are the numbers: stacks, crowds, distances |
 
 ## Atmosphere
-A beat may name an `"atmosphere"`:
+A beat or a scene may name an `"atmosphere"`. It sets lights, backdrop, haze, lens blur and tone, and eases into the next one over 0.8 s:
 | Name | Use it for |
 |---|---|
 | `internal_medical_clean` | healthy tissue, before anything goes wrong |
@@ -84,6 +84,8 @@ A beat may name an `"atmosphere"`:
 | `exterior_daylight_haze` | the everyday outside action |
 | `night_mystery_noir` | an unexplained event, a clue, after dark |
 | `mechanical_blueprint_grid` | how a machine or mechanism is put together |
+
+One name per turn of the story, not one per line. An operating-room or daylight atmosphere adds a beam of light by itself.
 
 ## People
 - A person in the picture does something because of what they see: look, reach, recoil, check themselves.

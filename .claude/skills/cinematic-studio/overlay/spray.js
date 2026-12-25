@@ -16,15 +16,30 @@ export const SPRAYS = {   // life s, speed m/s, spread 0..1, gravity, drag, size
   snow: { color: '#FFFFFF', n: 1100, life: 6, speed: 0.55, spread: 0.15, gravity: 0, drag: 0.05, size: 0.022, grow: 0, soft: 1, alpha: 0.95, area: [5, 5] },
   blood: { color: '#B3101C', n: 380, life: 0.9, speed: 0.6, spread: 0.35, gravity: 1.6, drag: 1, size: 0.006, grow: 0, soft: 0, alpha: 1 },
 };
+// soft particles and light cones fade where they meet a surface: one small depth picture of the solid things, taken each frame that needs it
+export const softUniforms = { uDepth: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uNearFar: { value: new THREE.Vector2(0.02, 200) }, uHasDepth: { value: 0 } };
+export const SOFT_GLSL = 'uniform sampler2D uDepth; uniform vec2 uRes, uNearFar; uniform float uHasDepth; float softFade(float z, float w) { if (uHasDepth < 0.5) return 1.0; float d = texture2D(uDepth, gl_FragCoord.xy / uRes).x, n = uNearFar.x, f = uNearFar.y; return clamp((n * f / (f - d * (f - n)) - z) / max(w, 1e-4), 0.0, 1.0); }';
+let rt = null;
+/** call before the frame is rendered; the real materials draw it, so cut skin and moved vertices are as in the picture */
+export function softDepth(renderer, scene, camera) {
+  const s = renderer.getDrawingBufferSize(softUniforms.uRes.value), w = Math.max(1, s.x >> 2), h = Math.max(1, s.y >> 2);
+  if (!rt) rt = new THREE.WebGLRenderTarget(w, h, { depthTexture: new THREE.DepthTexture(w, h) }); else if (rt.width !== w || rt.height !== h) rt.setSize(w, h);
+  const off = []; scene.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && [].concat(o.material).every((m) => m.transparent || !m.depthWrite)) off.push(o); }); off.forEach((o) => (o.visible = false));
+  const was = renderer.getRenderTarget(), sh = renderer.shadowMap.autoUpdate; renderer.shadowMap.autoUpdate = false;
+  softUniforms.uHasDepth.value = 0; softUniforms.uDepth.value = null;   // never read the picture being written
+  renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(was);
+  renderer.shadowMap.autoUpdate = sh; off.forEach((o) => (o.visible = true));
+  softUniforms.uDepth.value = rt.depthTexture; softUniforms.uNearFar.value.set(camera.near, camera.far); softUniforms.uHasDepth.value = 1;
+}
 const h = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
 
 export function spray(kind, o = {}) {
   const D = { ...SPRAYS[kind], ...Object.fromEntries(Object.entries(o).filter(([, v]) => v != null)) }, n = D.n, area = D.area || [0, 0], own = o.color ? null : D.color2, age01 = new Float32Array(n), pos = new Float32Array(n * 3), siz = new Float32Array(n), alp = new Float32Array(n), g = new THREE.BufferGeometry();
   for (const [k, a, s] of [['position', pos, 3], ['aSize', siz, 1], ['aAlpha', alp, 1], ['aAge', age01, 1]]) g.setAttribute(k, new THREE.BufferAttribute(a, s).setUsage(THREE.DynamicDrawUsage));
-  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: D.light ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { uC2: { value: new THREE.Color(own || o.color || D.color) }, uThin: { value: D.thin || 1 }, uC: { value: new THREE.Color(D.color) }, uH: { value: 1920 }, uSoft: { value: D.soft } },
-    vertexShader: 'attribute float aSize; attribute float aAlpha, aAge; uniform float uH; varying float vA, vU; void main(){ vU = aAge; vec4 mv = modelViewMatrix * vec4(position, 1.0); vA = aAlpha; gl_Position = projectionMatrix * mv; gl_PointSize = aAlpha > 0.0 ? max(1.5, aSize * projectionMatrix[1][1] * 0.5 * uH / -mv.z) : 0.0; }',
-    fragmentShader: `uniform vec3 uC, uC2; uniform float uSoft, uThin; varying float vA, vU; void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; q.x *= uThin; float r = dot(q, q); if (r > 1.0 || vA <= 0.0) discard;
-      if (uSoft > 0.5) { gl_FragColor = vec4(mix(uC, uC2, smoothstep(0.1, 0.7, vU)), vA * pow(1.0 - r, 1.6)); return; }
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: D.light ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { ...softUniforms, uC2: { value: new THREE.Color(own || o.color || D.color) }, uThin: { value: D.thin || 1 }, uC: { value: new THREE.Color(D.color) }, uH: { value: 1920 }, uSoft: { value: D.soft } },
+    vertexShader: 'attribute float aSize; attribute float aAlpha, aAge; uniform float uH; varying float vA, vU, vZ, vS; void main(){ vU = aAge; vS = aSize; vec4 mv = modelViewMatrix * vec4(position, 1.0); vA = aAlpha; vZ = -mv.z; gl_Position = projectionMatrix * mv; gl_PointSize = aAlpha > 0.0 ? max(1.5, aSize * projectionMatrix[1][1] * 0.5 * uH / -mv.z) : 0.0; }',
+    fragmentShader: `uniform vec3 uC, uC2; uniform float uSoft, uThin; varying float vA, vU, vZ, vS; ${SOFT_GLSL} void main(){ vec2 q = gl_PointCoord * 2.0 - 1.0; q.x *= uThin; float r = dot(q, q); if (r > 1.0 || vA <= 0.0) discard;
+      if (uSoft > 0.5) { gl_FragColor = vec4(mix(uC, uC2, smoothstep(0.1, 0.7, vU)), vA * pow(max(0.0, 1.0 - r), 1.6) * softFade(vZ, vS)); return; }
       vec3 n = vec3(q.x, -q.y, sqrt(1.0 - r)); float d = 0.55 + 0.45 * max(0.0, dot(n, normalize(vec3(-0.5, 0.7, 0.6)))), s = pow(max(0.0, dot(n, normalize(vec3(-0.35, 0.5, 0.9)))), 40.0), rim = pow(1.0 - n.z, 2.0);
       gl_FragColor = vec4(uC * d + s + 0.25 * rim, vA * (0.62 + 0.38 * rim + s)); }` });
   const mesh = new THREE.Points(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 8; mesh.userData.noAO = true;

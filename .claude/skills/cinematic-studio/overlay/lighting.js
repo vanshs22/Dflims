@@ -23,7 +23,7 @@ function canvas(w, h, draw) { const c = document.createElement('canvas'); c.widt
 export function relight(W, name) {
   if (!name) return W;
   const P = PRESETS[name]; if (!P) throw new Error(`"light": "${name}"? Use ${Object.keys(PRESETS).join(', ')}`);
-  const sc = W.scene, old = []; sc.traverse((o) => { if (o.isDirectionalLight || o.isHemisphereLight || (o.isMesh && o.material.isShadowMaterial)) old.push(o); }); old.forEach((o) => o.removeFromParent());
+  const sc = W.scene, old = []; sc.traverse((o) => { if (o.isMesh && o.material.isShadowMaterial) old.push(o); }); old.forEach((o) => o.removeFromParent());
   sc.fog = null; sc.environmentIntensity = P.env;
   sc.background = canvas(16, 256, (g) => { const gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, P.top); gr.addColorStop(1, P.bot); g.fillStyle = gr; g.fillRect(0, 0, 16, 256); });
   if (P.floor) {
@@ -31,10 +31,17 @@ export function relight(W, name) {
     map.wrapS = map.wrapT = THREE.RepeatWrapping; map.repeat.set(80, 80);   // one square = 0.5 m
     const f = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ map, roughness: 0.9 })); f.rotation.x = -Math.PI / 2; f.position.y = -0.002; f.receiveShadow = true; f.userData.noAO = true; sc.add(f);
   }
-  const light = (color, i, x, y, z) => { const l = new THREE.DirectionalLight(color, i); l.position.set(x, y, z); sc.add(l); return l; };
-  const key = light('#FFF3E4', P.key, -2.4, 2.9, 1.9); key.castShadow = true; key.shadow.mapSize.set(SHADOW, SHADOW); key.shadow.radius = 6; key.shadow.bias = -0.0003; key.shadow.normalBias = 0.01; sc.add(key.target);
-  light('#E6F0FF', P.fill, 2.6, 1.2, 2.4); light('#4FE0FF', P.cyan, 2.4, 2.2, -2.2); light('#FFB45A', P.amber, -2.6, 1.4, -2);
+  const R = threePoint(W); R.key.intensity = P.key; R.fill.intensity = P.fill; R.rim.intensity = P.cyan; R.rim2.intensity = P.amber;
+  return W;
+}
+
+/** swaps a world's sun-like lights for key, fill and two rims, with a shadow box that follows the subject: returns them */
+export function threePoint(W) {
+  const sc = W.scene, old = []; sc.traverse((o) => { if (o.isDirectionalLight || o.isHemisphereLight) old.push(o); }); old.forEach((o) => o.removeFromParent());
+  const light = (color, x, y, z) => { const l = new THREE.DirectionalLight(color, 1); l.position.set(x, y, z); sc.add(l); return l; };
+  const key = light('#FFF3E4', -2.4, 2.9, 1.9); key.castShadow = true; key.shadow.mapSize.set(SHADOW, SHADOW); key.shadow.radius = 6; key.shadow.bias = -0.0003; key.shadow.normalBias = 0.01; sc.add(key.target);
+  const fill = light('#E6F0FF', 2.6, 1.2, 2.4), rim = light('#4FE0FF', 2.4, 2.2, -2.2), rim2 = light('#FFB45A', -2.6, 1.4, -2);
   W.key = key;
   W.aimKey = (at, h) => { const r = Math.min(4, Math.max(0.15, h * 0.9)); key.target.position.copy(at); key.position.set(at.x - 2.4, at.y + 2.9, at.z + 1.9); Object.assign(key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: 12 }); key.shadow.camera.updateProjectionMatrix(); key.target.updateMatrixWorld(); };
-  return W;
+  return { key, fill, rim, rim2 };
 }
