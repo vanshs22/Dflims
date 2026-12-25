@@ -390,6 +390,7 @@ export function buildFilm(E, F) {
       if (a.kind === 'person') { a.dist = [0]; for (let i = 1; i < (T.dur + 2) * 30; i++) { const p = a.tr.pos.at(i / 30), q = a.tr.pos.at((i - 1) / 30); const th = a.tr.turn.at(i / 30) * Math.PI / 180; a.dist.push(a.dist[i - 1] + ((p[0] - q[0]) * Math.sin(th) + (p[2] - q[2]) * Math.cos(th)) / a.P.S); } }
     }
     const sample = (arr, t) => { const f = clamp(t, 0, T.dur + 1.9) * 30, i = Math.floor(f); return arr[i] + ((arr[i + 1] ?? arr[i]) - arr[i]) * (f - i); };
+    const move = (a, t) => a.M?.update?.(a.tr.fill.at(t), t, sample(a.turned, t), a.tr.flow.at(t), sample(a.flowed, t));   // what a thing does inside itself: its marks ("tract.hole") are right only after this
 
     if (F.loop && si === F.scenes.length - 1) for (const a of Object.values(cast)) if (a.kind === 'thing') for (const k of ['turned', 'flowed']) { const end = sample(a[k], T.dur); a[k] = a[k].map((v) => v - end); }
 
@@ -444,14 +445,14 @@ export function buildFilm(E, F) {
       if (settled) return; settled = true;
       const all = Object.values(cast).flatMap((a) => [...a.falls.map((f) => ({ t: f.land, a, f })), ...(a.broke ? [{ t: a.broke.t, a, b: a.broke }] : [])]).sort((x, y) => x.t - y.t || (x.b ? 1 : -1));
       for (const { t, a, f, b } of all) {
-        if (b) { stand(t - 0.001); a.M?.update?.(a.tr.fill.at(t), t, sample(a.turned, t), a.tr.flow.at(t), sample(a.flowed, t)); a.obj.visible = true; b.P = shatter(a.obj, b, sc); continue; }
+        if (b) { stand(t - 0.001); move(a, t); a.obj.visible = true; b.P = shatter(a.obj, b, sc); continue; }
         for (let pass = 0; pass < 2; pass++) {   // twice: a head that watches the thing fall moves with it
           stand(t);
           const box = new THREE.Box3().setFromObject(a.obj, true), off = V(a.obj.position.x - (box.min.x + box.max.x) / 2, a.obj.position.y - box.min.y, a.obj.position.z - (box.min.z + box.max.z) / 2);
           const from = V(...(f.from || a.tr.pos.at(Math.max(0, f.land - (f.over || 1))))); let end, floor = off.y;
           if (!f.onto) end = V(from.x, floor, from.z);
           else if (Array.isArray(f.onto)) end = V(...f.onto).add(off);
-          else { const [n, p] = String(f.onto).split('.'), o = cast[n]; if (!o) throw new Error(`"onto": "${f.onto}" is not in the cast`); if (o.kind === 'thing' && !p) { o.M?.update?.(o.tr.fill.at(t), t, sample(o.turned, t), o.tr.flow.at(t), sample(o.flowed, t)); o.obj.updateMatrixWorld(true); const q = new THREE.Box3().setFromObject(o.obj, true); end = V((q.min.x + q.max.x) / 2, q.max.y, (q.min.z + q.max.z) / 2);
+          else { const [n, p] = String(f.onto).split('.'), o = cast[n]; if (!o) throw new Error(`"onto": "${f.onto}" is not in the cast`); if (o.kind === 'thing' && !p) { move(o, t); o.obj.updateMatrixWorld(true); const q = new THREE.Box3().setFromObject(o.obj, true); end = V((q.min.x + q.max.x) / 2, q.max.y, (q.min.z + q.max.z) / 2);
             /* on what is really under it, not on the top of its box */ const solid = []; o.obj.children.forEach((c) => c.traverseVisible((m) => m.isMesh && solid.push(m))); const [hit] = new THREE.Raycaster(end.clone().setY(q.max.y + 1), V(0, -1, 0)).intersectObjects(solid, false); if (hit) end.y = hit.point.y; end.add(off); } else { end = find(f.onto)().clone();
             if (o.kind === 'person') { const n = end.clone().sub(o.P.at('head')).normalize(), h = box.getSize(V()).multiplyScalar(0.5); f.away = V(n.x, 0, n.z).normalize(); f.tumble = Math.round(f.tumble * 2 * (f.over || 1)) / 2 / (f.over || 1); end.addScaledVector(n, h.multiply(n).length()).add(V().subVectors(a.obj.position, box.getCenter(V()))); } else end.add(off); } }   // on the skin, touching it from outside, right way up as it lands
           const H = from.y - end.y; if (H <= 0.001) throw new Error(`${a.n} cannot fall: it starts at ${from.y.toFixed(2)} m, not above where it lands (${end.y.toFixed(2)} m). Give "from" or a higher "at"`);
@@ -464,7 +465,7 @@ export function buildFilm(E, F) {
       for (const a of Object.values(cast)) if (a.kind === 'thing') {
         if (a.M?.blow) { a.M.blow(a.fast); a.obj.visible = a.obj.visible && a.fast > 0; }
         if (a.notes) for (const p of new Set(a.notes.map((q) => q.part))) a.M.write(p, a.notes.filter((q) => q.part === p && q.t <= t).pop()?.to);
-        if (a.M?.fade) a.M.fade.opacity = 0.4 * clamp(a.tr.show.at(t) * a.tr.size.at(t)); if (a.M?.update) a.M.update(a.tr.fill.at(t), t, sample(a.turned, t), a.tr.flow.at(t), sample(a.flowed, t));
+        if (a.M?.fade) a.M.fade.opacity = 0.4 * clamp(a.tr.show.at(t) * a.tr.size.at(t)); move(a, t);
         if (a.broke?.P) { const w = t - a.broke.t; a.broke.P.group.visible = w >= 0; if (w >= 0) flyBits(a.broke.P, w); }
         const q = a.tr.tint.at(t); for (const m of a.mats) { m.color.copy(m.userData.c).lerp(new THREE.Color(q[0], q[1], q[2]), q[3]); m.emissive.copy(m.userData.e).add(new THREE.Color(q[0] * q[4], q[1] * q[4], q[2] * q[4])); }
       }
@@ -495,7 +496,7 @@ export function buildFilm(E, F) {
     const G = 1 / 20, REACH = 0.6, seen = new Map(), sceneEnd = () => shots[si + 1]?.at ?? T.dur;
     const part = (t) => { let i = 0; camKeys.forEach((k, j) => { if (k.cut && k.t <= t) i = j; }); const j = camKeys.findIndex((k, n) => n > i && k.cut); return { i, from: Math.max(at0, camKeys[i].t), to: (j < 0 ? sceneEnd() : camKeys[j].t) - 1e-3, keys: camKeys.slice(i, j < 0 ? undefined : j).filter((k, n) => !n || k.t <= t) }; };
     const grid = (t, q) => { const o = []; for (let n = Math.ceil((t - REACH) / G); n * G < t + REACH; n++) o.push([clamp(n * G, q.from, Math.max(q.from, q.to)), Math.cos(Math.PI / 2 * (n * G - t) / REACH) ** 2]); return o; };
-    const steady = (t) => { const q = part(t); for (const [u] of grid(t, q)) { let m = seen.get(u); if (!m) seen.set(u, (m = new Map())); if (q.keys.every((k) => m.has(k))) continue; stand(u); for (const k of q.keys) m.set(k, k.fn()); } };
+    const steady = (t) => { const q = part(t); for (const [u] of grid(t, q)) { let m = seen.get(u); if (!m) seen.set(u, (m = new Map())); if (q.keys.every((k) => m.has(k))) continue; stand(u); for (const a of Object.values(cast)) if (a.M?.part) move(a, u); for (const k of q.keys) m.set(k, k.fn()); } };
     const calm = (k, t, q) => { if (k.chase || k.move === 'follow') return k.fn().clone(); const p = V();   // "chase": stays on a fast thing exactly
        let w = 0; for (const [u, x] of grid(t, q)) { p.addScaledVector(seen.get(u).get(k), x); w += x; } return p.multiplyScalar(1 / w); };
     camKeys.forEach((k, i) => { if (k.size !== 'fit' || !several(k.look)) return; const e = Math.min(S.beats.length ? (camKeys[i + 1]?.t ?? k.t + 3) : 0, k.t + 6), at = (t) => { pose(Math.max(0, t)); return far(boxOf(k.look), [k.az, k.el]); }; k.h = Math.max(at(k.t + 0.02), at(e - 0.05)); });   // all of them, at the start and at the end of the shot
