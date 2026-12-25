@@ -10,6 +10,7 @@ import { SHADOW } from './engine.js';
 import { moveAt, drift, easeCubic } from './camera_rig.js';
 import { relight, presetFor } from './lighting.js';
 import { cutaway, glower } from './cutaway.js';
+import { gut } from './gut.js';
 import { physical, translucent } from './quality.js';
 import { person, POSES, mixPose, REGIONS, ORGANS } from './person.js';
 import { fibre, FIBRES } from './fibre.js';
@@ -114,7 +115,7 @@ const act = (k) => over(k) - 0.04 * hump(k, 0, 0.42);
 const LATE = { nod: 0.08, turnHead: 0.08, elbow: 0.06, wrist: 0.1, hand: 0.16, curl: 0.2 };
 /** things made of several parts. Each returns { group, mats, update(amount, t) } */
 const MODELS = {
-  planet, lock, helmet, build, water, crowd, custom,
+  planet, lock, helmet, build, water, crowd, custom, gut,
   /** air made visible: thin lines rushing up and parting round whatever sits at the middle, as strong and long as it is fast, gone when it rests. "stick": "<thing>" keeps them on it; "size" about 3x the thing */
   airflow: (c) => {
     const g = new THREE.Group(), N = 7, U = { uT: { value: 0 }, uK: { value: 1 }, uC: { value: new THREE.Color(c.color || '#BFEFFF') } };
@@ -157,6 +158,7 @@ function glowKey(a, e, t, d, to, amount) {
   if (!G[p]) { const o = a.kind === 'organ' ? a.O.g : p ? a.M?.part?.(p) : a.spinner; if (!o) throw new Error(`"glow": ${a.n} has no part "${p}"`); G[p] = { set: glower(o), k: new Track([0, 0, 0, 0]) }; }
   const c = colour(to || "#35D6E8"); G[p].k.key(t, d, [c.r, c.g, c.b, amount ?? 1]);
 }
+function gutKey(a, name, t, d, amount, more) { if (a.c.is !== 'gut') throw new Error(`"${name}": ${a.n} is not a "gut"`); a.M.key(name, t, d, amount, more); }
 export const VERBS = {
   person: {
     pose: [0.9, (a, e, t, d) => a.tr.pose.key(t, d, e.to)], face: [0.4, (a, e, t, d) => a.tr.face.key(t, d, e.to)], move: [2, (a, e, t, d) => a.tr.pos.key(t, d, e.to)], turn: [0.8, (a, e, t, d) => a.tr.turn.key(t, Math.max(d, Math.abs(e.to - a.tr.turn.now(t)) / 240), e.to)],   // nobody spins faster than his feet can step
@@ -218,12 +220,15 @@ export const VERBS = {
     grow: [0.6, (a, e, t, d) => a.tr.size.key(t, d, e.to ?? 1.5)], colour: [0.6, (a, e, t, d) => { const c = colour(e.to); a.tr.tint.key(t, d, [c.r, c.g, c.b, e.amount ?? 0.85, e.glow ?? 0]); }],
     // a machine: its spinning parts turn (turns a second), current runs through its wires
     run: [1, (a, e, t, d) => a.tr.run.key(t, d, e.speed ?? 0.5)], stop: [0.8, (a, e, t, d) => a.tr.run.key(t, d, 0)], flow: [0.5, (a, e, t, d) => a.tr.flow.key(t, d, e.amount ?? 1)],
+    // a "gut" only
+    peristalsis: [0.6, (a, e, t, d) => gutKey(a, 'peristalsis', t, d, e.amount ?? 1, { speed: e.speed })], pinch: [0.6, (a, e, t, d) => gutKey(a, 'pinch', t, d, e.amount ?? 1, { toward: e.toward, at: e.at })],
+    ischemia: [2, (a, e, t, d) => gutKey(a, 'ischemia', t, d, e.amount ?? 1)], tear: [0.8, (a, e, t, d) => gutKey(a, 'tear', t, d, e.amount ?? 1, { at: e.at })],
     fill: [1, (a, e, t, d) => a.tr.fill.key(t, d, e.amount ?? 1)], fly: [0, (a, e, t) => { if (!a.c.orbit) throw new Error(`"fly" needs "orbit" on ${a.n}`); a.away = t; }], spin: [0.5, (a, e, t, d) => a.tr.spin.key(t, d, e.speed ?? 0.5)], shake: [0.2, (a, e, t, d) => { a.tr.shake.key(t, 0.1, e.amount ?? 1); a.tr.shake.key(t + (e.for ?? 0.6), 0.2, 0); }],
   },
 };
 const kindOf = (c) => (c.is === 'person' ? 'person' : FIBRES[c.is] ? 'fibre' : SPRAYS[c.is] ? 'spray' : c.is === 'organ' ? 'organ' : 'thing');
 /** sound each verb makes unless the event says "sfx": false (or names its own) */
-const VERB_SFX = { 'person.pose': ['foley-fabric-slide', 0.35], 'person.touch': ['foley-fabric-touch', 0.5], 'person.swell': 'transform-inflate', 'person.pins': ['digital-static', 0.22], 'fibre.squeeze': 'impact-deep-soft', 'fibre.storm': ['digital-interference', 0.22], 'fibre.bulge': ['transform-stretch', 0.55], 'fibre.tear': ['impact-heavy-firm', 0.9], 'fibre.heal': ['shimmer-medium-soft', 0.4], 'fibre.release': ['move-spring', 0.4], 'thing.break': ['impact-heavy-hard', 0.8], 'thing.show': ['pop-small-in', 0.4], 'organ.show': ['pop-medium-in', 0.35] };
+const VERB_SFX = { 'person.pose': ['foley-fabric-slide', 0.35], 'person.touch': ['foley-fabric-touch', 0.5], 'person.swell': 'transform-inflate', 'person.pins': ['digital-static', 0.22], 'fibre.squeeze': 'impact-deep-soft', 'fibre.storm': ['digital-interference', 0.22], 'fibre.bulge': ['transform-stretch', 0.55], 'fibre.tear': ['impact-heavy-firm', 0.9], 'fibre.heal': ['shimmer-medium-soft', 0.4], 'fibre.release': ['move-spring', 0.4], 'thing.tear': ['impact-heavy-firm', 0.8], 'thing.break': ['impact-heavy-hard', 0.8], 'thing.show': ['pop-small-in', 0.4], 'organ.show': ['pop-medium-in', 0.35] };
 
 /** a number large on the picture: { text: "20x" } or a counter { count: [1, 5], label: "WEEK", over: 1.5 } */
 function drawBig(q, t, spot) {
@@ -335,6 +340,7 @@ export function buildFilm(E, F) {
         const ev = { ...e, part: e.part || p }; if (e.act === 'move') ev.to = ev.to.length === 2 ? [ev.to[0], 0, ev.to[1]] : ev.to; if (e.act === 'pose' && !POSES[e.to]) throw new Error(`${id}: pose "${e.to}"? Use ${Object.keys(POSES)}`);
         if (e.act === 'colour' && a.kind === 'person' && !partsOf(ev.part)) throw new Error(`${id}: part "${ev.part}" can't take a colour. Use ${REGIONS}, legs, body`);
         const cut = now ? null : cuts.find((q) => Math.abs(q - t) < 0.09); if (cut != null && ['open', 'close', 'letgo', 'clear', 'hide'].includes(e.act)) { t = cut; now = true; }   // a change that belongs to a cut is finished when the new picture appears
+        if (e.act === 'pinch' && typeof e.toward === 'string') { ev.toward = cast[e.toward]?.M; if (!ev.toward || cast[e.toward].c.is !== 'gut') throw new Error(`${id}: "toward": "${e.toward}" is not a "gut" in this scene`); }
         v[1](a, ev, t, now ? 0 : e.over ?? v[0]); const au = [].concat(VERB_SFX[a.kind + '.' + e.act] || []), s = e.sfx === false || ((now || e.over === 0) && typeof e.sfx !== 'string') ? null : typeof e.sfx === 'string' ? e.sfx : au[0];
         if (s && (typeof e.sfx === 'string' || !cues.some((c) => Math.abs(c.t - t) < 0.12))) cues.push(heard({ t, type: s, gain: e.gain ?? (typeof e.sfx === 'string' ? 0.5 : au[1] ?? 0.5) }, () => (a.obj ? a.obj.getWorldPosition(V()) : find(e.who.includes('.') || a.kind !== 'person' ? e.who : n)())));
       };
@@ -526,7 +532,7 @@ export function buildFilm(E, F) {
     shots.push({ scene: sc, id: `S${String(si + 1).padStart(2, '0')}`, at: at0, note: S.beats.map((b) => b.see).filter(Boolean).join(' / '), transition: si && S.enter && S.enter !== 'wipe' ? { type: S.enter, dur: 0.4 } : undefined, draw(lt, d, t, blit) {
       if (!drawn) { drawn = true; this.draw(lt, d, t, () => {}); }   // the first drawing of a scene comes out slightly different (some positions settle in it): do it twice, so slices join
       const late = Math.max(t - 0.07, Math.min(t, allCuts.filter((c) => c <= t + 1e-6).pop() ?? 0)), people = Object.values(cast).filter((a) => a.kind === 'person'); pose(late); const was = people.map((a) => a.P.headTurn()); pose(t); people.forEach((a, i) => a.P.hairSway(was[i]));   // hair follows the head a moment late
-      const c = place(t); W.aimKey?.(c.p, c.h); for (const a of Object.values(cast)) { a.recut?.(); for (const g of Object.values(a.glows || {})) g.set(...g.k.at(t)); } const lens = { bloom: 0.28, bloomThreshold: 0.9, focus: c.dist, ao: W.ao ?? 0.85, aperture: S.sharp ? 0 : clamp(0.0006 / c.h, 0.0003, 0.0022), maxblur: 0.007, vignette: (MOOD[S.world?.mood] || MOOD.none)[1], grain: 0.012, warm: (MOOD[S.world?.mood] || MOOD.none)[0], aoRadius: clamp(c.h * 0.12, 0.02, 0.2), t }; E.render(sc, cam, lens); blit(); const sp = splits.find((q) => t >= q.t && t < q.e && !allCuts.some((c) => c > q.t + 0.1 && c <= t)); if (sp) second(sp, lens, blit); marks(t, sp); for (const q of tags) if (t > q.t && t < q.e) { const k = io(Math.min((t - q.t) / 0.25, (q.e - t) / 0.25)); ctx.save(); ctx.globalAlpha = k; ctx.font = '800 56px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(q.text).width + 72; ctx.fillStyle = 'rgba(12,26,38,0.72)'; ctx.beginPath(); ctx.roundRect(540 - w / 2, 236 - 48 - 12 * (1 - k), w, 96, 48); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(q.text, 540, 238 - 12 * (1 - k)); ctx.restore(); } window.__badge = false; for (const q of bigs) if (t >= q.t && t < q.e) { if (!q.gauge) window.__badge = true; drawBig(q, t, q.at && cast[q.at] && flat(cast[q.at].obj.getWorldPosition(V()))); } } });
+      const c = place(t); W.aimKey?.(c.p, c.h); for (const a of Object.values(cast)) { a.recut?.(); for (const g of Object.values(a.glows || {})) g.set(...g.k.at(t)); } const lens = { bloom: 0.28, bloomThreshold: 0.9, focus: c.dist, ao: W.ao ?? 0.85, aperture: S.sharp ? 0 : clamp(0.0006 / c.h, 0.0003, 0.0022), maxblur: 0.007, vignette: (MOOD[S.world?.mood] || MOOD.none)[1], grain: 0.012, warm: (MOOD[S.world?.mood] || MOOD.none)[0], aoRadius: clamp(c.h * 0.12, 0.02, 0.2), t }; for (const a of Object.values(cast)) a.M?.prepass?.(E.renderer, cam); E.render(sc, cam, lens); blit(); const sp = splits.find((q) => t >= q.t && t < q.e && !allCuts.some((c) => c > q.t + 0.1 && c <= t)); if (sp) second(sp, lens, blit); marks(t, sp); for (const q of tags) if (t > q.t && t < q.e) { const k = io(Math.min((t - q.t) / 0.25, (q.e - t) / 0.25)); ctx.save(); ctx.globalAlpha = k; ctx.font = '800 56px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(q.text).width + 72; ctx.fillStyle = 'rgba(12,26,38,0.72)'; ctx.beginPath(); ctx.roundRect(540 - w / 2, 236 - 48 - 12 * (1 - k), w, 96, 48); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(q.text, 540, 238 - 12 * (1 - k)); ctx.restore(); } window.__badge = false; for (const q of bigs) if (t >= q.t && t < q.e) { if (!q.gauge) window.__badge = true; drawBig(q, t, q.at && cast[q.at] && flat(cast[q.at].obj.getWorldPosition(V()))); } } });
     for (const a of Object.values(cast)) if (a.kind === 'thing') alone[a.n] ||= (t) => { pose(t); return describe(a); };
     /** how far apart the things are at the moment of a hit: 0 = they touch */
     for (const g of gapAt.filter((q) => q.si === si && q.gap === undefined)) g.measure = () => {
