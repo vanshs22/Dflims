@@ -20,7 +20,7 @@ The same five steps for a heart, a gearbox, a volcano or a lock. Write them into
 
 | Rule | Holds when |
 |---|---|
-| `{"inside": [a, b]}` | b's wall is round a on at least half of all sides, from its middle and its six ends (a cut-open b counts). `"behind": "+z"`: nor does a stick out of the cut face on that side |
+| `{"inside": [a, b]}` | a is inside b, the small thing first: `{"inside": ["blood", "heart.atrium"]}` is blood in the atrium. b's wall is round a on at least half of all sides, from its middle and its six ends (a cut-open b counts). `"behind": "+z"`: nor does a stick out of the cut face on that side |
 | `{"touches": [a, b]}` | their surfaces meet all through the window. `"at": 3.4` or `"at": "the word"`: at that moment only |
 | `{"apart": [a, b, 0.05]}` | the gap never gets under that many metres |
 | `{"moves_only_with": [a, b]}` | a moves only while b touches it and moves too, and a does move |
@@ -31,7 +31,9 @@ The same five steps for a heart, a gearbox, a volcano or a lock. Write them into
 | `{"still": [a, ...]}` | none of them moves, turns or changes size by more than 1% of its size, or `"within"` metres. "Blocked" is `still` a and `touches` a, b |
 | `{"becomes": [a, "darker"]}` | by the end of the window a looks different from its start, by a fifth or more: `darker`, `brighter`, `fainter`, `solider`, `visible`, `hidden`, or nearer a colour `"#5a1020"`. `"at": "the word"`: not before that moment |
 
-A beat's `rules` hold during its spoken words. `"from"` and `"to"` (a second of the film, or words of that line) narrow that. The plan's own top-level `"rules"` hold for the whole film. `becomes` compares the picture with and without a, so shader colour, fades and sprays count; keep the light and the camera alike at both ends, and a in the frame. `continuous` and `still` also hold when nothing happens, so they do not prove a `state_changes` entry. Touching means closer than 4% of the smaller thing; `"within"` gives it in metres, needed for a place on a person. For `meshes` name the part that turns, not its housing. Not measured: bending done in a shader (a gut's pinch), and things hidden at that moment.
+A beat's `rules` hold during its spoken words. `"from"` and `"to"` (a second of the film, or words of that line) narrow that. The plan's own top-level `"rules"` hold for the whole film. `becomes` compares the picture with and without a, so shader colour, fades and sprays count; keep the light and the camera alike at both ends, and a in the frame. `continuous` and `still` also hold when nothing happens, so they do not prove a `state_changes` entry. Touching means closer than 4% of the smaller thing; `"within"` gives it in metres, needed for a place on a person. For `meshes` name the part that turns, not its housing. Not measured: bending done in a shader (a gut's pinch), and things hidden at that moment: `touches`, `apart`, `inside` and `level` skip those frames, and fail when the two are never seen together.
+
+A rule on a named part measures that part alone, not the named parts nested in it: `still` on `lock.barrel` holds while `lock.key` slides through it. `"at"` is measured at the film frame nearest to the word. Parts that are hidden until something happens are listed in film-file.md, "Part names"; a rule on one needs a `"from"` or `"at"` after that.
 
 **Anatomy: a heart valve.** Parts: `heart.atrium`, `heart.ventricle`, `heart.leaflet`, `blood`. Links: blood lies inside the atrium, then the ventricle; blood pushes the leaflet. States: leaflet shut to open; blood in the atrium to in the ventricle.
 ```json

@@ -189,6 +189,10 @@ def rule_windows(P):
             out.append((where, r, *((None, None) if f is None or t is None else (round(max(0, f), 3), round(min(t, end), 3)))))
     return out
 
+def frame_at(t):
+    """the measured frame nearest to a second of the film: spoken words start between frames"""
+    return round(round(t * FPS) / FPS, 3)
+
 def turned(p, q):
     """the turn from quaternion p to q -> its axis times its angle, in the world"""
     (a, b, c, d), (x, y, z, w) = p, q; a, b, c = -a, -b, -c
@@ -239,11 +243,15 @@ def rule_fail(r, S, cuts):
         got = [q['names'][n] for q in S if n in q['names']]
         if not got: return S[0]['t'], f'nothing named "{n}" is in the scene'
         if any(x.get('missing') for x in got): return S[0]['t'], f'"{n}" has no such part: name the mesh or part in the model'
-        if k not in ('follows', 'becomes') and not any(x['visible'] for x in got): return S[0]['t'], f'"{n}" is never visible'
+        if k not in ('follows', 'becomes') and not any(x['visible'] for x in got): return S[0]['t'], f'"{n}" is never visible (a spray or a faded-out part has no surface to measure)'
     if k == 'becomes': return look_fail(r, S)
-    seen = lambda q, *n: all(q['names'].get(m, {}).get('visible') for m in n); pair = lambda q, key: q['pairs'].get(f'{a}|{b}', {}).get(key)
+    seen = lambda q, *n: all(q['names'].get(m, {}).get('visible') and None not in q['names'][m]['c'] for m in n); pair = lambda q, key: q['pairs'].get(f'{a}|{b}', {}).get(key)
     both = [q for q in S if b and seen(q, a, b)]
     if k in ('inside', 'touches', 'apart', 'moves_only_with', 'meshes', 'level') and not both: return S[0]['t'], f'"{a}" and "{b}" are never visible together'
+    # a gap may be missing in a sample: that one says nothing, but one at least must be there
+    gaps = lambda *Q: min((g for q in Q if (g := pair(q, 'gaps')) is not None), default=None); key = 'inside' if k == 'inside' else 'gaps'
+    if k in ('inside', 'touches', 'apart', 'moves_only_with', 'meshes') and all(pair(q, key) is None for q in both): return both[0]['t'], f'the {"walls round" if k == "inside" else "gap between"} "{a}" and "{b}" was never measured in this window: give it a longer "from" to "to"'
+    wide = lambda q: (g := gaps(*q)) is not None and g > reach(q[-1])
     reach = lambda q: r.get('within', TOUCH * min([s for s in (size(q['names'][a]), size(q['names'][b])) if s] or [1]))
     steps = [(p, q) for p, q in zip(S, S[1:]) if p['scene'] == q['scene'] and q['t'] - p['t'] < 1.6 / FPS and not any(p['t'] < c <= q['t'] + 1e-3 for c in cuts)]
     if k == 'inside':
@@ -255,10 +263,10 @@ def rule_fail(r, S, cuts):
                 if front(x) > front(y) + 0.02 * size(x): return q['t'], f'"{a}" sticks {front(x) - front(y):.3f} m out of the cut face of "{b}" ({r["behind"]})'
     if k == 'touches':
         for q in both:
-            if pair(q, 'gaps') > reach(q): return q['t'], f'"{a}" is {pair(q, "gaps"):.3f} m from "{b}", touching is under {reach(q):.3f}'
+            if wide([q]): return q['t'], f'"{a}" is {pair(q, "gaps"):.3f} m from "{b}", touching is under {reach(q):.3f}'
     if k == 'apart':
         for q in both:
-            if pair(q, 'gaps') < r[k][2]: return q['t'], f'"{a}" is {pair(q, "gaps"):.3f} m from "{b}", want at least {r[k][2]}'
+            if (g := gaps(q)) is not None and g < r[k][2]: return q['t'], f'"{a}" is {pair(q, "gaps"):.3f} m from "{b}", want at least {r[k][2]}'
     if k == 'level':
         i = 'xyz'.index(r['face'][-1])
         def side(q, n, f): B = q['names'][n]['box']; return B[1][i] if f[0] == '+' else B[0][i] if f[0] == '-' else (B[0][i] + B[1][i]) / 2
@@ -281,7 +289,7 @@ def rule_fail(r, S, cuts):
             if not seen(p, a) or not seen(q, a): continue
             far = travel(p, q, a); total += far; why = None
             if not seen(p, b) or not seen(q, b): why = f'"{b}" is not there'
-            elif min(pair(p, 'gaps'), pair(q, 'gaps')) > reach(q): why = f'"{b}" is {pair(q, "gaps"):.3f} m away'
+            elif wide([p, q]): why = f'"{b}" is {gaps(p, q):.3f} m away'
             elif travel(p, q, b) < 0.1 * far * min(1, size(q['names'][b]) / (size(q['names'][a]) or 1)): why = f'"{b}" stands still'
             else:
                 A, B = ([j - i for i, j in zip(p['names'][n]['c'], q['names'][n]['c'])] for n in (a, b)); la, lb = math.hypot(*A), math.hypot(*B)
@@ -298,9 +306,9 @@ def rule_fail(r, S, cuts):
             n += 1
             if min(fa, fb) < 0.02: bad.append((q['t'], f'"{b if fb < fa else a}" stands still while "{a if fb < fa else b}" turns')); continue
             def radius(m, w):
-                x = q['names'][m]; u = [abs(i) for i in turned_back(x['q'], w)]; return max(h for i, h in enumerate(x['half']) if i != u.index(max(u)))
+                x = q['names'][m]; u = [abs(i) for i in turned_back(x['q'], w)]; return max(1e-9, *(h for i, h in enumerate(x['half']) if i != u.index(max(u))))
             want = r['teeth'][1] / r['teeth'][0] if 'teeth' in r else radius(b, wb) / radius(a, wa); cos = dot(wa, wb) / math.hypot(*wa) / math.hypot(*wb)
-            if not r.get('same_way') and pair(q, 'gaps') > reach(q): bad.append((q['t'], f'"{a}" and "{b}" turn {pair(q, "gaps"):.3f} m apart'))
+            if not r.get('same_way') and wide([q]): bad.append((q['t'], f'"{a}" and "{b}" turn {pair(q, "gaps"):.3f} m apart'))
             elif abs(cos) > 0.5 and (cos > 0) != bool(r.get('same_way')): bad.append((q['t'], f'"{a}" and "{b}" turn {"the same way" if cos > 0 else "opposite ways"}'))
             elif abs(fa / fb / want - 1) > (TEETH if 'teeth' in r else RADII): bad.append((q['t'], f'"{a}" turns {fa / fb:.2f} times as fast as "{b}", their {"teeth" if "teeth" in r else "radii"} ask for {want:.2f}'))
         if not n: return S[0]['t'], f'neither "{a}" nor "{b}" turns'
@@ -312,7 +320,7 @@ def rule_fail(r, S, cuts):
         if isinstance(way[0], str):
             last, before = -1, None
             for n in way:
-                t = next((q['t'] for q in track if n in q['names'] and off_box(q['names'][a]['c'], q['names'][n]) <= near(q)), None)
+                t = next((q['t'] for q in track if q['names'].get(n, {}).get('c') and None not in q['names'][n]['c'] and off_box(q['names'][a]['c'], q['names'][n]) <= near(q)), None)
                 if t is None: return track[-1]['t'], f'"{a}" never reaches "{n}"'
                 if t < last: return t, f'"{a}" is at "{n}" before "{before}"'
                 last, before = t, n
@@ -354,7 +362,7 @@ def check_rules(P):
     for w, r, a, z in R:
         if a is None: bad.append(f'RULE {w}: {json.dumps(r)}: its words are not said there'); continue
         if z < a: bad.append(f'RULE {w}: {json.dumps(r)}: ends before it starts'); continue
-        if e := rule_fail(r, [q for q in T.get('rules', []) if a - 0.02 <= q['t'] <= z + 0.02], T.get('cuts', [])): bad.append(f'RULE {w}: {rule_kind(r)} at {e[0]:.1f}s: {e[1]}')
+        if e := rule_fail(r, [q for q in T.get('rules', []) if frame_at(a) - 0.001 <= q['t'] <= frame_at(z) + 0.001], T.get('cuts', [])): bad.append(f'RULE {w}: {rule_kind(r)} at {e[0]:.1f}s: {e[1]}')
     return bad
 
 def check_foley(P):
@@ -470,6 +478,11 @@ def rule_test():
     assert all('does not become' in turns(w, same) for w in ('darker', 'brighter', 'fainter', 'solider', 'hidden', '#404040')) and 'does not become' in turns('darker', lit) and 'from the start' in turns('visible', same)
     assert turns('visible', pops, at=.5) == '' and 'already visible' in turns('visible', pops, at=.9) and 'never in the frame' in turns('hidden', lambda t: (0, 0, 0, 0)) and 'cannot be told' in turns('darker', lambda t: (0, 0, 0))
     assert 'nothing named' in film(dict(continuous=['z']), **ab) and 'never visible' in film(one, a=lambda t: (*jump(t), False))
+    half = lambda v: lambda t: None if t < .5 else v; never = lambda t: None; turn = dict(a=wheel(.1, 4), b=wheel(.2, -2, .3)); moving = dict(a=go(0, .5), b=go(.2, .5))   # a sample without the measurement is skipped
+    for r, things, good, wrong in ((touch, ab, .007, .02), (apart, ab, .11, .09), (push, moving, .001, .1), (dict(meshes=['a', 'b']), turn, .001, .1)): assert film(r, gap=half(good), **things) == '' and film(r, gap=half(wrong), **things) and 'never measured' in film(r, gap=never, **things), r
+    assert 'walls' in film(inside, share=None, **ab)
+    spot = lambda x: dict(visible=True, c=[x, 0, 0], q=still, half=S1); faded = dict(visible=False)
+    assert rule_fail(way, [dict(t=t, scene=0, pairs={}, names=dict(a=spot(x), m=spot(0), s=s)) for t, x, s in ((0, 0, faded), (.033, .5, faded), (.067, 1, spot(1)))], []) is None
     for r in (inside, cut, touch, dict(touch, at='go'), apart, push, way, line, one, flat, dict(flat, to_face='-y', at='go'), stay, dict(becomes=['a', 'darker'], at='go'), dict(becomes=['a', '#102030']), dict(meshes=['a', 'b'], teeth=[9, 9])): assert rule_problem(r) is None, r
     for r in ({}, 'x', dict(inside=['a']), dict(touches=['a', 'a']), dict(apart=['a', 'b']), dict(follows=['a', 'b']), dict(follows=['a', ['b']]), dict(continuous=[]), dict(level=['a', 'b']), dict(flat, to_face='x'), dict(flat, face='top'), dict(still=[]), dict(stay, at=1), dict(becomes=['a']), dict(becomes=['a', 'sad']), dict(touch, near=1), dict(cut, behind='z'), dict(meshes=['a', 'b'], teeth=[1]), dict(touch, at=[])): assert rule_problem(r), r
     with tempfile.TemporaryDirectory() as d:

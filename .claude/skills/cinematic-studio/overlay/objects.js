@@ -175,6 +175,7 @@ export function build({ parts, words = {} } = {}) {
     o.position.set(...(p.at || [0, 0, 0])); o.rotation.set(...rad(p.turn)); into.add(o);
     const s = [{ at: p.at || [0, 0, 0], turn: rad(p.turn), c: m?.color.clone(), fog: p.fog || 0, clear: p.clear || 0, light: p.light || 0, scale: 1 }]; for (const q of [].concat(p.to || [])) { const l = s[s.length - 1]; s.push({ at: q.at || l.at, turn: q.turn ? rad(q.turn) : l.turn, c: q.color ? new THREE.Color(q.color) : l.c, fog: q.fog ?? l.fog, clear: q.clear ?? l.clear, light: q.light ?? l.light, scale: q.scale ?? l.scale }); }
     let lamp = null; if (s.some((q) => q.light)) o.add(lamp = new THREE.PointLight(s[s.length - 1].c.clone().lerp(new THREE.Color('#FFFFFF'), 0.55), 0, 7, 1.7));   // it lights what is near
+    o.userData.part = p.name;   // telemetry.js measures a named part without the named parts in it
     P.push({ o, m, s, lamp, glass, glow: p.mat === 'glow', name: p.name, is: p.is, p });
   };
   for (const p of parts) add(p, g);

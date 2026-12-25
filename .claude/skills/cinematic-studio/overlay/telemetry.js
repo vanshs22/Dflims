@@ -67,13 +67,30 @@ function nearest(p, L) {
 const RAYS = Array.from({ length: 26 }, (_, i) => { const y = 1 - (2 * i + 1) / 26, r = Math.sqrt(1 - y * y), k = i * 2.399963 + 0.37; return new THREE.Vector3(r * Math.cos(k), y, r * Math.sin(k)).applyEuler(new THREE.Euler(0.31, 0.17, 0.23)); });
 const fine = (v) => +v.toFixed(7);
 
-/** the world triangles of all that shows under o, and the box round them that turns with it. shortcut: shader displacement is not in it */
-export function shapeOf(o) {
+const drawn = (m) => m.isMesh || m.isPoints || m.isLine || m.isSprite;
+/** what is drawn as the part o itself: a named part nested in it (the key in a lock's barrel) is a thing of its own.
+ *  shortcut: a group with only named things in it is all of them, so a model file's node keeps its named meshes and any part among them */
+export function ownOf(o) {
+  const own = [], all = [], walk = (m, mine) => { if (drawn(m)) { all.push(m); if (mine) own.push(m); } for (const c of m.children) walk(c, mine && !c.name && !c.userData.part); };
+  walk(o, true); return own.length ? own : all;
+}
+const allOf = (o) => { const all = []; o.traverse((m) => drawn(m) && all.push(m)); return all; };
+/** the world box of a named part without the named parts nested in it */
+export function ownBox(o) {
+  const B = new THREE.Box3(); o.updateWorldMatrix(true, true);
+  for (const m of ownOf(o)) { const kids = m.children; m.children = []; B.expandByObject(m, true); m.children = kids; }
+  return B;
+}
+
+/** the world triangles of all that shows of o (or of its meshes `of`), and the box round them that turns with it. shortcut: shader displacement is not in it */
+export function shapeOf(o, of = allOf(o)) {
   const tri = [], p = new THREE.Vector3(), M = new THREE.Matrix4(), I = new THREE.Matrix4(); let main = null, most = -1;
   o.updateWorldMatrix(true, true);
-  (shown(o) ? o.traverseVisible : o.traverse).call(o, (m) => {
-    if (!m.isMesh || !m.geometry.attributes.position) return;
-    const mat = [].concat(m.material)[0]; if (!painted(m, mat, 1) && shown(m)) return;
+  const on = shown(o);
+  for (const m of of) {
+    if (on && !shown(m)) continue;
+    if (!m.isMesh || !m.geometry.attributes.position) continue;
+    const mat = [].concat(m.material)[0]; if (!painted(m, mat, 1) && on) continue;
     const ix = m.geometry.index, n = ix ? ix.count : m.geometry.attributes.position.count, planes = mat.clippingPlanes || [];
     if (n > most) { most = n; main = m; }   // a thing turns as its biggest mesh does: spinners sit below the thing's own group
     for (let k = 0; k < (m.isInstancedMesh ? m.count : 1); k++) {
@@ -84,7 +101,7 @@ export function shapeOf(o) {
         if (planes.some((q) => q.distanceToPoint(mid) < 0)) tri.length = at;   // cut away
       }
     }
-  });
+  }
   if (!tri.length) return null;
   const q = new THREE.Quaternion(); (main || o).matrixWorld.decompose(new THREE.Vector3(), q, new THREE.Vector3());
   const back = q.clone().invert(), turned = new THREE.Box3(), box = new THREE.Box3();
@@ -131,12 +148,12 @@ export function enclosureOf(A, B) {
 let film = null;
 /** how o looks: the picture with it against the same picture without it. The pixels that differ are where it shows: {share: % of the picture, rgb: their mean, 0 to 1, solid: how much they differ, in_frame}.
  *  Real shaders, fades and sprays count. shortcut: before colour grade and bloom; a thing of exactly the colour behind it is not seen */
-function lookOf(renderer, scene, camera, o, box) {
+function lookOf(renderer, scene, camera, o, box, of = allOf(o)) {
   film ||= new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType });
-  const was = { target: renderer.getRenderTarget(), auto: renderer.autoClear, shadow: renderer.shadowMap.autoUpdate, on: o.visible }, raw = new Uint16Array(W * H * 4);
+  const was = { target: renderer.getRenderTarget(), auto: renderer.autoClear, shadow: renderer.shadowMap.autoUpdate, on: o.visible, masks: of.map((m) => m.layers.mask) }, whole = of.length === allOf(o).length, raw = new Uint16Array(W * H * 4);
   const shot = () => { renderer.setRenderTarget(film); renderer.render(scene, camera); renderer.readRenderTargetPixels(film, 0, 0, W, H, raw); return Float32Array.from(raw, (v) => Math.max(0, THREE.DataUtils.fromHalfFloat(v)) ** (1 / 2.2)); };
-  renderer.autoClear = true; const A = shot(); renderer.shadowMap.autoUpdate = false; o.visible = false; const B = shot();   // its shadow stays, so only the thing itself differs
-  o.visible = was.on; renderer.shadowMap.autoUpdate = was.shadow; renderer.setRenderTarget(was.target); renderer.autoClear = was.auto;
+  renderer.autoClear = true; const A = shot(); renderer.shadowMap.autoUpdate = false; if (whole) o.visible = false; else for (const m of of) m.layers.mask = 0; const B = shot();   // its shadow stays, so only the thing itself differs
+  o.visible = was.on; of.forEach((m, i) => (m.layers.mask = was.masks[i])); renderer.shadowMap.autoUpdate = was.shadow; renderer.setRenderTarget(was.target); renderer.autoClear = was.auto;
   const rgb = [0, 0, 0]; let n = 0, solid = 0;
   for (let i = 0; i < A.length; i += 4) { const d = Math.max(...[0, 1, 2].map((k) => Math.abs(A[i + k] - B[i + k]))); if (d < 0.02) continue; n++; solid += d; for (let k = 0; k < 3; k++) rgb[k] += A[i + k]; }
   const lens = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -150,11 +167,11 @@ function ruleTelemetry(renderer, scene, camera, things, at, t, sceneId) {
   for (const n of new Set(now.flatMap((r) => r.names))) {
     const [who, ...rest] = n.split('.'), part = rest.join('.'), a = things.find((q) => q.n === who); if (!a) continue;   // not in this scene
     let o = part ? a.M?.part?.(part) : objectOf(a); if (part && !o?.isObject3D) o = objectOf(a)?.getObjectByName(part);
-    let s = o?.isObject3D ? shapeOf(o) : null;
+    const of = !o?.isObject3D ? [] : part && o !== objectOf(a) ? ownOf(o) : allOf(o); let s = o?.isObject3D ? shapeOf(o, of) : null;
     if (part && !o) try { s = pointShape(at({ c: { at: n } }).clone()); o = objectOf(a); } catch { s = null; }   // a place on a person
     const watch = now.filter((r) => r.looks?.includes(n)), due = tick || watch.some((r) => Math.min(Math.abs(t - r.from), Math.abs(t - r.to)) < 0.02);
-    const look = watch.length && due && o?.isObject3D && (!part || o !== objectOf(a)) ? lookOf(renderer, scene, camera, o, s?.box || new THREE.Box3().setFromCenterAndSize(o.getWorldPosition(new THREE.Vector3()), new THREE.Vector3())) : undefined;
-    if (!s && watch.length && o?.isObject3D) { names[n] = { visible: false, look }; continue; }   // faded out, or a spray: no surface to measure, but it has a look
+    const look = watch.length && due && o?.isObject3D && (!part || o !== objectOf(a)) ? lookOf(renderer, scene, camera, o, s?.box || new THREE.Box3().setFromCenterAndSize(o.getWorldPosition(new THREE.Vector3()), new THREE.Vector3()), of) : undefined;
+    if (!s && (of.length || (watch.length && o?.isObject3D))) { names[n] = { visible: false, look }; continue; }   // faded out, or a spray: no surface to measure, but it may have a look
     if (!s) { names[n] = { missing: true }; continue; }
     S[n] = s; names[n] = { visible: shown(o), c: s.centre.toArray().map(fine), q: s.q.toArray().map(fine), half: s.half.toArray().map(fine), box: [s.box.min.toArray().map(fine), s.box.max.toArray().map(fine)], look };
   }

@@ -14,7 +14,7 @@ import { mech, pathflow } from './mech.js';
 import { gut } from './gut.js';
 import { leak } from './leak.js';
 import { giTract } from './gi_tract.js';
-import { frameTelemetry } from './telemetry.js';
+import { frameTelemetry, ownBox } from './telemetry.js';
 import { physical, translucent } from './quality.js';
 import { person, POSES, mixPose, REGIONS, ORGANS } from './person.js';
 import { fibre, FIBRES } from './fibre.js';
@@ -340,14 +340,14 @@ export function buildFilm(E, F) {
     const heard = (c, at) => { if (at) Object.defineProperty(c, 'pan', { enumerable: true, get: () => { pose(c.t); place(c.t); const x = at().project(cam).x; return +(clamp(Number.isFinite(x) ? x : 0, -1, 1) * 0.55).toFixed(2); } }); return c; };
 
     // where a name points: "man.footR", "chair", "nerve.kneesideR" or [x, y, z]
-    const several = (q) => Array.isArray(q) && typeof q[0] === 'string', boxOf = (q) => { const B = new THREE.Box3(); for (const s of q) { const [n, p] = s.split('.'), a = cast[n]; if (a.kind === 'person') { const at = find(s)(); if (p) B.expandByPoint(at); else { const y = a.obj.getWorldPosition(V()); B.expandByPoint(y).expandByPoint(y.clone().add(V(0, 1.8, 0))).expandByPoint(at.clone().add(V(0.3, 0, 0.2))).expandByPoint(at.clone().add(V(-0.3, 0, -0.2))); } } else if (a.kind === 'thing') { const o = p && a.M?.part?.(p); if (o) B.expandByObject(o, true); else partsIn(a).forEach(([, b]) => B.union(b)); } else B.expandByPoint(find(s)()); } return B; };
+    const several = (q) => Array.isArray(q) && typeof q[0] === 'string', boxOf = (q) => { const B = new THREE.Box3(); for (const s of q) { const [n, p] = s.split('.'), a = cast[n]; if (a.kind === 'person') { const at = find(s)(); if (p) B.expandByPoint(at); else { const y = a.obj.getWorldPosition(V()); B.expandByPoint(y).expandByPoint(y.clone().add(V(0, 1.8, 0))).expandByPoint(at.clone().add(V(0.3, 0, 0.2))).expandByPoint(at.clone().add(V(-0.3, 0, -0.2))); } } else if (a.kind === 'thing') { const o = p && a.M?.part?.(p); if (o) B.union(ownBox(o)); else partsIn(a).forEach(([, b]) => B.union(b)); } else B.expandByPoint(find(s)()); } return B; };
     const find = (q) => { if (several(q)) { q.forEach((s) => find(s)); return () => boxOf(q).getCenter(V()); } if (Array.isArray(q)) return () => V(...q); const [n, p] = String(q).split('.'), a = cast[n]; if (!a) throw new Error(`nobody called "${n}" in scene ${si + 1}: ${Object.keys(cast)}`);
       if (a.kind === 'person') { const k = p || 'body'; if (!a.P.has(k)) a.P.at(k); return () => a.P.at(k); } if (a.kind === 'fibre') return () => cast[a.c.of].P.at(p || a.c.path[a.c.path.length >> 1]);
       if (a.kind === 'organ') return () => cast[a.c.of].P.at('organ:' + a.c.part); if (a.kind === 'spray') return find(a.c.at);
       if (p && a.M?.part) { const o = a.M.part(p); if (!o) throw new Error(`"${q}": no part named "${p}"`); return () => o.getWorldPosition(V()); }
       return () => V(0, a.mid || 0, 0).applyMatrix4(a.obj.matrixWorld); };
     /** "size": "fit": just far enough to see the whole thing or part, in all its states */
-    const fit = (q, [az, el]) => { const [n, p] = String(q).split('.'), a = cast[n]; if (a?.kind !== 'thing') return a?.kind === 'person' ? 2.1 : 1; const o = p && a.M?.part?.(p), B = new THREE.Box3(); for (const k of o ? [0] : [0, 1, 2]) { a.M?.update?.(k, 0); a.obj.updateMatrixWorld(true); if (o) B.setFromObject(o, true); else partsIn(a).forEach(([, b]) => B.union(b)); } return far(B, [az, el]); };
+    const fit = (q, [az, el]) => { const [n, p] = String(q).split('.'), a = cast[n]; if (a?.kind !== 'thing') return a?.kind === 'person' ? 2.1 : 1; const o = p && a.M?.part?.(p), B = new THREE.Box3(); for (const k of o ? [0] : [0, 1, 2]) { a.M?.update?.(k, 0); a.obj.updateMatrixWorld(true); if (o) B.copy(ownBox(o)); else partsIn(a).forEach(([, b]) => B.union(b)); } return far(B, [az, el]); };
     const far = (B, [az, el]) => { const z = B.getSize(V()); const c = Math.abs(Math.cos(az * Math.PI / 180)), s = Math.abs(Math.sin(az * Math.PI / 180)), e = el * Math.PI / 180; return Math.max((z.y * Math.cos(e) + (z.x * s + z.z * c) * Math.abs(Math.sin(e))) * 1.4, (z.x * c + z.z * s) * 2, 0.05); };
     const atmoKeys = [], camKeys = [], hits = [], tags = [], bigs = [], cuts = [], slows = [], splits = [], calls = [];
     /** slow motion: the scene's own clock runs slow, then catches up; voice, captions and camera keep real time */

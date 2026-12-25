@@ -3,7 +3,7 @@
 Usage: telemetry.py --self-test"""
 import json, re, shutil, subprocess, sys, tempfile
 from pathlib import Path
-from causality_check import FPS, film_key, names_of, plan_key, rule_kind, rule_windows, windows
+from causality_check import FPS, film_key, frame_at, names_of, plan_key, rule_kind, rule_windows, windows
 
 def times(P, F):
     """30 moments spread over the film, and 3 inside each causality stage's spoken window (12 when it is a swallow or a clamp)"""
@@ -29,7 +29,7 @@ def rule_jobs(R):
     for _, r, a, z in R:
         if a is None: continue
         n, k = names_of(r), rule_kind(r)
-        J.append(dict([('from', a), ('to', z)], names=n, gaps=[n[:2]] if k in ('touches', 'apart', 'moves_only_with', 'meshes') else [], inside=[n[:2]] if k == 'inside' else [], looks=n if k == 'becomes' else []))
+        J.append(dict([('from', frame_at(a)), ('to', frame_at(z))], names=n, gaps=[n[:2]] if k in ('touches', 'apart', 'moves_only_with', 'meshes') else [], inside=[n[:2]] if k == 'inside' else [], looks=n if k == 'becomes' else []))
     return J, sorted({round(k / FPS, 3) for j in J for k in range(round(j['from'] * FPS), round(j['to'] * FPS) + 1)})
 
 def rule_samples(P, ask):
@@ -92,7 +92,7 @@ def shape_test(three):
     """in node: the surface measurements behind the rules"""
     with tempfile.TemporaryDirectory() as d:
         (Path(d) / 't.mjs').write_text((Path(__file__).resolve().parent.parent / 'overlay/telemetry.js').read_text().replace("from 'three'", f"from '{three.as_uri()}'"))
-        js = """import assert from 'node:assert'; import * as THREE from 'THREE_URL'; import { shapeOf, gapOf, enclosureOf, pointShape } from './t.mjs';
+        js = """import assert from 'node:assert'; import * as THREE from 'THREE_URL'; import { shapeOf, ownOf, ownBox, gapOf, enclosureOf, pointShape } from './t.mjs';
           const M = new THREE.MeshBasicMaterial(), put = (g, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(g, M); m.position.set(x, y, z); return m; }, near = (a, b, e = 0.004) => assert(Math.abs(a - b) < e, `${a} is not ${b}`);
           const ball = (r, ...p) => shapeOf(put(new THREE.SphereGeometry(r, 32, 24), ...p)), box = (w, h, l, ...p) => shapeOf(put(new THREE.BoxGeometry(w, h, l), ...p));
           near(gapOf(ball(.1), ball(.1, .3)), .1); near(gapOf(box(1, 1, 1), ball(.1, .8, .2, .1)), .2); near(gapOf(box(1, .1, .1), box(.1, 1, .1)), 0, .004); near(gapOf(pointShape(new THREE.Vector3(0, .7, 0)), box(1, 1, 1)), .2);
@@ -100,7 +100,10 @@ def shape_test(three):
           assert(enclosureOf(ball(.1), pipe(Math.PI * 2)) >= .5 && enclosureOf(ball(.1, .3), pipe(Math.PI * 2)) < .5 && enclosureOf(ball(.1, .17), pipe(Math.PI * 2)) < .5, 'whole pipe');
           assert(enclosureOf(ball(.05, .08), pipe(Math.PI)) >= .5 && enclosureOf(ball(.05, -.08), pipe(Math.PI)) < .5, 'cut pipe');
           const thing = new THREE.Group(), spin = new THREE.Group(); thing.add(spin); spin.add(put(new THREE.BoxGeometry(.4, .4, .1))); spin.rotation.z = .5; thing.position.x = 2; const s = shapeOf(thing); near(s.half.x, .2); near(s.centre.x, 2); near(s.q.z, Math.sin(.25));
-          const cut = put(new THREE.SphereGeometry(.2, 32, 24)); cut.material = new THREE.MeshBasicMaterial({ clippingPlanes: [new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)] }); assert(shapeOf(cut).box.max.z < .02, 'the cut half is gone');"""
+          const cut = put(new THREE.SphereGeometry(.2, 32, 24)); cut.material = new THREE.MeshBasicMaterial({ clippingPlanes: [new THREE.Plane(new THREE.Vector3(0, 0, -1), 0)] }); assert(shapeOf(cut).box.max.z < .02, 'the cut half is gone');
+          const barrel = new THREE.Group(), key = new THREE.Group(), pin = put(new THREE.BoxGeometry(.1, 3, .1)); barrel.name = 'barrel'; key.name = 'key'; pin.userData.part = 'pin'; barrel.add(put(new THREE.BoxGeometry(.4, .4, .4)), key, pin); key.add(put(new THREE.BoxGeometry(.2, .2, .2), 2));
+          const own = shapeOf(barrel, ownOf(barrel)); near(own.centre.x, 0); near(own.half.x, .2); near(own.half.y, .2); near(ownBox(barrel).max.x, .2); near(ownBox(barrel).max.y, .2); near(ownBox(key).max.x, 2.1); near(shapeOf(barrel).box.max.x, 2.1); assert(barrel.children.length === 3 && key.children.length === 1);
+          const node = new THREE.Group(); node.add(pin); near(ownBox(node).max.y, 1.5);   // nothing but named things: all of them"""
         subprocess.run(['node', '--input-type=module', '-e', js.replace('THREE_URL', three.as_uri())], cwd=d, check=True)
 
 def self_test():
@@ -109,6 +112,8 @@ def self_test():
     else: print('no engine: the surface measurements were not tested')
     J, T = rule_jobs([('beat 1', dict(meshes=['g.a', 'g.b']), 1.0, 1.1), ('beat 1', dict(inside=['a', 'b']), 1.0, 1.0), ('beat 2', dict(continuous=['a']), None, None), ('beat 2', dict(becomes=['a', 'darker'], at=1.0), 1.0, 1.1)])
     assert J[0]['names'] == ['g.a', 'g.b'] and J[0]['gaps'] == [['g.a', 'g.b']] and J[1]['inside'] == [['a', 'b']] and J[2]['looks'] == ['a'] and J[0]['looks'] == [] and len(J) == 3 and T == [1.0, 1.033, 1.067, 1.1]
+    for t in (1.01, 1.016, 1.018, 1.025):
+        J, T = rule_jobs([('beat 1', dict(level=['a', 'b'], face='y', at='go'), t, t)]); assert len(T) == 1 and J[0]['from'] == J[0]['to'] == T[0], 'a word between two frames is measured at the nearest'
     assert dense([1.0], 9)[0] == 0.5 and len(dense([1.0], 9)) == 31 and dense([0.0], 1)[0] == 0
     with tempfile.TemporaryDirectory() as d:
         P = Path(d); (P / 'data').mkdir()

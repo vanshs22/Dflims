@@ -171,7 +171,9 @@ A light bulb that lights (`fill` 1):
 | `prop` | the mesh or node names inside the model; a wrong name in `mech` or `cut` lists them |
 | `custom` | the `name` you set on an object in your file |
 
-Unnamed parts cannot be pointed at.
+Unnamed parts cannot be pointed at. A rule or a `"size": "fit"` on a part leaves out the named parts nested in it (`lock.barrel` without `lock.key`); to frame both, name both: `"look": ["lock.barrel", "lock.key"]`. In a `prop`, a node that holds only named meshes counts as all of them.
+
+Hidden until something happens, so a rule or a `callout` on them before that finds nothing: `lock.key` (until `fill` leaves 0), `lock.line` (until the key is 97% in, `fill` 0.97; for a `level` rule all through, put your own thin bar at that height), `helmet.mist` (until `fill` leaves 0), and in any object a `build` part whose first look is see-through.
 
 ## Machines that work
 `"mech"` on a `build`, `prop`, `custom` or `ready` thing makes its named parts drive each other. It is a list, worked from top to bottom, and it moves when the thing is told to `run` (`speed` in turns a second; `"run": 0.3` in the cast starts it at once) and stops with `stop`. Never key such motion by hand. Place the parts as they stand at the start, in the thing's own metres. In a downloaded `prop` the names are those of its meshes (a wrong name lists them); `"who": "*"` is the whole model, and a part turns about its middle unless `pivot` [x, y, z] is given. `axis` is x, y or z (z, the default, faces the camera).
