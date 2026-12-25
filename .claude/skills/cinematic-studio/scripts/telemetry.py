@@ -29,7 +29,7 @@ def rule_jobs(R):
     for _, r, a, z in R:
         if a is None: continue
         n, k = names_of(r), rule_kind(r)
-        J.append(dict([('from', a), ('to', z)], names=n, gaps=[n[:2]] if k in ('touches', 'apart', 'moves_only_with', 'meshes') else [], inside=[n[:2]] if k == 'inside' else []))
+        J.append(dict([('from', a), ('to', z)], names=n, gaps=[n[:2]] if k in ('touches', 'apart', 'moves_only_with', 'meshes') else [], inside=[n[:2]] if k == 'inside' else [], looks=n if k == 'becomes' else []))
     return J, sorted({round(k / FPS, 3) for j in J for k in range(round(j['from'] * FPS), round(j['to'] * FPS) + 1)})
 
 def rule_samples(P, ask):
@@ -107,8 +107,8 @@ def self_test():
     from film import STUDIO
     if STUDIO and (three := next(STUDIO.glob('projects/*/vendor/three.module.js'), None)): shape_test(three)
     else: print('no engine: the surface measurements were not tested')
-    J, T = rule_jobs([('beat 1', dict(meshes=['g.a', 'g.b']), 1.0, 1.1), ('beat 1', dict(inside=['a', 'b']), 1.0, 1.0), ('beat 2', dict(continuous=['a']), None, None)])
-    assert J[0]['names'] == ['g.a', 'g.b'] and J[0]['gaps'] == [['g.a', 'g.b']] and J[1]['inside'] == [['a', 'b']] and len(J) == 2 and T == [1.0, 1.033, 1.067, 1.1]
+    J, T = rule_jobs([('beat 1', dict(meshes=['g.a', 'g.b']), 1.0, 1.1), ('beat 1', dict(inside=['a', 'b']), 1.0, 1.0), ('beat 2', dict(continuous=['a']), None, None), ('beat 2', dict(becomes=['a', 'darker'], at=1.0), 1.0, 1.1)])
+    assert J[0]['names'] == ['g.a', 'g.b'] and J[0]['gaps'] == [['g.a', 'g.b']] and J[1]['inside'] == [['a', 'b']] and J[2]['looks'] == ['a'] and J[0]['looks'] == [] and len(J) == 3 and T == [1.0, 1.033, 1.067, 1.1]
     assert dense([1.0], 9)[0] == 0.5 and len(dense([1.0], 9)) == 31 and dense([0.0], 1)[0] == 0
     with tempfile.TemporaryDirectory() as d:
         P = Path(d); (P / 'data').mkdir()

@@ -111,14 +111,17 @@ def probe_fails(samples, gullet_at=None, declared=(), cuts=(), cues=None, organi
 # ---- rules for any topic: which named things touch, hold, drive or follow each other ----
 FPS = 30
 # rule -> how many names it takes (None: one or more)
-RULES = dict(inside=2, touches=2, apart=2, moves_only_with=2, meshes=2, follows=1, continuous=None)
-OPTIONS = dict(inside=('behind',), touches=('at', 'within'), apart=(), moves_only_with=('within',), meshes=('teeth', 'same_way', 'within'), follows=('within',), continuous=('max_step',))
+RULES = dict(inside=2, touches=2, apart=2, moves_only_with=2, meshes=2, follows=1, continuous=None, level=2, still=None, becomes=1)
+OPTIONS = dict(inside=('behind',), touches=('at', 'within'), apart=(), moves_only_with=('within',), meshes=('teeth', 'same_way', 'within'), follows=('within',), continuous=('max_step',), level=('at', 'within', 'face', 'to_face'), still=('within',), becomes=('at',))
 TOUCH, ENCLOSED, LOOSE, TEETH, RADII = 0.04, 0.5, 0.05, 0.05, 0.15   # share of the smaller thing's size; share of directions; free travel, share of its size; ratio errors
+STILL, AT_REST = 0.01, 0.1        # how far a thing may stray, share of its size: under a "still" rule; in a beat that says "still": true (people breathe)
+LOOKS = ('darker', 'brighter', 'fainter', 'solider', 'visible', 'hidden'); CHANGED, ON_SCREEN = 0.2, 0.02   # a look must change by this share; % of the picture that counts as seen
 
 def rule_kind(r): return next((k for k in RULES if k in r), None) if isinstance(r, dict) else None
 
 def names_of(r):
     k = rule_kind(r); v = r[k]
+    if k == 'becomes': return v[:1]
     return [v[0], *[x for x in v[1] if isinstance(x, str)]] if k == 'follows' else [x for x in v if isinstance(x, str)]
 
 def rule_problem(r):
@@ -132,23 +135,25 @@ def rule_problem(r):
     if not isinstance(v, list) or not v or not text(v[0]): return f'{k}: needs a list that starts with a name'
     if k == 'follows':
         way = v[1] if len(v) == 2 else None
-        if not isinstance(way, list) or len(way) < 2 or not (all(map(text, way)) or all(isinstance(p, list) and len(p) == 3 and all(map(num, p)) for p in way)): return 'follows: [a, [thing, thing, ...]] in order, or [a, [[x, y, z], ...]]'
+        if not isinstance(way, list) or len(way) < 2 or not (all(map(text, way)) or all(isinstance(p, list) and len(p) == 3 and all(map(num, p)) for p in way)): return 'follows: [a, [thing, thing, ...]] in order, or [a, [[x, y, z], ...]], two or more of them'
         return None
+    if k == 'becomes': return None if len(v) == 2 and (v[1] in LOOKS or isinstance(v[1], str) and re.fullmatch('#[0-9a-fA-F]{6}', v[1])) else f'becomes: [a, how it looks after]: {", ".join(LOOKS)} or a colour such as "#5a1020"'
     names = v[:2] if k == 'apart' else v
     if not all(map(text, names)) or (RULES[k] and len(names) != RULES[k]) or len(set(names)) != len(names): return f'{k}: needs {RULES[k] or "one or more"} different names'
     if k == 'apart' and not (len(v) == 3 and num(v[2]) and v[2] > 0): return 'apart: [a, b, the smallest gap in metres]'
     if 'behind' in r and not (isinstance(r['behind'], str) and re.fullmatch('[+-][xyz]', r['behind'])): return 'inside: behind is the side the cut faces: "+z", "-x", ...'
+    if k == 'level':
+        F = [r.get('face'), r.get('to_face', str(r.get('face'))[-1:])]
+        if not all(isinstance(f, str) and re.fullmatch('[+-]?[xyz]', f) for f in F) or F[0][-1] != F[1][-1]: return 'level: "face" is the side of a that counts: "+y" its top, "-y" its bottom, "y" its middle, or the same with x or z; "to_face" is that of b, on the same axis'
     if 'teeth' in r and not (isinstance(r['teeth'], list) and len(r['teeth']) == 2 and all(num(n) and n > 0 for n in r['teeth'])): return 'meshes: teeth is [teeth of a, teeth of b]'
 
 def plan_of(P): return json.loads((P / 'director_plan.json').read_text()) if (P / 'director_plan.json').exists() else {}
 
 def plan_key(P):
-    D = plan_of(P); return hashlib.md5(json.dumps([D.get('rules'), [[b.get('say'), b.get('rules')] for b in D.get('beats', [])]], sort_keys=True).encode()).hexdigest()
+    D = plan_of(P); return hashlib.md5(json.dumps([D.get('rules'), [[b.get('say'), b.get('rules'), b.get('still') and b.get('parts')] for b in D.get('beats', [])]], sort_keys=True).encode()).hexdigest()
 
-def rule_windows(P):
-    """-> [(where, rule, start, end)]; start None: its words are not said there. Badly written rules are left to director_check.py"""
-    D = plan_of(P); B = D.get('beats', [])
-    if not D.get('rules') and not any(b.get('rules') for b in B): return []
+def beat_spans(P, B):
+    """-> [[start, end]] of every beat; start None: its words are not said"""
     L = json.loads((P / 'data/lines.json').read_text()); W = json.loads((P / 'data/words.json').read_text()); end = L['duration'] - 1 / FPS
     # in order, so a line that is said twice finds its own place; a silent beat lies between its neighbours
     spans, i = [], 0
@@ -158,14 +163,29 @@ def rule_windows(P):
         spans.append([*got, bool(b.get('say'))])
     for k, s in enumerate(spans):
         if s[0] is None and not s[2]: s[:2] = max([q[1] for q in spans[:k] if q[1]], default=0), min([q[0] for q in spans[k + 1:] if q[0] is not None], default=end)
-    out = []
+    return [s[:2] for s in spans]
+
+def spoken_at(say, W, a, z):
+    """-> (start, end) of these words between two seconds, or None"""
+    W = [w for w in W if a - 1e-6 <= w['s'] <= z]; want = [norm(w) for w in say.split()]
+    return next(((W[i]['s'], W[i + len(want) - 1]['e']) for i in range(len(W) - len(want) + 1) if [norm(w['w']) for w in W[i:i + len(want)]] == want), None) if want else None
+
+def rule_windows(P):
+    """-> [(where, rule, start, end)]; start None: its words are not said there. Badly written rules are left to director_check.py"""
+    D = plan_of(P); B = D.get('beats', [])
+    if not D.get('rules') and not any(b.get('rules') or b.get('still') for b in B): return []
+    L = json.loads((P / 'data/lines.json').read_text()); W = json.loads((P / 'data/words.json').read_text()); end = L['duration'] - 1 / FPS
+    spans = beat_spans(P, B)
+    out = [(f'beat {n}', dict(still=[p], share=AT_REST), round(max(0, s[0]), 3), round(min(s[1], end), 3)) for n, (b, s) in enumerate(zip(B, spans), 1) if b.get('still') and s[0] is not None for p in b.get('parts') or []]
     for where, rules, a, z in [('film', D.get('rules') or [], 0, end), *((f'beat {n}', b.get('rules') or [], s[0], s[1]) for n, (b, s) in enumerate(zip(B, spans), 1))]:
         for r in rules:
             if rule_problem(r): continue
             def when(v, other):
                 if v is None or a is None: return other
                 return v if not isinstance(v, str) else windows([dict(say=v)], [w for w in W if a - 1e-6 <= w['s'] <= z], L['lines'])[0][1]
-            f, t = (when(r['at'], None),) * 2 if 'at' in r else (when(r.get('from'), a), when(r.get('to'), z))
+            if rule_kind(r) == 'becomes' and 'at' in r:   # needs the look before and after that moment
+                r = dict(r, at=when(r['at'], None)); f, t = (None, None) if r['at'] is None else (when(r.get('from'), a), when(r.get('to'), z))
+            else: f, t = (when(r['at'], None),) * 2 if 'at' in r else (when(r.get('from'), a), when(r.get('to'), z))
             out.append((where, r, *((None, None) if f is None or t is None else (round(max(0, f), 3), round(min(t, end), 3)))))
     return out
 
@@ -190,6 +210,27 @@ def along(p, way):
         best = min(best, (math.dist(p, [i + k * j for i, j in zip(a, ab)]), done + k * n), key=lambda x: x[0]); done += n
     return (*best, done)
 
+def look_fail(r, S):
+    """becomes: the pixels a covers, at the end of the window against its start"""
+    n, want = r['becomes']; Q = [(q['t'], q['names'][n]['look']) for q in S if q['names'].get(n, {}).get('look', {}).get('in_frame')]
+    if not Q: return S[0]['t'], f'"{n}" is never in the frame'
+    seen = lambda l: l['share'] >= ON_SCREEN; light = lambda l: dot(l['rgb'], (.2126, .7152, .0722))
+    if want not in ('visible', 'hidden'):
+        Q = [x for x in Q if seen(x[1])]
+        if not Q: return S[0]['t'], f'"{n}" cannot be told from what is behind it: no pixel changes without it'
+    first, last = Q[0][1], Q[-1][1]; pct = lambda v: f'{v:.0%}'
+    if want in ('visible', 'hidden'): done = lambda l: seen(l) == (want == 'visible'); tell = lambda l: f'{l["share"]:.2f}% of the picture'
+    elif want[0] == '#':
+        goal = [int(want[i:i + 2], 16) / 255 for i in (1, 3, 5)]; off = lambda l: math.dist(l['rgb'], goal); done = lambda l: off(l) <= (1 - CHANGED) * off(first) - 0.02; tell = lambda l: '#' + ''.join(f'{round(min(1, v) * 255):02x}' for v in l['rgb'])
+    else:
+        v = light if want in ('darker', 'brighter') else lambda l: l['solid']; tell = lambda l: pct(v(l))
+        done = (lambda l: v(l) <= (1 - CHANGED) * v(first)) if want in ('darker', 'fainter') else (lambda l: v(l) >= (1 + CHANGED) * v(first) + 0.01)
+    if done(first): return Q[0][0], f'"{n}" is {want} from the start, so nothing changes'
+    if not done(last): return Q[-1][0], f'"{n}" does not become {want}: {tell(first)} at {Q[0][0]:.1f}s, {tell(last)} here'
+    if 'at' in r:
+        if Q[0][0] > r['at']: return Q[0][0], f'"{n}" is not seen before {r["at"]:.1f}s, so nothing shows how it was'
+        if early := next((t for t, l in Q if t < r['at'] - 0.1 and done(l)), None): return early, f'"{n}" is already {want} before {r["at"]:.1f}s'
+
 def rule_fail(r, S, cuts):
     """-> (time, why) at the first place where the samples break the rule, or None. S: the samples of its window, one a frame"""
     k = rule_kind(r); N = names_of(r); a, b = N[0], N[1] if len(N) > 1 else None
@@ -198,10 +239,11 @@ def rule_fail(r, S, cuts):
         got = [q['names'][n] for q in S if n in q['names']]
         if not got: return S[0]['t'], f'nothing named "{n}" is in the scene'
         if any(x.get('missing') for x in got): return S[0]['t'], f'"{n}" has no such part: name the mesh or part in the model'
-        if k != 'follows' and not any(x['visible'] for x in got): return S[0]['t'], f'"{n}" is never visible'
+        if k not in ('follows', 'becomes') and not any(x['visible'] for x in got): return S[0]['t'], f'"{n}" is never visible'
+    if k == 'becomes': return look_fail(r, S)
     seen = lambda q, *n: all(q['names'].get(m, {}).get('visible') for m in n); pair = lambda q, key: q['pairs'].get(f'{a}|{b}', {}).get(key)
     both = [q for q in S if b and seen(q, a, b)]
-    if k in ('inside', 'touches', 'apart', 'moves_only_with', 'meshes') and not both: return S[0]['t'], f'"{a}" and "{b}" are never visible together'
+    if k in ('inside', 'touches', 'apart', 'moves_only_with', 'meshes', 'level') and not both: return S[0]['t'], f'"{a}" and "{b}" are never visible together'
     reach = lambda q: r.get('within', TOUCH * min([s for s in (size(q['names'][a]), size(q['names'][b])) if s] or [1]))
     steps = [(p, q) for p, q in zip(S, S[1:]) if p['scene'] == q['scene'] and q['t'] - p['t'] < 1.6 / FPS and not any(p['t'] < c <= q['t'] + 1e-3 for c in cuts)]
     if k == 'inside':
@@ -217,8 +259,22 @@ def rule_fail(r, S, cuts):
     if k == 'apart':
         for q in both:
             if pair(q, 'gaps') < r[k][2]: return q['t'], f'"{a}" is {pair(q, "gaps"):.3f} m from "{b}", want at least {r[k][2]}'
+    if k == 'level':
+        i = 'xyz'.index(r['face'][-1])
+        def side(q, n, f): B = q['names'][n]['box']; return B[1][i] if f[0] == '+' else B[0][i] if f[0] == '-' else (B[0][i] + B[1][i]) / 2
+        for q in both:
+            off = side(q, a, r['face']) - side(q, b, r.get('to_face', r['face'][-1]))
+            if abs(off) > reach(q): return q['t'], f'"{a}" is {abs(off):.3f} m {("right of", "above", "in front of")[i] if off > 0 else ("left of", "below", "behind")[i]} the line of "{b}", level is within {reach(q):.3f}'
     def travel(p, q, n):
         x, y = p['names'][n], q['names'][n]; return math.dist(x['c'], y['c']) + math.hypot(*turned(x['q'], y['q'])) * size(y) / 2
+    if k == 'still':
+        for n in N:
+            base = before = None; Q = [q for q in S if seen(q, n)]
+            if len(Q) < 2: return Q[0]['t'], f'"{n}" is seen for one moment only, which cannot show that it stays still'
+            for q in Q:   # a new shot may place it anew
+                if base is None or before['scene'] != q['scene'] or any(before['t'] < c <= q['t'] + 1e-3 for c in cuts): base = q
+                before = q; x, y = base['names'][n], q['names'][n]; far = travel(base, q, n) + 2 * max(abs(i - j) for i, j in zip(x['half'], y['half'])); free = r.get('within', max(r.get('share', STILL) * size(x), 0.05 if 'share' in r else 0.001))
+                if far > free: return q['t'], f'"{n}" moves {far:.3f} m, still is under {free:.3f}'
     if k == 'moves_only_with':
         free = total = 0
         for p, q in steps:
@@ -301,6 +357,24 @@ def check_rules(P):
         if e := rule_fail(r, [q for q in T.get('rules', []) if a - 0.02 <= q['t'] <= z + 0.02], T.get('cuts', [])): bad.append(f'RULE {w}: {rule_kind(r)} at {e[0]:.1f}s: {e[1]}')
     return bad
 
+def check_foley(P):
+    """a foley_sync_anchor whose "t" is a word of the line, or a probe event, resolved on the spoken film: is it there, and does its sound land on the word?"""
+    D = plan_of(P); B = D.get('beats', []); A = [f for b in B if isinstance(f := b.get('foley_sync_anchor'), dict) and f.get('event') and isinstance(f.get('t'), str)]
+    if not A: return []
+    T, C = P / 'data/scene_telemetry.json', P / 'data/cues.json'; T = json.loads(T.read_text()) if T.exists() else {}
+    if T.get('film') != film_key(P) or not C.exists(): return ['foley_sync_anchor: no fresh telemetry: run film.py look']
+    cues = json.loads(C.read_text())['cues']; bad = []; W = json.loads((P / 'data/words.json').read_text())
+    for i, (b, (a, z)) in enumerate(zip(B, beat_spans(P, B)), 1):
+        f = b.get('foley_sync_anchor')
+        if f not in A or a is None: continue
+        kinds = set(FOLEY.get(f['event'], ())); hit = lambda s, e: not kinds or any(s - 0.15 <= c['t'] <= e + 0.15 and kinds & set(str(c['type']).split('-')) for c in cues)
+        if (at := spoken_at(f['t'], W, a, z)): s, e = at
+        else:
+            s = e = next((v['t'] for q in T['samples'] for x in q['things'] for v in (x.get('probe') or {}).get('events', []) if v['name'] == f['t'] and a - 0.1 <= v['t'] <= z + 0.1), None)
+            if s is None: bad.append(f'FOLEY beat {i}: "{f["t"]}" is not said and no probe reports it in {a:.1f}-{z:.1f}s'); continue
+        if not hit(s, e): bad.append(f'FOLEY beat {i}: no "{f["event"]}" sound at "{f["t"]}" ({s:.1f}s)')
+    return bad
+
 def organic_windows(P):
     """the spoken windows of director_plan.json's organic beats that promise three layers of depth"""
     plan = P / 'director_plan.json'
@@ -322,7 +396,7 @@ def check_probes(P, F):
 def check(P):
     """-> (fails, warnings)"""
     bad, warn = check_chain(P)
-    return bad + check_probes(P, json.loads((P / 'film.json').read_text())) + check_rules(P), warn
+    return bad + check_probes(P, json.loads((P / 'film.json').read_text())) + check_rules(P) + check_foley(P), warn
 
 def check_chain(P):
     F = json.loads((P / 'film.json').read_text()); dag = F.get('causality_dag')
@@ -386,9 +460,18 @@ def rule_test():
     jump = lambda t: ((0 if t < .5 else 1, 0, 0), still, S1); one = dict(continuous=['a'])
     assert film(one, a=go(0, 9)) == '' and 'jumps' in film(one, a=jump) and film(one, cuts=[.5], a=jump) == '' and film(one, a=lambda t: ((max(0, t - .5) * 9, 0, 0), still, S1)) == '', 'a fast start is no jump'
     assert 'jumps' in film(one, a=lambda t: (*jump(t), not .4 < t < .6)) and 'jumps' in film(dict(one, max_step=.01), a=go(0, 1))
+    flat = dict(level=['a', 'b'], face='+y'); high = lambda y: dict(a=at(0, y, 0), b=at(.5, .1, 0))   # a's top is at y + 0.1
+    assert film(flat, **high(0)) == '' and 'above' in film(flat, **high(.05)) and 'below' in film(flat, **high(-.05)) and film(dict(flat, within=.06), **high(.05)) == '' and film(dict(flat, to_face='+y'), **high(.1)) == '' and film(dict(level=['a', 'b'], face='x'), a=at(0, 0, 0), b=at(0, 1, 0)) == ''
+    stay = dict(still=['a']); assert film(stay, **ab) == '' and 'moves' in film(stay, a=go(0, .1)) and 'moves' in film(stay, a=lambda t: ((0, 0, 0), spin(t), S1)) and 'moves' in film(stay, a=lambda t: ((0, 0, 0), still, (.1, .1 + .1 * t, .1))) and film(dict(stay, within=.2), a=go(0, .1)) == '' and film(stay, cuts=[.5], a=jump) == '' and 'one moment' in film(stay, frames=1, **ab)
+    def turns(want, f, **k):   # f(second) -> share, brightness, how solid[, in frame]
+        S = [dict(t=i / 10, scene=0, pairs={}, names=dict(a=dict(visible=True, look=dict(share=v[0], rgb=[v[1]] * 3, solid=v[2], in_frame=v[3:] != (0,))))) for i in range(11) for v in [f(i / 10)]]; e = rule_fail(dict(becomes=['a', want], **k), S, []); return e[1] if e else ''
+    dim, lit, same = (lambda t: (5, .6 - .3 * t, .4)), (lambda t: (5, .1 + .5 * t, .4)), (lambda t: (5, .5, .4)); pops = lambda t: (0 if t < .5 else 3, .5, .4)
+    assert turns('darker', dim) == turns('brighter', lit) == turns('visible', pops) == turns('fainter', lambda t: (5, .5, .4 - .3 * t)) == turns('solider', lambda t: (5, .5, .1 + .3 * t)) == turns('hidden', lambda t: pops(1 - t)) == turns('#404040', dim) == ''
+    assert all('does not become' in turns(w, same) for w in ('darker', 'brighter', 'fainter', 'solider', 'hidden', '#404040')) and 'does not become' in turns('darker', lit) and 'from the start' in turns('visible', same)
+    assert turns('visible', pops, at=.5) == '' and 'already visible' in turns('visible', pops, at=.9) and 'never in the frame' in turns('hidden', lambda t: (0, 0, 0, 0)) and 'cannot be told' in turns('darker', lambda t: (0, 0, 0))
     assert 'nothing named' in film(dict(continuous=['z']), **ab) and 'never visible' in film(one, a=lambda t: (*jump(t), False))
-    for r in (inside, cut, touch, dict(touch, at='go'), apart, push, way, line, one, dict(meshes=['a', 'b'], teeth=[9, 9])): assert rule_problem(r) is None, r
-    for r in ({}, 'x', dict(inside=['a']), dict(touches=['a', 'a']), dict(apart=['a', 'b']), dict(follows=['a', 'b']), dict(continuous=[]), dict(touch, near=1), dict(cut, behind='z'), dict(meshes=['a', 'b'], teeth=[1]), dict(touch, at=[])): assert rule_problem(r), r
+    for r in (inside, cut, touch, dict(touch, at='go'), apart, push, way, line, one, flat, dict(flat, to_face='-y', at='go'), stay, dict(becomes=['a', 'darker'], at='go'), dict(becomes=['a', '#102030']), dict(meshes=['a', 'b'], teeth=[9, 9])): assert rule_problem(r) is None, r
+    for r in ({}, 'x', dict(inside=['a']), dict(touches=['a', 'a']), dict(apart=['a', 'b']), dict(follows=['a', 'b']), dict(follows=['a', ['b']]), dict(continuous=[]), dict(level=['a', 'b']), dict(flat, to_face='x'), dict(flat, face='top'), dict(still=[]), dict(stay, at=1), dict(becomes=['a']), dict(becomes=['a', 'sad']), dict(touch, near=1), dict(cut, behind='z'), dict(meshes=['a', 'b'], teeth=[1]), dict(touch, at=[])): assert rule_problem(r), r
     with tempfile.TemporaryDirectory() as d:
         P = Path(d); (P / 'data').mkdir(); save = lambda n, x: (P / n).write_text(json.dumps(x)); save('film.json', {})
         save('data/lines.json', dict(duration=4, lines=[dict(start=0, end=1.5), dict(start=2, end=3.5)])); save('data/words.json', [dict(w=w, line=l, s=s, e=s + .4) for w, l, s in (('go', 0, 0), ('now', 0, .5), ('go', 1, 2), ('now', 1, 2.5))])
@@ -398,6 +481,13 @@ def rule_test():
         N = {n: dict(visible=True, c=[0, 0, 0], q=still, half=S1) for n in 'ab'}; S = [dict(t=round(i / FPS, 3), scene=0, names=N, pairs={'a|b': dict(gaps=.5)}) for i in range(119)]
         save('data/scene_telemetry.json', dict(film=film_key(P), plan=plan_key(P), cuts=[], rules=S)); assert len(e := check_rules(P)) == 1 and e[0].startswith('RULE beat 2: touches at 2.0s'), e
         plan(dict(touch, at='now')); assert 'run film.py look' in check_rules(P)[0]
+        plan(dict(becomes=['a', 'darker'], at='now')); assert rule_windows(P)[1][1:] == (dict(becomes=['a', 'darker'], at=2.5), 2, 3.5)
+        def rest(v, **f):
+            save('director_plan.json', dict(beats=[dict(say='go now', still=True, parts=['a']), dict(say='go now', **f)])); far = [dict(q, names=dict(a=dict(N['a'], c=[v * q['t'], 0, 0]))) for q in S]
+            save('data/scene_telemetry.json', dict(film=film_key(P), plan=plan_key(P), cuts=[], rules=far, samples=[dict(t=2.2, things=[dict(name='x', probe=dict(events=[dict(name='splash', t=2.2)]))])])); return ' '.join(check_rules(P) + check_foley(P))
+        assert rest(.01) == '' and 'RULE beat 1: still' in rest(.5)
+        save('data/cues.json', dict(cues=[dict(t=2.6, type='clack'), dict(t=2.2, type='splash')])); f = lambda e, t: rest(0, foley_sync_anchor=dict(event=e, t=t))
+        assert f('clack', 'now') == f('splash', 'splash') == '' and 'no "splash" sound' in f('splash', 'now') and 'not said' in f('clack', 'clack')
 
 def self_test():
     rule_test()

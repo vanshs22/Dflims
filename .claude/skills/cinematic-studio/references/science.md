@@ -12,9 +12,9 @@ research.json: `{ "claims": [{ "claim", "value", "unit", "sources": [url, url], 
 
 ## Any topic: parts, links, states, rules
 The same five steps for a heart, a gearbox, a volcano or a lock. Write them into `director_plan.json` before any 3D code.
-1. **Parts.** List what the subject is made of and keep what this shot needs. Name each as in `film.json`: `"pump"` for a cast thing, `"pump.piston"` for a named part or mesh in it (build part, custom group, downloaded model), `"man.handR"` for a place on a person.
+1. **Parts.** List what the subject is made of and keep what this shot needs. Name each as in `film.json`: `"pump"` for a cast thing, `"pump.piston"` for a named part or mesh in it (build part, custom group, downloaded model), `"man.handR"` for a place on a person. `director_check.py` fails a name that is not in the cast of that beat's scene (or, for a `build`, not one of its named parts), so write the cast first.
 2. **Links.** For each pair that matters, one verb: holds, contains, slides in, drives, feeds, blocks. From a source, never from memory.
-3. **States.** What each part is before and after. Name the cause; if a part moves and nothing in the list moves it, a part is missing.
+3. **States.** What each part is before and after. Name the cause; if a part moves and nothing in the list moves it, a part is missing. In a shot where nothing changes, write `"still": true` in the beat: it then needs no `state_changes`, `rules` or `motion_triplet`, and `causality_check.py` measures that its parts do stay (10% of their size is free, for breathing). Not every beat can be still.
 4. **Rules.** Turn each link into one that can be measured (table below). `director_check.py` fails a part or a link that no rule pins.
 5. **Then code.** `film.py look` measures the real surfaces 30 times a second, and `causality_check.py` names the rule, the beat and the second at which it breaks. Fix the scene, not the rule, unless the source says the rule was wrong.
 
@@ -25,10 +25,13 @@ The same five steps for a heart, a gearbox, a volcano or a lock. Write them into
 | `{"apart": [a, b, 0.05]}` | the gap never gets under that many metres |
 | `{"moves_only_with": [a, b]}` | a moves only while b touches it and moves too, and a does move |
 | `{"meshes": [a, b]}` | they touch, turn opposite ways, and the speeds fit their radii, or `"teeth": [10, 20]`. `"same_way": true`: a belt, chain or ring gear |
-| `{"follows": [a, [b, c, d]]}` | a reaches those things in that order. With points `[[x, y, z], ...]`: it runs along them from first to last |
+| `{"follows": [a, [b, c, d]]}` | a reaches those things in that order: two or more (for one, use `touches` with `"at"`). With points `[[x, y, z], ...]`, two or more: it runs along them from first to last |
 | `{"continuous": [a, ...]}` | no jump inside a shot (a cut may place it anew). `"max_step"`: metres a frame |
+| `{"level": [a, b], "face": "+y"}` | that face of a is at the height of b's middle: pins at a shear line, a float at a mark. `"+y"` top, `"-y"` bottom, `"y"` middle; x (right) and z (to the front) the same way, for things on one line. `"to_face": "+y"`: b's top instead of its middle. `"at"`, `"within"` as in `touches` |
+| `{"still": [a, ...]}` | none of them moves, turns or changes size by more than 1% of its size, or `"within"` metres. "Blocked" is `still` a and `touches` a, b |
+| `{"becomes": [a, "darker"]}` | by the end of the window a looks different from its start, by a fifth or more: `darker`, `brighter`, `fainter`, `solider`, `visible`, `hidden`, or nearer a colour `"#5a1020"`. `"at": "the word"`: not before that moment |
 
-A beat's `rules` hold during its spoken words. `"from"` and `"to"` (a second of the film, or words of that line) narrow that. The plan's own top-level `"rules"` hold for the whole film. Touching means closer than 4% of the smaller thing; `"within"` gives it in metres, needed for a place on a person. For `meshes` name the part that turns, not its housing. Not measured: bending done in a shader (a gut's pinch), and things hidden at that moment.
+A beat's `rules` hold during its spoken words. `"from"` and `"to"` (a second of the film, or words of that line) narrow that. The plan's own top-level `"rules"` hold for the whole film. `becomes` compares the picture with and without a, so shader colour, fades and sprays count; keep the light and the camera alike at both ends, and a in the frame. `continuous` and `still` also hold when nothing happens, so they do not prove a `state_changes` entry. Touching means closer than 4% of the smaller thing; `"within"` gives it in metres, needed for a place on a person. For `meshes` name the part that turns, not its housing. Not measured: bending done in a shader (a gut's pinch), and things hidden at that moment.
 
 **Anatomy: a heart valve.** Parts: `heart.atrium`, `heart.ventricle`, `heart.leaflet`, `blood`. Links: blood lies inside the atrium, then the ventricle; blood pushes the leaflet. States: leaflet shut to open; blood in the atrium to in the ventricle.
 ```json
@@ -38,6 +41,8 @@ A beat's `rules` hold during its spoken words. `"from"` and `"to"` (a second of 
 ```json
 "rules": [{"meshes": ["drill.crank", "drill.pinion"], "teeth": [60, 15]}, {"moves_only_with": ["drill.chuck", "drill.pinion"]}, {"touches": ["drill.bit", "drill.chuck"]}]
 ```
+
+`foley_sync_anchor.t` needs no second before a voice exists: write a word of the line (`"t": "snaps"`) or the name of an event that a probe reports (`"t": "splash"`). After `look`, `causality_check.py` finds the moment and fails when that sound is not there.
 
 ## Checked: swallowed magnets
 - Magnets swallowed separately can travel apart, then attract across two loops of bowel and compress the walls. Blood flow stops, the tissue dies, and it can perforate within hours.

@@ -2,10 +2,11 @@
 """The pre-code logic lock: is every beat's picture solved on paper before any 3D is written?
 Usage: director_check.py <project name or folder>   (director_plan.json, and film.json when it is there); exit 1 on fail
        director_check.py --self-test
+Every part and every name in a rule must be a thing in film.json's cast, or thing.part. A shot where nothing changes says "still": true.
 Fields: references/visuals.md; parts, links, state_changes and rules: references/science.md, "Any topic". Example: template/example/director_plan.json."""
 import json, re, sys, tempfile
 from pathlib import Path
-from causality_check import names_of, rule_kind, rule_problem
+from causality_check import FOLEY, names_of, rule_kind, rule_problem
 
 SKILL = Path(__file__).resolve().parent.parent
 FIELDS = [f'{group}.{k}' for group, keys in (('physical_logic_check', 'starts_at moved_by contained_by ends_at'), ('motion_triplet', 't_start t_mid t_end'), ('three_layer_depth', 'foreground midground background camera_azimuth_deg'), ('atmosphere_and_lighting', 'look target_luma')) for k in keys.split()] + ['cutaway_containment_rule', 'asset_sourcing', 'foley_sync_anchor', 'shot_kind']
@@ -21,11 +22,24 @@ def number(x): return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 def words(s): return re.findall(r"[a-z0-9']+", str(s or '').lower())
 
+MOVING = ('follows', 'moves_only_with', 'meshes', 'becomes')   # these need something to happen
+IDLE = ('continuous', 'still')                                 # these also hold when nothing does
+
+def part_names(parts): return {n for p in parts or [] if isinstance(p, dict) for n in [p.get('name'), *part_names(p.get('parts'))] if n}
+
+def unknown(n, cast):
+    """-> why a name is not in this cast, or None"""
+    who, _, part = n.partition('.')
+    if who not in cast: return f'"{n}" is not in the cast of film.json there; there are {", ".join(cast) or "no things"}'
+    c = cast[who]
+    if '.' in n and not part: return f'"{n}" names no part'
+    if part and isinstance(c, dict) and c.get('is') == 'build' and part not in (own := part_names(c.get('parts'))): return f'"{who}" has no part named "{part}" in film.json; there are {", ".join(sorted(own)) or "none with a name"}'
+
 def model_fails(b, film_rules=()):
     """does the beat name its parts, how they are linked and what changes, and is all of it pinned by a rule?"""
     parts, links, changes, rules = (b.get(k) if isinstance(b, dict) else None for k in ('parts', 'links', 'state_changes', 'rules')); text = lambda x: isinstance(x, str) and bool(x.strip())
     if not isinstance(parts, list) or not parts or not all(map(text, parts)): return ['parts: name every thing that matters in the shot, as in film.json ("pump" or "pump.piston")']
-    bad = []; own = rules if isinstance(rules, list) else []
+    still = b.get('still') is True; rules = [] if still and rules is None else rules; bad = []; own = rules if isinstance(rules, list) else []
     if not isinstance(rules, list): bad.append('rules: a list of what must stay true (or [] when the film\'s rules pin it all)')
     bad += [f'rules: {e}' for r in own if (e := rule_problem(r))]
     sets = [set(names_of(r)) for r in [*own, *film_rules] if not rule_problem(r)]
@@ -35,16 +49,22 @@ def model_fails(b, film_rules=()):
         if not links and len(parts) > 1: bad.append('links: two or more parts and nothing links them')
         for x, y, _ in links:
             if lost := [n for n in (x, y) if n not in parts]: bad.append(f'links: "{lost[0]}" is not in parts')
-            elif not any({x, y} <= s for s in sets): bad.append(f'links: no rule pins "{x}" to "{y}"')
-    if not isinstance(changes, list) or not changes or not all(isinstance(c, list) and len(c) == 3 and all(map(text, c)) for c in changes): bad.append('state_changes: a list of [part, "state before", "state after"]')
+            elif not still and not any({x, y} <= s for s in sets): bad.append(f'links: no rule pins "{x}" to "{y}"')
+    if still:
+        if changes: bad.append('still: true, but state_changes says that something changes')
+        return bad + [f'still: true, but {rule_kind(r)} needs something to happen' for r in own if rule_kind(r) in MOVING]
+    if not isinstance(changes, list) or not changes or not all(isinstance(c, list) and len(c) == 3 and all(map(text, c)) for c in changes): bad.append('state_changes: a list of [part, "state before", "state after"], or "still": true when nothing changes in this shot')
     else: bad += [f'state_changes: "{n}" is not in parts' if n not in parts else f'state_changes: "{n}" ends as it began' for n, x, y in changes if n not in parts or words(x) == words(y)]
+    if isinstance(changes, list): bad += [f'state_changes: only {" or ".join(IDLE)} names "{c[0]}", which also holds when nothing happens: add a rule that shows the change' for c in changes if isinstance(c, list) and c and (K := {rule_kind(r) for r in [*own, *film_rules] if not rule_problem(r) and c[0] in names_of(r)}) and K <= set(IDLE)]
     return bad + [f'parts: no rule names "{n}"' for n in parts if not any(n in s for s in sets)]
 
 def beat_fails(b):
-    empty = [p for p in FIELDS if (v := get(b, p)) is None or v == [] or v == {} or (isinstance(v, str) and not v.strip())]
+    still = isinstance(b, dict) and b.get('still') is True
+    empty = [p for p in FIELDS if not (still and p.startswith('motion_triplet')) and ((v := get(b, p)) is None or v == [] or v == {} or (isinstance(v, str) and not v.strip()))]
     bad = [f'{p} is missing or empty' for p in empty]
+    if isinstance(b, dict) and not isinstance(b.get('still', False), bool): bad.append('still is true or false')
     states = [words(get(b, 'motion_triplet.' + k)) for k in ('t_start', 't_mid', 't_end')]
-    if all(states) and (states[0] == states[1] or states[1] == states[2]): bad.append('motion_triplet: two states in a row are identical, so nothing happens')
+    if not still and all(states) and (states[0] == states[1] or states[1] == states[2]): bad.append('motion_triplet: two states in a row are identical, so nothing happens')
     kind = get(b, 'shot_kind')
     if 'shot_kind' not in empty and kind not in KINDS: bad.append(f'shot_kind "{kind}" is not one of {", ".join(KINDS)}')
     az = get(b, 'three_layer_depth.camera_azimuth_deg')
@@ -55,7 +75,9 @@ def beat_fails(b):
     foley = get(b, 'foley_sync_anchor')
     if 'foley_sync_anchor' not in empty:
         if not isinstance(foley, dict) or 'event' not in foley or foley['event'] not in EVENTS: bad.append(f'foley_sync_anchor needs "event": one of {", ".join(EVENTS[1:])} or null')
-        elif foley['event'] and not number(foley.get('t')): bad.append('foley_sync_anchor.t is missing: the second at which the event is seen')
+        elif foley['event'] and not number(t := foley.get('t')):
+            if not isinstance(t, str) or not words(t): bad.append('foley_sync_anchor.t is missing: when the event is seen: a word of the line, the name of a probe event, or a second')
+            elif t not in FOLEY and f' {" ".join(words(t))} ' not in f' {" ".join(words(get(b, "say")))} ': bad.append(f'foley_sync_anchor.t "{t}" is not said in this line and is no probe event ({", ".join(FOLEY)})')
     return bad
 
 def problems(plan, film=None):
@@ -65,9 +87,15 @@ def problems(plan, film=None):
     whole = plan.get('rules') or []
     if not isinstance(whole, list): return ['director_plan.json: "rules" must be a list']
     bad = [f'film: rules: {e}' for r in whole if (e := rule_problem(r))] + [f'beat {i}: {x}' for i, b in enumerate(beats, 1) for x in beat_fails(b) + model_fails(b, whole)]
+    if all(isinstance(b, dict) and b.get('still') is True for b in beats): bad.append('beats: every one is "still", so nothing happens in this film')
     if film is None: return bad
+    every = {n: c for s in film.get('scenes', []) for n, c in (s.get('cast') or {}).items()}; bad += [f'film: rules: {rule_kind(r)}: {e}' for r in whole if not rule_problem(r) for n in names_of(r) if (e := unknown(n, every))]
     said = [b.get('say') for s in film.get('scenes', []) for b in s.get('beats', [])]
     if len(said) != len(beats): return bad + [f'the plan has {len(beats)} beats, film.json has {len(said)}']
+    casts = [s.get('cast') or {} for s in film.get('scenes', []) for _ in s.get('beats', [])]
+    for i, (b, cast) in enumerate(zip(beats, casts), 1):
+        P, R = (b.get(k) if isinstance(b, dict) and isinstance(b.get(k), list) else [] for k in ('parts', 'rules'))
+        bad += [f'beat {i}: {e}' for n in dict.fromkeys([*[p for p in P if isinstance(p, str) and p.strip()], *[n for r in R if not rule_problem(r) for n in names_of(r)]]) if (e := unknown(n, cast))]
     return bad + [f'beat {i}: say does not match film.json ("{s or ""}")' for i, (b, s) in enumerate(zip(beats, said), 1) if words(get(b, 'say')) != words(s)]
 
 def check(P):
@@ -95,7 +123,19 @@ def self_test():
     assert all(f'{k}: ' in broken(k, None) for k in ('parts', 'links', 'state_changes', 'rules')) and 'no rule' in broken('rules', []) and 'a rule is one of' in broken('rules', [*rules, {'near': ['a', 'b']}])
     assert 'nothing links them' in broken('links', []) and 'no rule names "spare"' in broken('parts', [*plan['beats'][0]['parts'], 'spare']) and '"ghost" is not in parts' in broken('links', [[first, 'ghost', 'holds']]) and 'ends as it began' in broken('state_changes', [[first, 'Open', 'open']])
     lone = json.loads(json.dumps(plan)); lone['rules'] = rules; lone['beats'][0]['rules'] = []; assert problems(lone) == [], 'a rule of the film pins it too'
-    film = {'scenes': [{'beats': [{'say': b['say']} for b in plan['beats']]}]}; assert problems(plan, film) == []
+    film = {'scenes': [{'cast': {n: {'is': 'ball'} for b in plan['beats'] for n in b['parts']}, 'beats': [{'say': b['say']} for b in plan['beats']]}]}; assert problems(plan, film) == []
+    def named(rules=None, part=None, top=None, **cast):   # the same plan with other names in it
+        p, f = json.loads(json.dumps([plan, film])); f['scenes'][0]['cast'].update(cast)
+        if rules: p['beats'][0]['rules'] += rules; p['beats'][0]['parts'] += [n for r in rules for n in names_of(r) if n not in p['beats'][0]['parts']]
+        if part: p['beats'][0]['parts'].append(part); p['beats'][0]['rules'].append({'touches': [first, part]})
+        if top: p['rules'] = top
+        return ' '.join(problems(p, f))
+    assert '"film" is not in the cast' in named([{'continuous': ['film']}]) and '"film" is not in the cast' in named([{'apart': [first, 'film', .1]}]) and 'film: rules: continuous: "film"' in named(top=[{'continuous': ['film']}]) and named(top=[{'continuous': [first]}]) == ''
+    pump = {'is': 'build', 'parts': [{'is': 'group', 'parts': [{'is': 'ball', 'name': 'valve'}]}]}; assert named(part='pump.valve', pump=pump) == '' and 'no part named "piston"' in named(part='pump.piston', pump=pump) and named(part='man.handR', man={'is': 'person'}) == '' and 'names no part' in named(part='man.', man={'is': 'person'})
+    rest = json.loads(json.dumps(plan)); q = rest['beats'][0]; q['still'] = True; del q['rules'], q['state_changes'], q['motion_triplet']; assert problems(rest, film) == [], problems(rest, film)
+    q['state_changes'] = [[first, 'open', 'shut']]; assert 'something changes' in problems(rest)[0]; q['state_changes'] = []; q['rules'] = [{'becomes': [first, 'darker']}]; assert 'needs something to happen' in problems(rest)[0]; q['rules'] = []; rest['beats'][1] = q; assert 'every one is "still"' in ' '.join(problems(rest))
+    assert 'or "still": true' in broken('state_changes', []) and 'true or false' in broken('still', 'yes') and 'also holds when nothing happens' in broken('rules', [{'continuous': plan['beats'][0]['parts']}])
+    assert all(broken('foley_sync_anchor', {'event': 'gulp', 't': t}) == '' for t in ('swallows', 'gulp', 1.2)) and 'is not said' in broken('foley_sync_anchor', {'event': 'gulp', 't': 'boom'})
     film['scenes'][0]['beats'][1]['say'] = 'Another line.'; assert 'beat 2: say does not match' in problems(plan, film)[0]
     film['scenes'][0]['beats'].pop(); assert 'film.json has 1' in problems(plan, film)[0]
     with tempfile.TemporaryDirectory() as d:

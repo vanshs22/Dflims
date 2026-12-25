@@ -128,20 +128,38 @@ export function enclosureOf(A, B) {
   return Math.min(...ends.map((p) => RAYS.filter((d) => { ray.set(p, d); for (let i = 0; i < T.length; i += 9) if (ray.intersectTriangle(a.set(T[i], T[i + 1], T[i + 2]), b.set(T[i + 3], T[i + 4], T[i + 5]), c.set(T[i + 6], T[i + 7], T[i + 8]), false, hit)) return true; return false; }).length / RAYS.length));
 }
 
-/** window.__rules = [{from, to, names, gaps: [[a, b]], inside: [[a, b]]}] (scripts/telemetry.py sets it): only what those need, and no picture is drawn */
-function ruleTelemetry(things, at, t, sceneId) {
-  const now = window.__rules.filter((r) => r.from - 1e-3 <= t && t <= r.to + 1e-3), names = {}, S = {}, pairs = {};
+let film = null;
+/** how o looks: the picture with it against the same picture without it. The pixels that differ are where it shows: {share: % of the picture, rgb: their mean, 0 to 1, solid: how much they differ, in_frame}.
+ *  Real shaders, fades and sprays count. shortcut: before colour grade and bloom; a thing of exactly the colour behind it is not seen */
+function lookOf(renderer, scene, camera, o, box) {
+  film ||= new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType });
+  const was = { target: renderer.getRenderTarget(), auto: renderer.autoClear, shadow: renderer.shadowMap.autoUpdate, on: o.visible }, raw = new Uint16Array(W * H * 4);
+  const shot = () => { renderer.setRenderTarget(film); renderer.render(scene, camera); renderer.readRenderTargetPixels(film, 0, 0, W, H, raw); return Float32Array.from(raw, (v) => Math.max(0, THREE.DataUtils.fromHalfFloat(v)) ** (1 / 2.2)); };
+  renderer.autoClear = true; const A = shot(); renderer.shadowMap.autoUpdate = false; o.visible = false; const B = shot();   // its shadow stays, so only the thing itself differs
+  o.visible = was.on; renderer.shadowMap.autoUpdate = was.shadow; renderer.setRenderTarget(was.target); renderer.autoClear = was.auto;
+  const rgb = [0, 0, 0]; let n = 0, solid = 0;
+  for (let i = 0; i < A.length; i += 4) { const d = Math.max(...[0, 1, 2].map((k) => Math.abs(A[i + k] - B[i + k]))); if (d < 0.02) continue; n++; solid += d; for (let k = 0; k < 3; k++) rgb[k] += A[i + k]; }
+  const lens = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  return { share: +(100 * n / (W * H)).toFixed(3), rgb: rgb.map((v) => round(v / (n || 1))), solid: round(solid / (n || 1)), in_frame: n > 0 || lens.intersectsBox(box) };
+}
+
+/** window.__rules = [{from, to, names, gaps: [[a, b]], inside: [[a, b]], looks: [a]}] (scripts/telemetry.py sets it): only what those need; a picture is drawn for looks alone */
+function ruleTelemetry(renderer, scene, camera, things, at, t, sceneId) {
+  const now = window.__rules.filter((r) => r.from - 1e-3 <= t && t <= r.to + 1e-3), names = {}, S = {}, pairs = {}, tick = Math.round(t * 30) % 3 === 0;
   for (const n of new Set(now.flatMap((r) => r.names))) {
     const [who, ...rest] = n.split('.'), part = rest.join('.'), a = things.find((q) => q.n === who); if (!a) continue;   // not in this scene
     let o = part ? a.M?.part?.(part) : objectOf(a); if (part && !o?.isObject3D) o = objectOf(a)?.getObjectByName(part);
     let s = o?.isObject3D ? shapeOf(o) : null;
     if (part && !o) try { s = pointShape(at({ c: { at: n } }).clone()); o = objectOf(a); } catch { s = null; }   // a place on a person
+    const watch = now.filter((r) => r.looks?.includes(n)), due = tick || watch.some((r) => Math.min(Math.abs(t - r.from), Math.abs(t - r.to)) < 0.02);
+    const look = watch.length && due && o?.isObject3D && (!part || o !== objectOf(a)) ? lookOf(renderer, scene, camera, o, s?.box || new THREE.Box3().setFromCenterAndSize(o.getWorldPosition(new THREE.Vector3()), new THREE.Vector3())) : undefined;
+    if (!s && watch.length && o?.isObject3D) { names[n] = { visible: false, look }; continue; }   // faded out, or a spray: no surface to measure, but it has a look
     if (!s) { names[n] = { missing: true }; continue; }
-    S[n] = s; names[n] = { visible: shown(o), c: s.centre.toArray().map(fine), q: s.q.toArray().map(fine), half: s.half.toArray().map(fine), box: [s.box.min.toArray().map(fine), s.box.max.toArray().map(fine)] };
+    S[n] = s; names[n] = { visible: shown(o), c: s.centre.toArray().map(fine), q: s.q.toArray().map(fine), half: s.half.toArray().map(fine), box: [s.box.min.toArray().map(fine), s.box.max.toArray().map(fine)], look };
   }
   const both = (key, f) => { for (const [a, b] of now.flatMap((r) => r[key])) if (S[a] && S[b] && names[a].visible && names[b].visible) { const k = `${a}|${b}`; (pairs[k] ||= {})[key] ??= f(a, b); } };
   both('gaps', (a, b) => fine(gapOf(S[a], S[b])));
-  if (Math.round(t * 30) % 3 === 0 || now.some((r) => r.to - r.from < 0.2)) {
+  if (tick || now.some((r) => r.to - r.from < 0.2)) {
     const L = lumens(things);
     // a gut's wall moves in its shader: its centre line is the truth
     both('inside', (a, b) => { const own = L.filter((l) => l.gut === b); if (own.length) return nearest(S[a].centre, own).distance <= 1.05 * nearest(S[a].centre, own).radius ? 1 : 0; return +enclosureOf(S[a], S[b]).toFixed(3); });
@@ -152,7 +170,7 @@ function ruleTelemetry(things, at, t, sceneId) {
 /** call after the scene is posed and the camera placed for time t */
 export function frameTelemetry(renderer, scene, camera, things, at, t, sceneId) {
   scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
-  if (window.__rules) return ruleTelemetry(things, at, t, sceneId);
+  if (window.__rules) return ruleTelemetry(renderer, scene, camera, things, at, t, sceneId);
   const L = lumens(things), cover = coverage(renderer, scene, camera, things);
   const list = things.map((a, i) => {
     const o = objectOf(a), visible = !!o && shown(o), box = new THREE.Box3(); if (o) box.setFromObject(o);
