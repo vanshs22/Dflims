@@ -40,7 +40,7 @@ export function giTract(c = {}) {
   const names = Object.keys(SECTIONS), start = names.map((n) => U[SECTIONS[n]]), sectionOf = (u) => { let i = 0; while (i < names.length - 1 && u >= start[i + 1]) i++; return names[i]; };
   for (const p of parts) {
     const pts = p.group.userData.lumen.points; delete p.group.userData.lumen;
-    names.forEach((n, i) => { const o = new THREE.Object3D(), end = start[i + 1] ?? 1, L = pts.filter((_, k) => p.rings[k].u >= start[i] - 0.004 && p.rings[k].u <= end + 0.004); if (L.length < 2) return; o.name = `lumen ${n}`; o.userData.lumen = { points: L, radius: Math.max(...p.rings.filter((f) => f.u >= start[i] && f.u <= end).map((f) => f.r)) }; group.add(o); });
+    names.forEach((n, i) => { const o = new THREE.Object3D(), end = start[i + 1] ?? 1, L = pts.filter((_, k) => p.rings[k].u >= start[i] - 0.004 && p.rings[k].u <= end + 0.004); if (L.length < 2) return; o.name = `lumen ${n}`; o.userData.lumen = { points: L, radius: Math.max(...p.rings.filter((f) => f.u >= start[i] - 0.004 && f.u <= end + 0.004).map((f) => f.r)) }   // the same rings as L, or a sliver at a joint gets -Infinity; group.add(o); });
   }
   const spots = {}; const mark = (n, p) => { const o = new THREE.Object3D(); o.name = n; o.position.copy(p); group.add(o); spots[n] = o; };
   const at = { ...Object.fromEntries(names.map((n, i) => [n, (start[i] + (start[i + 1] ?? 1)) / 2])), ...Object.fromEntries(Object.entries(PLACES).map(([n, i]) => [n, U[i]])), clampA: site[0].u, clampB: site[1].u };

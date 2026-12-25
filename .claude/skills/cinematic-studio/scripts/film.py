@@ -640,6 +640,7 @@ def gut_test(three):
           assert(gut({ shape: 'stomach' }).group.getObjectByName('fluid')); gut({ shape: 'gullet' });
           // one tract: no gap at a joint, no fold in the wall, beads on the lining all the way, apart, then locked where the clamp puts them
           const { giTract } = await import('./gi_tract.mjs'), { Object3D } = await import('THREE_URI'), G = giTract({}), W = G.parts[0].wall;
+          G.group.traverse((o) => { if (o.userData.lumen) assert(Number.isFinite(o.userData.lumen.radius), o.name); });
           const bead = (n) => { const pos = { at: () => [0, 1.2, 0], key() {}, now: () => 0 }; return { n, c: { radius: 0.026 }, tr: { pos }, obj: new Object3D() }; }, a = bead('a'), b = bead('b');
           G.travel(a, 0, 6, 'clampB'); G.travel(b, 2, 6, 'clampA'); G.key('clamp', 9, 0.3, 1); assert.throws(() => G.travel(a, 10, 1, 'cardia'), /forward/);
           const see = (t) => { for (const q of [a, b]) q.obj.position.set(...q.tr.pos.at(t)); G.update(0, t); return G.group.userData.probe(); };
