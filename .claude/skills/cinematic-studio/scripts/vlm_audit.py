@@ -42,7 +42,11 @@ Write {out} as JSON, nothing else:
  "answers": {{"q1": false}},
  "flags": ["any of CARTOON_HOLE, FLOATING_OUTSIDE_ORGAN, FLAT_WASHED_OUT that the viewer's account supports"],
  "consecutive_identical_camera": 0,
- "craft": 0}}
+ "craft": 0,
+ "overall_score": 0,
+ "defects": [{{"frame_idx": 1, "severity": "critical | major | minor", "category": "anatomy | causality | clipping | camera | lighting | label | other", "exact_issue": "...", "target_file": "film.json, things/<name>.js or overlay/<name>.js", "concrete_fix_instruction": "..."}}],
+ "pass": false}}
+overall_score: 0-10 for the whole film; 8.5 means ready to publish. A defect is critical when it breaks what a viewer understands. pass: true only when you would publish it.
 consecutive_identical_camera: longest run of neighbouring frames from one identical camera angle. craft: 0-10 for picture quality against the best
 medical animation on short video; 8 means a viewer would not notice it was made cheaply.
 """
