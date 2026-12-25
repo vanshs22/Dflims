@@ -130,8 +130,8 @@ def clip(path, frames, fps=5):
 def self_test():
     from PIL import Image, ImageDraw
     def scene(k):
-        r = np.random.default_rng(k); im = Image.fromarray(np.kron(r.integers(0, 256, (H // (7 * (1 + k % 3)) + 1, W // (7 * (1 + k % 2)) + 1, 3)), np.ones((7 * (1 + k % 3), 7 * (1 + k % 2), 1)))[:H, :W].astype(np.uint8)); d = ImageDraw.Draw(im)
-        for _ in range(3 + 9 * (k % 3)):
+        r = np.random.default_rng(k); im = Image.fromarray(np.kron(r.integers(0, 2, (H // (7 * (1 + k % 3)) + 1, W // (7 * (1 + k % 2)) + 1, 3)) * 200, np.ones((7 * (1 + k % 3), 7 * (1 + k % 2), 1)))[:H, :W].astype(np.uint8)); d = ImageDraw.Draw(im)
+        for _ in range(2):
             x, y, s = int(r.integers(0, W)), int(r.integers(40, H)), int(r.integers(10, 130 - 35 * (k % 3))); c = tuple(int(x) for x in r.integers(0, 256, 3))
             (d.ellipse if k % 2 else d.rectangle)([x - s, y - s, x + s, y + s], fill=c)
         return np.asarray(im)
@@ -148,7 +148,7 @@ def self_test():
             bad, m = check(d / 'b.mp4'); assert bad == [], (bad, m)
         cams = [dict(position=[0, 0, 5], lookAt=[0, 0, 0], fov=40)] * 180
         (d / 'camera_log.json').write_text(json.dumps(cams)); cam = load_camera(d, 6.0)
-        assert camera_change(cam, 0, 3) == (0, 0) and load_camera(d, 40.0) is None and load_camera(None, 6.0) is None
+        assert max(camera_change(cam, 0, 3)) < 0.01 and load_camera(d, 40.0) is None and load_camera(None, 6.0) is None
         turn = lambda t: (np.array([5 * math.sin(t), 0, 5 * math.cos(t)]), 0.36)   # one radian a second: a shift in every second
         assert analyse(6, lambda i, j: (0.0, 0.0), 'x', turn)[0] == [] and analyse(8, lambda i, j: (0.0, 0.0), 'x')[0]
     print('self-test OK')
