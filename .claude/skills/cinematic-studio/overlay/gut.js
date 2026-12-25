@@ -89,11 +89,11 @@ export function gut(c) {
       const f = at[i0], to = want ? want.clone().sub(f.p) : face.clone().cross(f.T), far = to.length();
       to.normalize(); U.uPinchS.value = f.u * len; U.uPinchDir.value.copy(to);
       const a = val('pinch', t); U.uPinchAmt.value = a; U.uShift.value = want ? a * Math.max(0, far - (R + W) * 0.45) : 0;
-      U.uIschemia.value = val('ischemia', t);
+      const starved = U.uIschemia.value = val('ischemia', t);
       // the hole opens towards the lens, a little to the squeezed side, on wall the window leaves whole
-      const hole = val('tear', t), rt = 0.95 * Math.min(f.r, W * 3), phi = (14 * Math.PI) / 180,
+      const hole = Math.max(val('tear', t), 0.5 * ease((starved - 0.92) / 0.08)), rt = 0.95 * Math.min(f.r, W * 3), phi = (30 * Math.PI) / 180,
       d = face.clone().multiplyScalar(Math.cos(phi)).addScaledVector(want ? to : f.T.clone().cross(face), Math.sin(phi)).normalize();
-      if (win && keys.tear.length && shut?.[0] !== f.u) { shut = [f.u, rt * 2.2]; mesh.geometry.dispose(); mesh.geometry = build(); }
+      if (win && (keys.tear.length || keys.ischemia.some((k) => k.v > 0.92)) && shut?.[0] !== f.u) { shut = [f.u, rt * 2.2]; mesh.geometry.dispose(); mesh.geometry = build(); }
       U.uTear.value = hole; U.uTearR.value = rt * hole; U.uTearC.value.copy(f.p).addScaledVector(d, f.r + W * 0.5);
       group.userData.lumen.points.forEach((p, i) => p.copy(at[i].p).addScaledVector(to, U.uShift.value * Math.exp(-(((at[i].u - f.u) * len / (U.uPinchW.value * 1.7)) ** 2))));
       spot.position.copy(f.p).addScaledVector(to, U.uShift.value).addScaledVector(face, f.r);

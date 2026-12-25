@@ -4,13 +4,14 @@ import * as THREE from 'three';
 // needs per vertex: aCentre (lumen point), aAxis (its direction), aArcS (metres along it), aLayer (0 mucosa, 0.5 muscle, 1 serosa)
 const DEFORM = `
 attribute vec3 aCentre, aAxis; attribute float aArcS, aLayer;
-uniform float uWaveAmp, uPhase, uWaveLen, uPinchS, uPinchW, uPinchAmt, uShift, uTear, uTearR;
+uniform float uWaveAmp, uPhase, uWaveLen, uPinchS, uPinchW, uPinchAmt, uShift, uTear, uTearR, uIschemia;
 uniform vec3 uPinchDir, uTearC;
 vec3 gutMove(vec3 p, vec3 c, float s) {
   vec3 d = p - c;
   d *= 1.0 - uWaveAmp * pow(max(0.0, sin((s / uWaveLen - uPhase) * 6.28318)), 4.0);
   float lip = exp(-pow((distance(p, uTearC) - uTearR * 1.15) / (uTearR * 0.3 + 1e-5), 2.0)) * uTear;
   d *= 1.0 + 0.45 * lip;
+  d *= 1.0 + 0.16 * smoothstep(0.75, 0.95, uIschemia) * exp(-pow(distance(p, uTearC) / (uPinchW * 0.55), 2.0));   // the dead spot goes soft and sags out
   float g = exp(-pow((s - uPinchS) / uPinchW, 2.0)) * uPinchAmt;
   d -= uPinchDir * dot(d, uPinchDir) * mix(0.55, 0.75, lip) * g;
   return c + d + uPinchDir * uShift * exp(-pow((s - uPinchS) / (uPinchW * 1.7), 2.0));
@@ -47,24 +48,30 @@ export function createBiologicalTissueMaterial({ twoPassSSS = false, scale = 0.1
     sh.vertexShader = swap(v, '#include <begin_vertex>', 'vec3 transformed = p0; vRest = position; vArc = aArcS; vLayer = aLayer;');
     let f = swap(sh.fragmentShader, '#include <common>', `#include <common>
 varying vec3 vRest; varying float vArc, vLayer;
-uniform float uPinchS, uPinchW, uTear, uTearR, uIschemia, uTime, uFreq; uniform vec3 uTearC; uniform sampler2D uBack; uniform vec2 uRes;
+uniform float uTear, uTearR, uIschemia, uTime, uFreq; uniform vec3 uTearC; uniform sampler2D uBack; uniform vec2 uRes;
 float gDead, gWet, gHollow;
 ` + NOISE);
     f = swap(f, '#include <color_fragment>', `#include <color_fragment>
   float tearD = distance(vRest, uTearC) + uTearR * 0.9 * (fbm(vRest * uFreq * 2.5) - 0.5);
   if (uTear > 0.01 && tearD < uTearR) discard;
-  float near = exp(-pow((vArc - uPinchS) / (uPinchW * 2.2), 2.0));
-  float k = uIschemia * clamp(near * 1.5 - 0.25 * (fbm(vRest * uFreq) - 0.5), 0.0, 1.0);   // healthy, blanched, plum, dead
+  // radial mask round the clamp contact (uTearC, where a tear will open), rho in lumen radii: pale 0-0.35, plum spreads 0.35-0.75, dead centre 0.75-1
+  float I = uIschemia, rho = distance(vRest, uTearC) * uFreq / 2.2 + 0.5 * (fbm(vRest * uFreq) - 0.5);
+  float paleR = 0.85 + 0.45 * smoothstep(0.0, 0.35, I) + 0.45 * smoothstep(0.35, 0.75, I), plumR = 1.35 * smoothstep(0.35, 0.75, I), deadR = 0.8 * smoothstep(0.72, 0.95, I);
+  float pale = smoothstep(0.02, 0.25, I) * (1.0 - smoothstep(paleR - 0.3, paleR, rho));
+  float plum = smoothstep(0.35, 0.45, I) * (1.0 - smoothstep(plumR - 0.4, plumR + 0.05, rho));
+  float dead = smoothstep(0.75, 0.85, I) * (1.0 - smoothstep(deadR - 0.25, deadR + 0.05, rho));
+  if (uTear > 0.01) dead = max(dead, 1.0 - smoothstep(uTearR * 1.5, uTearR * 2.4, tearD));
   vec3 base = diffuseColor.rgb, shade = vec3(0.75) + 0.6 * vLayer * 0.4;
-  diffuseColor.rgb = mix(base, vec3(0.66, 0.56, 0.5) * shade, smoothstep(0.02, 0.22, k));
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.028, 0.2) * shade, smoothstep(0.32, 0.55, k));
-  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.005, 0.001, 0.002), vec3(0.022, 0.002, 0.005), fbm(vRest * uFreq * 1.7)), smoothstep(0.7, 0.94, k));
-  gDead = k;
+  diffuseColor.rgb = mix(base, vec3(0.82, 0.78, 0.68) * shade, pale * (0.75 + 0.25 * smoothstep(0.15, 0.6, rho)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.17, 0.028, 0.2) * shade, plum);
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.005, 0.001, 0.002), vec3(0.022, 0.002, 0.005), fbm(vRest * uFreq * 1.7)), dead);
+  gDead = max(max(0.15 * pale, 0.55 * plum), dead);
   float cap = veins(vRest * uFreq) * (vLayer > 0.25 && vLayer < 0.75 ? 0.25 : 1.0);
-  float beat = 0.82 + 0.18 * pow(max(0.0, sin(uTime * 7.5 - vArc * 12.0)), 3.0) * (1.0 - smoothstep(0.0, 0.5, k));
-  vec3 vessel = mix(vec3(0.38, 0.009, 0.014) * beat, vec3(0.04, 0.002, 0.05), smoothstep(0.1, 0.55, k));
-  vessel = mix(vessel, vec3(0.085, 0.007, 0.028), smoothstep(0.7, 0.94, k));   // on dead wall they stand out lighter
-  diffuseColor.rgb = mix(diffuseColor.rgb, vessel, cap * 0.85);
+  float still = smoothstep(0.3, 0.45, I) * (1.0 - smoothstep(paleR - 0.3, paleR, rho));   // where flow has stopped
+  float beat = 0.82 + 0.18 * pow(max(0.0, sin(uTime * 7.5 - vArc * 12.0)), 3.0) * (1.0 - still);
+  vec3 vessel = mix(vec3(0.38, 0.009, 0.014) * beat, vec3(0.04, 0.002, 0.05), plum);
+  vessel = mix(vessel, vec3(0.085, 0.007, 0.028), dead);   // on dead wall they stand out lighter
+  diffuseColor.rgb = mix(diffuseColor.rgb, vessel, cap * 0.85 * (1.0 - 0.9 * pale * (1.0 - plum)));
   gWet = 0.0; gHollow = 0.0;
   if (uTear > 0.01) {
     float lip = 1.0 - smoothstep(uTearR * 1.25, uTearR * 1.65, tearD);
