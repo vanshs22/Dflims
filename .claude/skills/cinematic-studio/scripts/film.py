@@ -11,6 +11,7 @@
   film.py scroll <name>     second-by-second sheet for ten test viewers -> review/scroll.txt; run again to collect their reasons
   film.py look <name>       one picture per beat -> review/look.jpg, plus framing problems
   film.py mute <name>       the film as wordless pictures -> review/mute.jpg, for someone who has not read the script
+  film.py contact <name>    one still per beat, 1080x1920, no captions -> review/qa_contact_clean.png and qa_contact_labeled.png
   film.py preview <name>    quick low-detail video with real voice, music and sounds -> renders/preview.mp4
   film.py clip <name> <from> <to>   only these seconds, like the preview (add --fps 60)
   film.py smooth <name>     every sudden jump in the speed of the camera, heads, hands and things (no pictures drawn, under a minute)
@@ -712,7 +713,9 @@ if __name__ == '__main__':
         print(run([sys.executable, SKILL / 'scripts/timing.py', P], P).strip())
         print(run([sys.executable, STUDIO / 'scripts/words.py', P], P, HF_HUB_OFFLINE='1').strip()[-300:]); stamp.write_text(spoken)   # offline: the model on disk, or words.py says it estimates
     if mode == 'scroll': sys.exit(0 if scroll(P, F) else 1)
+    if mode in ('look', 'final'): import telemetry; telemetry.write(P, F, run)   # camera_log.json, data/scene_telemetry.json
     if mode == 'look' and look(P, F): sys.exit(1)
+    if mode == 'contact': import telemetry; telemetry.contact(P, run)
     if mode == 'mute': mute(P, F)
     if mode == 'frames' and frames(P): sys.exit(1)
     if mode == 'listen': listen(P, F)
@@ -724,4 +727,7 @@ if __name__ == '__main__':
     if mode in ('preview', 'watch') and watch(P, F): sys.exit(1)
     if mode == 'final':
         b = sys.argv[sys.argv.index('--blur') + 1] if '--blur' in sys.argv else '1'
+        if not os.environ.get('NOGATE'):
+            print(run([sys.executable, SKILL / 'scripts/causality_check.py', P], P).strip())
+            if (SKILL / 'scripts/vlm_audit.py').exists(): print(run([sys.executable, SKILL / 'scripts/vlm_audit.py', 'score', P], P).strip())
         sound(P); film_video(P, P / 'renders/final.mp4', f'&blur={b}', 30, False); print(P / 'renders/final.mp4', f'{time.time() - t0:.0f}s')

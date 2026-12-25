@@ -11,6 +11,7 @@ import { moveAt, drift, easeCubic } from './camera_rig.js';
 import { relight, presetFor } from './lighting.js';
 import { cutaway, glower } from './cutaway.js';
 import { gut } from './gut.js';
+import { frameTelemetry } from './telemetry.js';
 import { physical, translucent } from './quality.js';
 import { person, POSES, mixPose, REGIONS, ORGANS } from './person.js';
 import { fibre, FIBRES } from './fibre.js';
@@ -284,6 +285,7 @@ const haze = (W, w) => { if (w?.haze && !W.scene.fog) W.scene.fog = new THREE.Fo
 export function buildFilm(E, F) {
   window.__watermark = F.watermark || '';
   const shots = [], cues = [], report = [], probes = [], rigs = [], alone = {}, allHits = [], allCuts = [], gapAt = [], sizes = []; let line = 0, opening = null, last = null;   // "last": the scene before, to fly on from   // "loop": the last picture runs into the first
+  const teles = [], camLogs = [];
   const cam = new THREE.PerspectiveCamera(30, 1080 / 1920, 0.02, 200); const topCaps = [], wipes = [];
   scenesOf(F).forEach((S, si) => {
     const W = relight(WORLDS[S.world?.is || 'studio'](S.world || {}), presetFor(S)), sc = W.scene, cast = {}, first = line, at0 = si === 0 ? 0 : L(line) - 0.06; haze(W, S.world); if (si && S.enter === 'wipe') wipes.push(at0);
@@ -533,6 +535,9 @@ export function buildFilm(E, F) {
       if (!drawn) { drawn = true; this.draw(lt, d, t, () => {}); }   // the first drawing of a scene comes out slightly different (some positions settle in it): do it twice, so slices join
       const late = Math.max(t - 0.07, Math.min(t, allCuts.filter((c) => c <= t + 1e-6).pop() ?? 0)), people = Object.values(cast).filter((a) => a.kind === 'person'); pose(late); const was = people.map((a) => a.P.headTurn()); pose(t); people.forEach((a, i) => a.P.hairSway(was[i]));   // hair follows the head a moment late
       const c = place(t); W.aimKey?.(c.p, c.h); for (const a of Object.values(cast)) { a.recut?.(); for (const g of Object.values(a.glows || {})) g.set(...g.k.at(t)); } const lens = { bloom: 0.28, bloomThreshold: 0.9, focus: c.dist, ao: W.ao ?? 0.85, aperture: S.sharp ? 0 : clamp(0.0006 / c.h, 0.0003, 0.0022), maxblur: 0.007, vignette: (MOOD[S.world?.mood] || MOOD.none)[1], grain: 0.012, warm: (MOOD[S.world?.mood] || MOOD.none)[0], aoRadius: clamp(c.h * 0.12, 0.02, 0.2), t }; for (const a of Object.values(cast)) a.M?.prepass?.(E.renderer, cam); E.render(sc, cam, lens); blit(); const sp = splits.find((q) => t >= q.t && t < q.e && !allCuts.some((c) => c > q.t + 0.1 && c <= t)); if (sp) second(sp, lens, blit); marks(t, sp); for (const q of tags) if (t > q.t && t < q.e) { const k = io(Math.min((t - q.t) / 0.25, (q.e - t) / 0.25)); ctx.save(); ctx.globalAlpha = k; ctx.font = '800 56px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(q.text).width + 72; ctx.fillStyle = 'rgba(12,26,38,0.72)'; ctx.beginPath(); ctx.roundRect(540 - w / 2, 236 - 48 - 12 * (1 - k), w, 96, 48); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(q.text, 540, 238 - 12 * (1 - k)); ctx.restore(); } window.__badge = false; for (const q of bigs) if (t >= q.t && t < q.e) { if (!q.gauge) window.__badge = true; drawBig(q, t, q.at && cast[q.at] && flat(cast[q.at].obj.getWorldPosition(V()))); } } });
+    // telemetry.js: what is on screen, and where the lens is
+    teles.push((t) => { if (t < at0 || t >= sceneEnd()) return null; pose(t); place(t); for (const a of Object.values(cast)) a.recut?.(); return frameTelemetry(E.renderer, sc, cam, Object.values(cast), (a) => find(a.c.at)(), t, si); });
+    camLogs.push((t) => { if (t < at0 || t >= sceneEnd()) return null; pose(t); const c = place(t), aim = cam.position.clone().add(cam.getWorldDirection(V()).multiplyScalar(c.dist)).toArray(); return { position: cam.position.toArray(), lookAt: aim, target: aim, fov: cam.fov, scene: si }; });
     for (const a of Object.values(cast)) if (a.kind === 'thing') alone[a.n] ||= (t) => { pose(t); return describe(a); };
     /** how far apart the things are at the moment of a hit: 0 = they touch */
     for (const g of gapAt.filter((q) => q.si === si && q.gap === undefined)) g.measure = () => {
@@ -569,7 +574,8 @@ export function buildFilm(E, F) {
   const probe = (t) => probes.map((f) => f(t)).find(Boolean) || null;
   /** how many moments to mix into one picture: one where little moves, up to n where something flies past */
   window.__blur = (t, fps, n) => { const a = probe(t), b = probe(window.__sameShot(t, t + 0.5 / fps)); let far = 0; for (const k in a) if (Array.isArray(a[k]) && b?.[k]) far = Math.max(far, Math.hypot(...a[k].map((v, i) => v - b[k][i])) / (k === 'camera' || k === 'aim' ? a.h : 1)); return clamp(Math.ceil(far / 0.002), 1, n); };
-  window.__film = { gaps: () => gapAt.map((g) => g.measure?.()), scenes: () => shots.map((q) => q.at), probe, rig: (t) => rigs.map((f) => f(t)).find(Boolean) || [], alone: (n, t) => alone[n]?.(t) || null, hits: () => allHits, casters: (i, t) => { shots[i].draw(0, 0, t, () => {}); const o = []; shots[i].scene.traverseVisible((m) => m.isMesh && m.castShadow && o.push([m.name, m.material.name || m.material.type, m.geometry.attributes.position.count])); return o; }, cuts: () => allCuts.filter((c, i) => c > 0 && c - (allCuts[i - 1] ?? -9) > 0.02), report: (t) => report.map((f) => f(t)).find(Boolean) || null, list: () => ({ verbs: Object.fromEntries(Object.entries(VERBS).map(([k, v]) => [k, Object.keys(v)])), poses: Object.keys(POSES), worlds: WORLD_NAMES, things: [...Object.keys(SHAPES), ...Object.keys(MODELS)], colors: Object.keys(COLORS), sizes: Object.keys(SIZES), from: Object.keys(FROM) }) };
+  const first = (list, t) => { for (const f of list) { const o = f(t); if (o) return o; } return null; };
+  window.__film = { telemetry: (ts) => ts.map((t) => first(teles, t)).filter(Boolean), cameraLog: (fps) => Array.from({ length: Math.round(T.dur * fps) }, (_, i) => first(camLogs, i / fps) || first(camLogs, i / fps - 0.07)), gaps: () => gapAt.map((g) => g.measure?.()), scenes: () => shots.map((q) => q.at), probe, rig: (t) => rigs.map((f) => f(t)).find(Boolean) || [], alone: (n, t) => alone[n]?.(t) || null, hits: () => allHits, casters: (i, t) => { shots[i].draw(0, 0, t, () => {}); const o = []; shots[i].scene.traverseVisible((m) => m.isMesh && m.castShadow && o.push([m.name, m.material.name || m.material.type, m.geometry.attributes.position.count])); return o; }, cuts: () => allCuts.filter((c, i) => c > 0 && c - (allCuts[i - 1] ?? -9) > 0.02), report: (t) => report.map((f) => f(t)).find(Boolean) || null, list: () => ({ verbs: Object.fromEntries(Object.entries(VERBS).map(([k, v]) => [k, Object.keys(v)])), poses: Object.keys(POSES), worlds: WORLD_NAMES, things: [...Object.keys(SHAPES), ...Object.keys(MODELS)], colors: Object.keys(COLORS), sizes: Object.keys(SIZES), from: Object.keys(FROM) }) };
   void Le; return { shots, cues };
 }
 const line0 = (F, si) => F.scenes.slice(0, si).reduce((n, s) => n + s.beats.filter((b) => b.say).length, 0);
