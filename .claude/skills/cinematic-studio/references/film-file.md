@@ -151,6 +151,46 @@ A light bulb that lights (`fill` 1):
 - Put a person next to it (hand, face, body) at least once: it tells the size and why it matters.
 - Put it in its place: `room` or a wall part behind it. An object alone on plain colour is a diagram.
 
+## Machines that work
+`"mech"` on a `build`, `prop`, `custom` or `ready` thing makes its named parts drive each other. It is a list, worked from top to bottom, and it moves when the thing is told to `run` (`speed` in turns a second; `"run": 0.3` in the cast starts it at once) and stops with `stop`. Never key such motion by hand. Place the parts as they stand at the start, in the thing's own metres. In a downloaded `prop` the names are those of its meshes (a wrong name lists them); `"who": "*"` is the whole model, and a part turns about its middle unless `pivot` [x, y, z] is given. `axis` is x, y or z (z, the default, faces the camera).
+
+| To show | Use |
+|---|---|
+| one wheel, shaft or fan turning | `{"is": "turn", "who": "shaft", "axis": "z", "speed": 1}`, or a `group` with `spin` |
+| gears in mesh | `gear`: right ratio, opposite way, teeth in gaps. Two `gear` parts need the same tooth size: `size` = m x (teeth + 2), centres m x (teeth + teeth) / 2 apart; if not, the error says the right number. Downloaded gears: give `teeth` [driver, driven], and `phase` degrees if teeth overlap |
+| belt, chain, pulleys | `gear` with `"belt": true` and `teeth` or diameters: same way round |
+| turning into sliding: engine, pump, press | `crank`: `radius` of the crank pin, `long` rod between its two pins. Draw it at top dead centre: pin, rod and piston in line `along` the slide ([0, 1, 0]). Stroke = 2 x `radius` |
+| turning into swinging: wiper, pump jack, walking leg | `linkage`: `pin` on the driver, `joint` between rod and rocker, both [x, y, z] as drawn; the rocker turns about its own `at`, or `pivot` |
+| one thing driving another thing | `"by": "engine"` on a `turn` or `crank`: it takes the run of that thing |
+| water, oil, gas, charge going somewhere | a `pathflow` thing: arrows along `path`. Only a wire that glows: a `tube` part with `flow` |
+| what is inside, while it works | `cut` with `"part": "block"` (one name or a list): only the housing is sliced, with a painted cut face; the moving parts stay whole. Without `part` everything is cut. Closed meshes only |
+| what it is made of | `explode` and the act `fill` (1 apart, 0 together again): `who` a list (all pieces if left out), `gap` metres, `axis` to line them up, no axis = outwards. A part with its own special way out: its `to` |
+
+An engine: the housing cut open, the crank driving the piston.
+```json
+"engine": {"is": "build", "at": [0, 1, 0], "run": 0.35, "cut": {"axis": "z", "at": 0.02, "color": "#D9574A", "part": "block"}, "parts": [
+  {"is": "shell", "name": "block", "size": [0.36, 0.52], "wall": 0.05, "at": [0, 0.42, 0], "mat": "iron"},
+  {"is": "group", "name": "crank", "at": [0, -0.12, 0], "parts": [
+    {"is": "cylinder", "size": [0.34, 0.05], "turn": [90, 0, 0], "at": [0, 0, -0.05], "mat": "steel"},
+    {"is": "cylinder", "size": [0.06, 0.12], "turn": [90, 0, 0], "at": [0, 0.12, 0], "mat": "paint", "color": "#E8443A"}]},
+  {"is": "box", "name": "rod", "size": [0.05, 0.42, 0.03], "at": [0, 0.21, 0.03], "mat": "paint", "color": "#F2B632"},
+  {"is": "cylinder", "name": "piston", "size": [0.25, 0.16], "at": [0, 0.45, 0], "mat": "brushed"}],
+  "mech": [{"is": "crank", "crank": "crank", "rod": "rod", "piston": "piston", "radius": 0.12, "long": 0.42}]}
+```
+Gears that also come apart (`{"who": "gears", "act": "fill", "amount": 1, "on": "apart"}`), a belt, a wiper linkage, flow in a clear pipe:
+```json
+"gears": {"is": "build", "at": [0, 1.1, 0], "run": 0.2, "parts": [
+  {"is": "gear", "name": "small", "size": 0.28, "teeth": 12, "at": [-0.24, 0, 0], "mat": "brass"}, {"is": "gear", "name": "big", "size": 0.52, "teeth": 24, "at": [0.12, 0, 0], "mat": "steel"}],
+  "mech": [{"is": "turn", "who": "small"}, {"is": "gear", "who": "big", "from": "small"}, {"is": "explode", "who": ["small", "big"], "axis": "x", "gap": 0.25}]},
+"mech": [{"is": "turn", "who": "motor"}, {"is": "gear", "who": "wheel", "from": "motor", "belt": true, "teeth": [0.1, 0.3]}]
+"mech": [{"is": "turn", "who": "disc"}, {"is": "linkage", "from": "disc", "pin": [0.1, 0, 0], "rod": "rod", "joint": [0.5, 0.3, 0], "rocker": "arm", "pivot": [0.5, 0, 0]}]
+"water": {"is": "pathflow", "at": [0, 1, 0], "path": [[-0.4, 0.3, 0], [0, 0.3, 0], [0.1, -0.1, 0], [0.45, -0.1, 0]], "pipe": 0.12, "thick": 0.05, "flow": 1}
+```
+`pathflow` also takes `color`, `count`, `speed` (m/s), `closed` (a loop), `wire` (a solid wire of this width under it), `"shape": "ball"`; the act `flow` with `amount` -1 sends it back, 0 stops it.
+- Turn slowly enough to follow: 0.2 to 0.5 turns a second. A round wheel looks still: put a coloured mark or pin off its middle.
+- Give driver, rod and piston different colours. Look along the axis (`from` [12, 8]): from the side the motion is lost.
+- For checks: the thing's `userData.turns` holds the turns of each driven part; positions are in the parts' world matrices.
+
 ## Learned from failed frames
 - Show the cause, not just the result. A pinched nerve was missed until a red arrow pressed on it.
 - Open one limb, not the whole body, for a close look. Leave the part that pushes solid.

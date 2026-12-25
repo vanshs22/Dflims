@@ -29,7 +29,7 @@ export function mech(a, cast = {}) {
   const about = (p, ax, ang, to = p) => new THREE.Matrix4().makeTranslation(to.x, to.y, to.z).multiply(new THREE.Matrix4().makeRotationAxis(ax, ang)).multiply(new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z));
   const axis = (d) => V(...(AXIS[d.axis || 'z'] || fail('"axis" is x, y or z')));
   const flat = { x: ['y', 'z'], y: ['z', 'x'], z: ['x', 'y'] }, two = (v, d) => flat[d.axis || 'z'].map((k) => v[k]);
-  const driver = (d, t, own) => { if (!d.by) return own; const q = cast[d.by]?.turned; if (!q) return cast[d.by] ? 0 : fail(`"by": nobody called "${d.by}" stands before it in the cast`); const f = Math.max(0, Math.min(q.length - 1.001, t * 30)), i = Math.floor(f); return q[i] + (q[i + 1] - q[i]) * (f - i); };
+  const driver = (d, t, own) => { if (!d.by) return own; const q = cast[d.by]?.turned; if (!q) return cast[d.by] ? 0 : fail(`"by": nobody called "${d.by}" is in the cast`); const f = Math.max(0, Math.min(q.length - 1.001, t * 30)), i = Math.floor(f); return q[i] + (q[i + 1] - q[i]) * (f - i); };
   const MAKE = {
     turn(d) { const o = part(d.who), c = centre(o, d.pivot), ax = axis(d); seat[d.who] = c; return (k, t, own) => { const n = turns[d.who] = driver(d, t, own) * (d.speed ?? 1); shift(o, about(c, ax, n * TAU)); }; },
     gear(d) {
@@ -63,12 +63,12 @@ export function mech(a, cast = {}) {
 }
 
 /** something running along a path: water, oil, gas, current. "path" [[x, y, z], ...]; "pipe": across, a clear pipe round it; "wire": a solid one under it; arrowheads point the way it goes. It moves while told to "flow" (negative = back) */
-export function pathflow({ path, color = '#35B6FF', thick = 0.03, count, pipe, wire, speed = 0.4, closed = false, shape = 'arrow' }) {
+export function pathflow({ path, color = '#0B6FE0', thick = 0.03, count, pipe, wire, speed = 0.4, closed = false, shape = 'arrow' }) {
   if (!(path?.length > 1)) throw new Error('"pathflow" needs a "path" of two or more points');
   const g = new THREE.Group(), C = new THREE.CatmullRomCurve3(path.map((p) => V(...p)), closed, 'centripetal'), len = C.getLength(), n = count ?? Math.max(3, Math.round(len / (thick * 2.6))), m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.35, emissive: color, emissiveIntensity: 0.35 });
   const beads = new THREE.InstancedMesh(shape === 'arrow' ? new THREE.ConeGeometry(thick / 2, thick * 1.5, 20) : new THREE.SphereGeometry(thick / 2, 20, 14), m, n); beads.frustumCulled = false; g.add(beads);
   const tube = (d, q) => { const o = new THREE.Mesh(new THREE.TubeGeometry(C, path.length * 24, d / 2, 24, closed), new THREE.MeshPhysicalMaterial({ roughness: 0.12, ...q })); g.add(o); return o; };
-  if (pipe) { const o = tube(pipe, { color: '#DFF2FF', transparent: true, opacity: 0.22, depthWrite: false, clearcoat: 1 }); o.userData.noAO = true; o.renderOrder = 6; } if (wire) tube(wire, { color: '#B87333', metalness: 0.7, roughness: 0.4 });
+  if (pipe) { const o = tube(pipe, { color: '#DFF2FF', transparent: true, opacity: 0.13, depthWrite: false, clearcoat: 1 }); o.userData.noAO = true; o.renderOrder = 6; } if (wire) tube(wire, { color: '#B87333', metalness: 0.7, roughness: 0.4 });
   const up = V(0, 1, 0), q = new THREE.Quaternion(), M = new THREE.Matrix4();
   const update = (k, t, turned, flow = 0, phase = 0) => { const s = phase * speed / len / 1.6; for (let i = 0; i < n; i++) { const u = mod(i / n + s, 1), z = closed ? 1 : Math.min(1, u * n * 0.8, (1 - u) * n * 0.8); beads.setMatrixAt(i, M.compose(C.getPointAt(u), q.setFromUnitVectors(up, C.getTangentAt(u).multiplyScalar(flow < 0 ? -1 : 1)), V(1, 1, 1).multiplyScalar(Math.max(z, 1e-3)))); } beads.instanceMatrix.needsUpdate = true; };
   update(0, 0); return { group: g, mats: [m], update };
