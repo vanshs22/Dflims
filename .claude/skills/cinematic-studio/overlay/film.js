@@ -18,6 +18,7 @@ import { fibre, FIBRES } from './fibre.js';
 import { spray, SPRAYS, softDepth } from './spray.js';
 import { atmosphere, basePost } from './atmosphere.js';
 import { xrayTorso, xrayAll } from './xray_shader.js';
+import { head } from './swallow.js';
 import { LANDS, water, crowd } from './lands.js';
 import { car, clinic, body as insideBody, skinBlock } from './worlds.js';
 
@@ -118,7 +119,7 @@ const act = (k) => over(k) - 0.04 * hump(k, 0, 0.42);
 const LATE = { nod: 0.08, turnHead: 0.08, elbow: 0.06, wrist: 0.1, hand: 0.16, curl: 0.2 };
 /** things made of several parts. Each returns { group, mats, update(amount, t) } */
 const MODELS = {
-  xray: xrayTorso,
+  xray: xrayTorso, head,
   planet, lock, helmet, build, water, crowd, custom, gut,
   /** air made visible: thin lines rushing up and parting round whatever sits at the middle, as strong and long as it is fast, gone when it rests. "stick": "<thing>" keeps them on it; "size" about 3x the thing */
   airflow: (c) => {
@@ -224,6 +225,8 @@ export const VERBS = {
     grow: [0.6, (a, e, t, d) => a.tr.size.key(t, d, e.to ?? 1.5)], colour: [0.6, (a, e, t, d) => { const c = colour(e.to); a.tr.tint.key(t, d, [c.r, c.g, c.b, e.amount ?? 0.85, e.glow ?? 0]); }],
     // a machine: its spinning parts turn (turns a second), current runs through its wires
     run: [1, (a, e, t, d) => a.tr.run.key(t, d, e.speed ?? 0.5)], stop: [0.8, (a, e, t, d) => a.tr.run.key(t, d, 0)], flow: [0.5, (a, e, t, d) => a.tr.flow.key(t, d, e.amount ?? 1)],
+    // a "head" only: two fingers put the bead on the tongue, it is swallowed and stops at the lower end of the gullet
+    swallow: [1.6, (a, e, t, d) => { if (!a.M?.swallow) throw new Error(`"swallow": ${a.n} is not a "head"`); a.M.swallow(t, d, e.bead); a.obj.userData.probe = a.M.group.userData.probe; }],
     // a "gut" only
     peristalsis: [0.6, (a, e, t, d) => gutKey(a, 'peristalsis', t, d, e.amount ?? 1, { speed: e.speed })], pinch: [0.6, (a, e, t, d) => gutKey(a, 'pinch', t, d, e.amount ?? 1, { toward: e.toward, at: e.at })],
     ischemia: [2, (a, e, t, d) => gutKey(a, 'ischemia', t, d, e.amount ?? 1)], tear: [0.8, (a, e, t, d) => gutKey(a, 'tear', t, d, e.amount ?? 1, { at: e.at })],
@@ -348,6 +351,7 @@ export function buildFilm(E, F) {
         if (e.act === 'colour' && a.kind === 'person' && !partsOf(ev.part)) throw new Error(`${id}: part "${ev.part}" can't take a colour. Use ${REGIONS}, legs, body`);
         const cut = now ? null : cuts.find((q) => Math.abs(q - t) < 0.09); if (cut != null && ['open', 'close', 'letgo', 'clear', 'hide'].includes(e.act)) { t = cut; now = true; }   // a change that belongs to a cut is finished when the new picture appears
         if (e.act === 'pinch' && typeof e.toward === 'string') { ev.toward = cast[e.toward]?.M; if (!ev.toward || cast[e.toward].c.is !== 'gut') throw new Error(`${id}: "toward": "${e.toward}" is not a "gut" in this scene`); }
+        if (e.act === 'swallow' && cast[e.bead]?.kind !== 'thing') throw new Error(`${id}: "swallow" needs "bead": the name of a thing in this scene`); if (e.act === 'swallow') ev.bead = cast[e.bead];
         v[1](a, ev, t, now ? 0 : e.over ?? v[0]); const au = [].concat(VERB_SFX[a.kind + '.' + e.act] || []), s = e.sfx === false || ((now || e.over === 0) && typeof e.sfx !== 'string') ? null : typeof e.sfx === 'string' ? e.sfx : au[0];
         if (s && (typeof e.sfx === 'string' || !cues.some((c) => Math.abs(c.t - t) < 0.12))) cues.push(heard({ t, type: s, gain: e.gain ?? (typeof e.sfx === 'string' ? 0.5 : au[1] ?? 0.5) }, () => (a.obj ? a.obj.getWorldPosition(V()) : find(e.who.includes('.') || a.kind !== 'person' ? e.who : n)())));
       };
