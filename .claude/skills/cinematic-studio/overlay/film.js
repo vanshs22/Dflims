@@ -10,6 +10,7 @@ import { SHADOW } from './engine.js';
 import { moveAt, drift, easeCubic } from './camera_rig.js';
 import { relight, presetFor } from './lighting.js';
 import { cutaway, glower } from './cutaway.js';
+import { mech, pathflow } from './mech.js';
 import { gut } from './gut.js';
 import { leak } from './leak.js';
 import { giTract } from './gi_tract.js';
@@ -124,7 +125,7 @@ const LATE = { nod: 0.08, turnHead: 0.08, elbow: 0.06, wrist: 0.1, hand: 0.16, c
 /** things made of several parts. Each returns { group, mats, update(amount, t) } */
 const MODELS = {
   xray: xrayTorso, head,
-  planet, lock, helmet, build, water, crowd, custom, gut, leak, grasper, tray, theatre, tract: giTract,
+  planet, lock, helmet, build, water, crowd, custom, gut, leak, grasper, tray, theatre, tract: giTract, pathflow,
   /** air made visible: thin lines rushing up and parting round whatever sits at the middle, as strong and long as it is fast, gone when it rests. "stick": "<thing>" keeps them on it; "size" about 3x the thing */
   airflow: (c) => {
     const g = new THREE.Group(), N = 7, U = { uT: { value: 0 }, uK: { value: 1 }, uC: { value: new THREE.Color(c.color || '#BFEFFF') } };
@@ -323,10 +324,11 @@ export function buildFilm(E, F) {
         else if (MODELS[c.is]) { a.M = MODELS[c.is](c); a.mats = a.M.mats; const q = Array.isArray(c.size) ? 1 : c.size || 1; a.M.group.scale.setScalar(q); a.M.group.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(a.M.group); a.mid = b.min.y > -0.02 && c.is !== 'stream' && c.is !== 'crowd' && c.is !== 'water' ? (b.min.y + b.max.y) / 2 : 0; a.spinner.add(a.M.group); }   // made standing on its own zero: the camera looks at its middle, not at its feet
         else if (SHAPES[c.is]) { const m = new THREE.Mesh(SHAPES[c.is](), c.mat ? surfaceLook(/^xray/.test(c.mat) ? 'plain' : c.mat, colour(c.color || 'white')) : new THREE.MeshPhysicalMaterial({ color: colour(c.color || 'white'), roughness: 0.35, clearcoat: 0.6, vertexColors: c.is === 'pencil' })); m.castShadow = m.receiveShadow = c.mat !== 'glass'; m.userData.noAO = c.mat === 'glass'; m.scale.set(...(Array.isArray(c.size) ? c.size : [c.size || 0.3, c.size || 0.3, c.size || 0.3])); a.spinner.add(m); a.mats.push(m.material); a.mid = 0; }
         else throw new Error(`"${n}" is "${c.is}": use person, prop, organ, ${Object.keys(FIBRES)}, ${Object.keys(SPRAYS)}, ${Object.keys(SHAPES)}, ${Object.keys(MODELS)}`);
+        if (c.mech) a.M = mech(a, cast);
         for (const m of a.mats) m.userData = { c: m.color.clone(), e: m.emissive.clone() };
         tr('show', c.hidden ? 0 : 1); tr('size', 1); tr('tilt', c.tilt || 0); tr('tint', [1, 1, 1, 0, 0]); tr('spin', 0); tr('shake', 0); tr('fill', c.fill || 0); tr('run', c.run || 0); tr('flow', c.flow || 0);
         if (/^xray/.test(c.mat)) { xrayAll(a.spinner, c.mat); a.mats = []; }   // no tint on an X-ray
-        if (c.cut) { E.renderer.localClippingEnabled = true; a.recut = cutaway(a.spinner, c.cut); }
+        if (c.cut) { E.renderer.localClippingEnabled = true; a.recut = cutaway(a.spinner, c.cut, c.cut.part && [].concat(c.cut.part).map((n) => a.M?.part?.(n) || a.spinner.getObjectByName(n) || (() => { throw new Error(`"cut": ${a.n} has no part "${n}"`); })())); }
       }
       if (kind === 'organ') a.O.g.traverse((o) => { if (o.isMesh) translucent(o.material); });
       if (kind === 'person' || kind === 'thing') { tr('pos', p3(c.at)); tr('turn', c.turn || 0); }

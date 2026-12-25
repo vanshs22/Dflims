@@ -668,8 +668,13 @@ def coverage_test(three):
           assert(!painted(helper, m, 0) && !painted(helper, { ...m, colorWrite: false }, 1) && !painted(helper, { ...m, opacity: 0 }, 1));"""
         subprocess.run(['node', '--input-type=module', '-e', js], cwd=d, check=True)
 
+def mech_test(three):
+    with tempfile.TemporaryDirectory() as d:
+        (Path(d) / 'mech.mjs').write_text((SKILL / 'overlay/mech.js').read_text().replace("from 'three'", f"from '{three.as_uri()}'"))
+        subprocess.run(['node', '--input-type=module', '-e', "import assert from 'node:assert'; import { test } from './mech.mjs'; test(assert);"], cwd=d, check=True)
+
 def self_test():
-    if STUDIO and (three := next(STUDIO.glob('projects/*/vendor/three.module.js'), None)): gut_test(three); coverage_test(three)
+    if STUDIO and (three := next(STUDIO.glob('projects/*/vendor/three.module.js'), None)): gut_test(three); coverage_test(three); mech_test(three)
     lab = lambda *b: label_problems({'scenes': [{'beats': list(b)}]}); ok = {'big': {'text': 'x'}, 'required_label': True}
     assert lab(ok, ok) == [] and 'stray' in lab({'callout': {'text': 'x'}})[0] and 'at most 2' in lab(ok, ok, ok)[0] and field_problems({'scenes': [{'beats': [ok]}]}) == []
     old = "const chrome = spawn(CHROME, ['--headless=new'], { stdio: 'ignore' });\n  const close = () => { try { ws.close(); } catch {} chrome.kill('SIGKILL'); setTimeout(() => {}); };"; new = capture_patch(old); assert 'xvfb-run' in new and 'ALLOW_SWIFTSHADER' in new and capture_patch(new) == new
