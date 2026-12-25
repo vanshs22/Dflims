@@ -1,0 +1,66 @@
+{
+ "beats": [
+  {
+   "say": "If a child swallows two magnets,",
+   "shot_kind": "organic",
+   "physical_logic_check": {
+    "starts_at": "first magnet held between the lips of an open mouth",
+    "moved_by": "the tongue presses it back, then the throat muscles squeeze it down",
+    "contained_by": "lips close over it; the epiglottis folds; the gullet wall wraps round it",
+    "ends_at": "inside the upper gullet, out of sight from outside"
+   },
+   "motion_triplet": {
+    "t_start": "lips open, magnet on the tongue",
+    "t_mid": "lips shut, tongue pushed up against the palate",
+    "t_end": "epiglottis folded, a bulge moving down the gullet"
+   },
+   "three_layer_depth": {
+    "foreground": "soft out-of-focus cheek edge",
+    "midground": "cutaway mouth and throat with the magnet",
+    "background": "dim neck tissue with haze",
+    "camera_azimuth_deg": 35
+   },
+   "cutaway_containment_rule": "magnet centre sits one radius behind the cut plane, inside the hollow",
+   "asset_sourcing": "downloaded head and jaw mesh; sculpted tongue and gullet of several parts",
+   "atmosphere_and_lighting": {
+    "look": "warm wet tissue, soft rim light from behind",
+    "target_luma": 0.48
+   },
+   "foley_sync_anchor": {
+    "event": "gulp",
+    "t": 1.2
+   }
+  },
+  {
+   "say": "they can pull together through the gut.",
+   "shot_kind": "xray",
+   "physical_logic_check": {
+    "starts_at": "two magnets in two separate bowel loops",
+    "moved_by": "magnetic attraction across both walls",
+    "contained_by": "each magnet stays inside its own loop",
+    "ends_at": "both inner walls pinched between the magnets"
+   },
+   "motion_triplet": {
+    "t_start": "a clear gap between two loops",
+    "t_mid": "loops bending towards each other",
+    "t_end": "walls flattened together, magnets facing across them"
+   },
+   "three_layer_depth": {
+    "foreground": "faint rib shadows",
+    "midground": "two loops and the magnets",
+    "background": "pelvis and spine, soft",
+    "camera_azimuth_deg": 0
+   },
+   "cutaway_containment_rule": "n/a",
+   "asset_sourcing": "downloaded pelvis and spine meshes; coiled tube loops with real depth",
+   "atmosphere_and_lighting": {
+    "look": "pale blue film with bright metal",
+    "target_luma": 0.46
+   },
+   "foley_sync_anchor": {
+    "event": "clack",
+    "t": 3.4
+   }
+  }
+ ]
+}

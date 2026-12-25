@@ -62,13 +62,13 @@ Every shape runs on this. It is what goes in the script.
 |---|---|---|
 | 1 premise | an "If" or "When" line that names the subject | When you hold in a sneeze, the air has to go somewhere. |
 | 2 first step | the first thing that follows | So the pressure jumps inside your throat. |
-| 3 "but" turn, about 8 to 13 s | breaks what the viewer now expects | But your windpipe has a weak wall. |
+| 3 "but" turn, at 25 to 35% of the film | breaks what the viewer now expects | But your windpipe has a weak wall. |
 | 4 escalation, two or three | each one physical, seen, and worse or bigger than the last | It tears. Air leaks into your neck. |
 | 5 payoff | the answer, abruptly, then the film ends | And your skin crackles like bubble wrap. |
 
-No outro, no plea for likes or follows, no filler reaction ("the neighbour laughed", "crazy, right?"). A line that causes nothing and follows from nothing goes.
+No outro, no call to action, no filler reaction ("the neighbour laughed", "crazy, right?"). A line that causes nothing and follows from nothing goes.
 
-**Length.** 35 to 48 s, 95 to 135 words, at about 170 words a minute. A film about one mechanism: 26 to 35 s (75 to 95 words). `script_lint.py` notes anything outside.
+**Length.** 35 to 48 s, 95 to 115 words (guidance), at about 170 words a minute. A film about one mechanism: 26 to 35 s (75 to 95 words). `script_lint.py` notes anything outside.
 
 **Beats and views.** A 40 s film has about 13 beats and a new view (another angle or scale) about every 3 s. No composition is held past 4 s (references/visuals.md).
 
@@ -82,7 +82,7 @@ No outro, no plea for likes or follows, no filler reaction ("the neighbour laugh
 | invention | the problem nobody could solve | fail, fail, the one change, the result | brisk, "so" and "but" |
 
 ## 4. Hook: the first two seconds
-The odd thing is already happening on frame 1. Three layers, each doing its own job:
+The odd thing is already happening on frame 1. Open with "If" or "When" on something the viewer can feel in their own body. Three layers, each doing its own job:
 - **Picture**: the effect, large, moving. Never someone standing, a title or a greeting.
 - **Words**: the odd fact, without its cause. As short as it can be.
 - **Sound**: the noise that thing makes, before or with the first word.

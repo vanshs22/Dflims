@@ -60,6 +60,20 @@ There is no right number of cuts and no right length, with one limit: show a new
 - Use the built-in `gut` thing and `cut` for internals (references/film-file.md), never hand-built smooth gutters.
 - A story of harm ends on the human and clinical stakes (references/story.md 6).
 
+## The logic lock: `director_plan.json`
+Written before any 3D code, one entry per beat of `film.json`, in order, with the same `say`. `director_check.py <name>` fails on a missing or empty field. Example: template/director_plan.json.
+
+| Field | Says | Fails when |
+|---|---|---|
+| `physical_logic_check` | `starts_at`, `moved_by`, `contained_by` (or what hides it), `ends_at` | |
+| `motion_triplet` | `t_start`, `t_mid`, `t_end`: states a viewer can see | two in a row are identical |
+| `three_layer_depth` | `foreground`, `midground`, `background`, `camera_azimuth_deg` | an `organic` or `world` shot is under 20 degrees off straight on |
+| `cutaway_containment_rule` | how far behind the cut rim the thing sits (radial or Z offset), or "n/a" | |
+| `asset_sourcing` | a downloaded mesh, or sculpted geometry of many parts. Never sausage fingers, picket-fence teeth, a torus for a pelvis or a flat intestine | |
+| `atmosphere_and_lighting` | `look`, `target_luma` | luma outside 0.45 to 0.52 |
+| `foley_sync_anchor` | `event` (gulp, splash, clack, tear, grip, tray, xray or null) and `t`, the second it is seen | |
+| `shot_kind` | organic, world, external_human, xray, object | |
+
 ## Film-wide fields in `film.json`
 - `"hook_type"`: what the first line is: `premise` (If or When), `effect` (odd result, no cause yet) or `clock` (time running out).
 - `"medical": true`: a body or health film. `script_lint.py` then wants "you" in at least 1 sentence in 4; deliver with "not medical advice".

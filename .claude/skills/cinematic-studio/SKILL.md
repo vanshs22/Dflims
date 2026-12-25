@@ -16,36 +16,24 @@ Shapes: `case` something odd happened to one person, `belief` everyone is wrong 
 2. `python SKILL/scripts/setup.py <path to zackd-skill.zip>` (ask the user for the zip if missing).
 
 ## Ask once, only what is missing
-Topic or script, audience, length (default 35 to 48 s, 95 to 135 words; 26 to 35 s for one mechanism; about 170 words a minute). Given a bare topic, take the defaults and say so.
+Topic or script, audience, length (default 35 to 48 s, 95 to 115 words; 26 to 35 s for one mechanism; about 170 words a minute). Given a bare topic, take the defaults and say so.
 
 ## Pipeline
-In this order; each step must be done before the next:
-1. **Research** with sources (references/science.md).
-2. **Script**: the five-beat chain (references/story.md), then `script_lint.py film.json`.
-3. **Storyboard**, `film.py check`, and for a medical or mechanism film the `causality_dag` (references/visuals.md).
-4. **Voice**: local Kokoro, so the script never leaves this machine.
-5. **Look**: `film.py look <name>`, then `causality_check.py <project>` (it needs the voice and what `look` records).
-6. **Critic loop**, before the long render: `critic_loop.py <name>` (contact stills, stills check, `causality_check.py`, `vlm_audit.py prepare`), two fresh agents who have seen neither script nor plan, then `critic_loop.py <name> --judge`. Patch what the fix list says and repeat, 3 iterations at most (references/viewers.md).
-7. **Final**: `film.py final` (after the `preview` below; refuses without a `review/critic/QA_APPROVED.json` newer than `film.json`), then `qa.py <project> --video x.mp4` (references/quality.md).
+Six roles in order; each must hand on its artifact before the next starts (cards: references/crew.md). **One agent plays roles 1 to 5. Only the Critic is a fresh agent.**
+1. **Research and Fact Verifier**: `research.json`, every factual line sourced, the mechanism as `step_1..step_N` with exact spatial states (references/science.md).
+2. **Scriptwriter**: `script.json`, 95 to 115 words (references/story.md), then `script_lint.py film.json`.
+3. **Director**: `director_plan.json` before any 3D code, then `director_check.py <name>` (references/visuals.md). `film.py check` runs it too, and `final` requires it. A medical or mechanism film also needs the `causality_dag`.
+4. **Asset and Look-Dev**: `fetch_assets.py` and the overlay.
+5. **Animator and Cinematographer**: `film.json` and sound. Voice is local Kokoro, so the script never leaves this machine. `film.py look <name>`, then `causality_check.py <project>` (it needs the voice and what `look` records).
+6. **Action-triplet QA critic**, before the long render: `critic_loop.py <name>` (contact stills, stills check, `causality_check.py`, `vlm_audit.py prepare`), the fresh Critic (one per prompt, neither has seen script or plan), then `critic_loop.py <name> --judge`. Patch what the fix list says and repeat, 3 iterations at most (references/viewers.md).
+
+Then **final**: `film.py final` (after `preview`, and the user has watched it with sound and said yes; refuses without a `review/critic/QA_APPROVED.json` newer than `film.json`), then `qa.py <project> --video x.mp4` (references/quality.md).
 
 Text on screen besides captions (`tag`, `big`, `callout`) needs `"required_label": true` on its beat, two per film at most, or `check` fails.
 
 Only broken things stop the work: a wrong name, a missing file, an empty or covered picture, a picture that flashes, lost words, bad loudness. Everything about story, cuts and pace is a note to think about. **No tool sets the number of shots or how long each lasts; the story does, within the hold limit in references/visuals.md.**
 **`film.py crew <name>` says whose turn it is, what is missing and what that job must do.** Run it after every step. The cards are in references/crew.md.
-**With subagents, give each job its own fresh helper:** paste it the output of `film.py brief <name> <job>`. `voice`, `look` and `preview` stop while a story part is missing.
-
-| Job | Read | Commands | Hands on when |
-|---|---|---|---|
-| Producer | references/story.md 1-3, references/science.md | `film.py new <name> --shape <shape>` (`--script file.txt` if the user gave the words), `film.py list` | the topic scores 8 of 10 or you say why not; every claim has a source |
-| Hook writer | references/story.md 2, 4 | | five hooks, fresh readers pick one |
-| Writer | references/story.md 5 on | `film.py scroll <name> --script`; `script_lint.py film.json` (also runs inside `check`) | every line leaves a question; the viewers do not leave the script |
-| Director | references/visuals.md | | every line has something that happens, a place and a camera |
-| Builder | references/build-real.md, references/film-file.md | `film.py object <name> <thing>` | you looked at every object from all sides and a stranger could name it |
-| Editor | references/film-file.md, references/sound.md | `film.py check <name>` | FILE OK, and each note is answered or ignored for a reason |
-| Analyst | references/viewers.md | `film.py look`, `smooth`, `mute`, `scroll` | FRAMING OK, SMOOTH, and you **looked at every picture yourself** at full size |
-| Critic (fresh, has not seen the plan) | only `review/mute.jpg`, then `review/scroll.txt` | | the story told back from pictures is the story you meant |
-| then | | `film.py preview <name>` | NOTHING BROKEN, you looked at `review/watch.jpg`, and **the user watched it with sound and said yes** |
-| last | | `film.py final <name> --blur 4` | `scripts/qa.py <project> --video <mp4>` says QA OK |
+`voice`, `look`, `preview` and `final` stop while roles 1 to 3 have not handed on. `film.py brief <name> critic` prints what to paste to the fresh Critic.
 
 Scripts are in `SKILL/scripts/`. A paid GPU is only for the last step, after a price and a yes.
 If `film.py list` shows no people or no sounds: `make_character.py --setup`, `make_character.py --cast`, `fetch_assets.py bones`, `fetch_assets.py sfx`. Otherwise everything is ready.

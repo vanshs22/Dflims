@@ -54,16 +54,16 @@ def key_of_thing(c): return hashlib.md5(json.dumps({k: v for k, v in c.items() i
 def turn(P, F):
     """(whose turn, what is missing), worked out from the project's files alone"""
     m = P / 'story.md'; parts = dict(re.findall(r'^## (\d)\..*?\n(.*?)(?=^## |\Z)', m.read_text(), re.S | re.M)) if m.exists() else {}; open_ = lambda *k: [f'story.md part {q} ' + ('is missing' if q not in parts else 'still has open places (...)') for q in k if q not in parts or BLANK.search(parts[q])]
-    old = starter_lines(); own = [b.get('say') not in old for _, _, b in beats(F) if b.get('say')]; k = key_of(F)
-    if w := open_('1', '2', '3') + ([] if len(F.get('sources', [])) > 1 and F.get('sources') not in [json.loads(f.read_text()).get('sources') for f in (SKILL / 'template').glob('*.json')] else ['"sources" in film.json: two or more of this film\'s own']): return 'Producer', w
-    if w := open_('4'): return 'Hook writer', w
-    if w := open_('5', '6'): return 'Writer', w
-    if w := open_('7'): return 'Director', w
+    old = starter_lines(); own = [b.get('say') not in old for _, _, b in beats(F) if b.get('say')]; k = key_of(F); have = lambda n: [] if (P / n).exists() else [f'{n} is missing']
+    if w := open_('1', '2', '3') + have('research.json') + ([] if len(F.get('sources', [])) > 1 and F.get('sources') not in [json.loads(f.read_text()).get('sources') for f in (SKILL / 'template').glob('*.json')] else ['"sources" in film.json: two or more of this film\'s own']): return 'Researcher', w
+    if w := open_('4', '5', '6') + have('script.json') + ([] if own and all(own) else [f'{own.count(False)} lines of film.json are still the starter\'s' if own else 'film.json has no lines']): return 'Scriptwriter', w
+    import director_check
+    if w := open_('7') + director_check.check(P): return 'Director', w   # the logic lock: film.py final waits for it too
     built = {n: c for s in F.get('scenes', []) for n, c in s.get('cast', {}).items() if c.get('is') in ('build', 'custom') and 'is_' not in c}; seen = lambda n, c: (q := P / f'review/object-{n}.txt').exists() and q.read_text() == key_of_thing(c)
-    if not any(own) and not any(n not in {x for f in (SKILL / 'template').glob('*.json') for s in json.loads(f.read_text())['scenes'] for x in s.get('cast', {})} for s in F.get('scenes', []) for n in s.get('cast', {})): return 'Builder', ['the cast is still the starter\'s']
-    if w := [f'{n}: not looked at since it changed (film.py object {P.name} {n})' for n, c in built.items() if not seen(n, c)]: return 'Builder', w
-    if w := ([f'{own.count(False)} lines are still the starter\'s'] if not all(own) else []) + name_problems(F) + field_problems(F): return 'Editor', w
-    if not (P / f'review/analysis-{k}.md').exists(): return 'Analyst', [f'review/analysis-{k}.md']
+    if not any(s.get('cast') or s.get('world') for s in F.get('scenes', [])): return 'Look-Dev', ['film.json has no world or cast yet']
+    if w := [f'{n}: not looked at since it changed (film.py object {P.name} {n})' for n, c in built.items() if not seen(n, c)]: return 'Look-Dev', w
+    if w := name_problems(F) + field_problems(F): return 'Animator', w
+    if not (P / f'review/analysis-{k}.md').exists(): return 'Animator', [f'review/analysis-{k}.md']
     if not (P / f'review/critic-{k}.md').exists(): return 'Critic', [f'review/critic-{k}.md']
     n = len(list((P / 'review').glob('critic-*.md'))); return 'Done', [f'the critic has seen {n} version{"s" * (n > 1)}. ' + ('Compare the story told back with yours. Fix what several people name, or go on to film.py preview.' if n < 2 else 'Stop changing: make film.py preview and let the user decide what is left.')]
 
@@ -77,11 +77,11 @@ def unpack(F):
             else: bad.append(f'{n}: no ready object "{c.get("model")}". There are: {", ".join(R)}')
     return bad
 
-def cards_of(): return dict(re.findall(r'^## ([A-Z][\w ]+)\n(.*?)(?=^## |\Z)', (SKILL / 'references/crew.md').read_text(), re.S | re.M))
+def cards_of(): return dict(re.findall(r'^## ([A-Z][\w -]+)\n(.*?)(?=^## |\Z)', (SKILL / 'references/crew.md').read_text(), re.S | re.M))
 
-# what one helper needs for one job: (sections of references/story.md, other files to open, files of the project it is handed)
-BRIEF = {'producer': ('123', 'science.md', 'story.md film.json'), 'hook writer': ('24', '', 'story.md (parts 1 to 3)'), 'writer': ('5678', '', 'story.md film.json'), 'director': ('', 'visuals.md film-file.md', 'story.md film.json'),
-         'builder': ('', 'build-real.md film-file.md', 'story.md (part 7) film.json'), 'editor': ('', 'film-file.md sound.md', 'story.md film.json'), 'analyst': ('', 'viewers.md', 'review/'), 'critic': ('', '', 'review/mute.jpg, then review/scroll.txt')}
+# what one role needs: (sections of references/story.md, other files to open, files of the project it is handed)
+BRIEF = {'researcher': ('123', 'science.md', 'story.md film.json'), 'scriptwriter': ('245678', '', 'story.md research.json film.json'), 'director': ('', 'visuals.md film-file.md', 'story.md research.json script.json film.json'),
+         'look-dev': ('', 'build-real.md film-file.md', 'director_plan.json film.json'), 'animator': ('', 'film-file.md sound.md viewers.md', 'director_plan.json film.json'), 'critic': ('', '', 'review/mute.jpg, then review/scroll.txt')}
 
 def brief(P, job):
     """one job's card with only the parts of the guides it needs: paste this to a fresh helper"""
@@ -693,7 +693,7 @@ def self_test():
     bad = json.loads(json.dumps(good)); bad['scenes'][0]['beats'][0]['do'][0]['on'] = 'banana'; assert 'banana' in name_problems(bad)[0]
     x = json.loads(json.dumps(good)); x['scenes'][0]['beats'][0]['say'] += ' An X-ray.'; x['scenes'][0]['beats'][0]['do'][0]['on'] = 'X-ray'; assert name_problems(x) == [], name_problems(x)
     said = lambda f: ' '.join(story_notes(f)); full = json.loads((SKILL / 'template/case.json').read_text()); assert story_notes(full) == [], story_notes(full); C = lambda: json.loads(json.dumps(full)); every = lambda f: [b for s in f['scenes'] for b in s['beats']]
-    for f in (SKILL / 'template').glob('*.json'): assert opening_problems(json.loads(f.read_text())) == [], (f.name, opening_problems(json.loads(f.read_text())))
+    for f in set((SKILL / 'template').glob('*.json')) - {SKILL / 'template/director_plan.json'}: assert opening_problems(json.loads(f.read_text())) == [], (f.name, opening_problems(json.loads(f.read_text())))
     for n in {v[0] for v in SHAPES.values()}: assert field_problems(json.loads((SKILL / f'template/{n}.json').read_text())) == [], field_problems(json.loads((SKILL / f'template/{n}.json').read_text()))
     f = C(); every(f)[1]['do'] = [{'who': 'man', 'act': 'colour', 'color': 'red'}]; q = ' '.join(field_problems(f)); assert 'has no "color"' in q and 'needs "to"' in q, q
     f = C(); every(f)[0]['say'] = 'He held in a sneeze and the trapped air ripped a hole in his windpipe.'; assert 'gives the answer away' in said(f)
@@ -704,17 +704,21 @@ def self_test():
     assert all('{' not in sheet('x', k) and 'Order: ' in sheet('x', k) for k in SHAPES); assert all((SKILL / f'template/{v[0]}.json').exists() for v in SHAPES.values())
     import tempfile
     with tempfile.TemporaryDirectory() as d:   # the crew: an empty, a half-done and a finished project
-        d = Path(d); (d / 'review').mkdir(); assert turn(d, full)[0] == 'Producer'; T = lambda n: '\n'.join(f'## {i}. x\n- a: {"..." if i > n else "done"}' for i in range(1, 8)); mine = C(); mine['sources'] = ['a', 'b']
-        for n, who in ((2, 'Producer'), (3, 'Hook writer'), (4, 'Writer'), (6, 'Director'), (7, 'Builder')): (d / 'story.md').write_text(T(n)); assert turn(d, mine)[0] == who, (n, turn(d, mine))
-        q = {'scenes': [{'cast': {'a': {'is': 'ready', 'model': 'bread'}, 'b': {'is': 'ready', 'model': 'nothing'}}}]}; assert 'nothing' in unpack(q)[0] and q['scenes'][0]['cast']['a']['parts'], 'ready objects'
-        mine['scenes'][0]['cast']['pump'] = {'is': 'build', 'parts': [{'is': 'ball'}]}; assert 'pump' in turn(d, mine)[1][0]; (d / 'review/object-pump.txt').write_text(key_of_thing(mine['scenes'][0]['cast']['pump'])); assert turn(d, mine)[0] == 'Editor'
+        d = Path(d); (d / 'review').mkdir(); assert turn(d, full)[0] == 'Researcher'; T = lambda n: '\n'.join(f'## {i}. x\n- a: {"..." if i > n else "done"}' for i in range(1, 8)); mine = C(); mine['sources'] = ['a', 'b']
+        def at_(n, who): (d / 'story.md').write_text(T(n)); assert turn(d, mine)[0] == who, (n, who, turn(d, mine))
+        at_(2, 'Researcher'); at_(7, 'Researcher'); (d / 'research.json').write_text('{}'); at_(3, 'Scriptwriter'); (d / 'script.json').write_text('{}'); at_(7, 'Scriptwriter')   # still the starter's lines
         for i, b in enumerate(every(mine)): b.pop('do', 0); b.pop('sfx', 0); b.pop('hit', 0); b.pop('big', 0); b.pop('quiet', 0); b.pop('cam', 0); b.update(say=f'Line number {i} is mine.')
         for s in mine['scenes']: s['beats'][0]['cam'] = {'look': [0, 1, 0]}
-        assert turn(d, mine)[0] == 'Analyst', turn(d, mine); (d / f'review/analysis-{key_of(mine)}.md').write_text('x'); assert turn(d, mine)[0] == 'Critic'; (d / f'review/critic-{key_of(mine)}.md').write_text('x'); assert turn(d, mine)[0] == 'Done'
+        at_(6, 'Director'); at_(7, 'Director'); assert 'director_plan.json' in turn(d, mine)[1][0]
+        one = json.loads((SKILL / 'template/director_plan.json').read_text())['beats'][0]; (d / 'director_plan.json').write_text(json.dumps({'beats': [dict(one, say=b['say']) for b in every(mine)]})); (d / 'film.json').write_text(json.dumps(mine))
+        bare_ = json.loads(json.dumps(mine)); [s.pop(k, 0) for s in bare_['scenes'] for k in ('cast', 'world')]; assert turn(d, bare_)[0] == 'Look-Dev'
+        q = {'scenes': [{'cast': {'a': {'is': 'ready', 'model': 'bread'}, 'b': {'is': 'ready', 'model': 'nothing'}}}]}; assert 'nothing' in unpack(q)[0] and q['scenes'][0]['cast']['a']['parts'], 'ready objects'
+        mine['scenes'][0]['cast']['pump'] = {'is': 'build', 'parts': [{'is': 'ball'}]}; assert turn(d, mine)[0] == 'Look-Dev' and 'pump' in turn(d, mine)[1][0]; (d / 'review/object-pump.txt').write_text(key_of_thing(mine['scenes'][0]['cast']['pump']))
+        assert turn(d, mine)[0] == 'Animator', turn(d, mine); (d / f'review/analysis-{key_of(mine)}.md').write_text('x'); assert turn(d, mine)[0] == 'Critic'; (d / f'review/critic-{key_of(mine)}.md').write_text('x'); assert turn(d, mine)[0] == 'Done'
     at = lambda x, h=2.0: {'where': {'c': [x, 0, 0]}, 'h': h}; assert moved([at(0), at(.17), at(.34)]) < .25 < moved([at(0), at(1.0)]) and moved([at(0), {'where': {}, 'h': 2}]) == 1.0
     q = {'scenes': [{'cast': {'coin': {'is': 'custom', 'file': 'coin'}}}, {'cast': {'coin': {'is': 'ready', 'model': 'penny'}}}]}; n = ' '.join(size_notes(q, [{'scene': 0, 'big': {'coin': .2}}, {'scene': 1, 'big': {'coin': .019}}])); assert 'real coin' in n and 'real penny' not in n, n
     for f in (SKILL / 'overlay').glob('*.js'): assert 'pow(1.0 - abs(dot(' not in f.read_text(), f'{f.name}: a dot of two unit vectors can pass 1, and pow of a negative is NaN, which the blur spreads into a black frame; use pow(max(0.0, 1.0 - abs(dot(...'
-    assert {'hook writer', 'director'} <= {k.lower() for k in cards_of()} and all(j in {k.lower() for k in cards_of()} for j in BRIEF)
+    assert set(BRIEF) == {k.lower() for k in cards_of()}
     bad['remember'] = ''; bad['scenes'][0]['beats'][1]['see'] = ''; p = ' '.join(story_notes(bad)); assert 'remember' in p and '"see"' in p
     assert chunks('If you sit, your foot falls asleep.') == 'If you sit, | your foot falls | asleep.', chunks('If you sit, your foot falls asleep.'); assert '*rice.' in chunks('smaller than a grain of rice.', 'rice') and '*kill.' in chunks('That could kill.'); print('SELF-TEST OK')
 
@@ -737,10 +741,13 @@ if __name__ == '__main__':
     bad = none + (name_problems(F, STUDIO / 'assets/shared') + field_problems(F) if not none else [])
     if bad: print('\n'.join('- ' + b for b in bad)); sys.exit('FILM FILE BROKEN: these names do not exist')
     if mode == 'check' and (stray := label_problems(F)): print('\n'.join('- ' + b for b in stray)); sys.exit('STRAY LABELS: the pictures and captions carry the story')
+    if mode == 'check' and (P / 'director_plan.json').exists():
+        import director_check
+        if lock := director_check.check(P): print('\n'.join('- ' + b for b in lock)); sys.exit('LOGIC LOCK FAILS: fix director_plan.json before any 3D work')
     if mode == 'brief': brief(P, ' '.join(a[2:])); sys.exit()
     if mode in ('voice', 'look', 'preview', 'final') and not os.environ.get('NOGATE'):
         who, w = turn(P, F)
-        if who in ('Producer', 'Hook writer', 'Writer', 'Director'): print('\n'.join('- missing: ' + x for x in w)); sys.exit(f'NOT YET: the {who.lower()} has not done the job. Pictures are built on the story, not before it. film.py crew {name}')
+        if who in ('Researcher', 'Scriptwriter', 'Director'): print('\n'.join('- missing: ' + x for x in w)); sys.exit(f'NOT YET: the {who.lower()} has not done the job. Pictures are built on the story, not before it. film.py crew {name}')
     if mode == 'object':
         if len(a) < 3: sys.exit('which object? film.py object <name> <thing>')
         show_object(P, F, a[2]); sys.exit()

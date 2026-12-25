@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""The pre-code logic lock: is every beat's picture solved on paper before any 3D is written?
+Usage: director_check.py <project name or folder>   (director_plan.json, and film.json when it is there); exit 1 on fail
+       director_check.py --self-test
+Fields: references/visuals.md. Example: template/director_plan.json."""
+import json, re, sys, tempfile
+from pathlib import Path
+
+SKILL = Path(__file__).resolve().parent.parent
+FIELDS = [f'{group}.{k}' for group, keys in (('physical_logic_check', 'starts_at moved_by contained_by ends_at'), ('motion_triplet', 't_start t_mid t_end'), ('three_layer_depth', 'foreground midground background camera_azimuth_deg'), ('atmosphere_and_lighting', 'look target_luma')) for k in keys.split()] + ['cutaway_containment_rule', 'asset_sourcing', 'foley_sync_anchor', 'shot_kind']
+KINDS = ('organic', 'world', 'external_human', 'xray', 'object')
+EVENTS = (None, 'gulp', 'splash', 'clack', 'tear', 'grip', 'tray', 'xray')
+ANGLED, MIN_AZIMUTH, LUMA = ('organic', 'world'), 20, (0.45, 0.52)   # these shots must show depth: never straight on
+
+def get(d, path):
+    for k in path.split('.'): d = d.get(k) if isinstance(d, dict) else None
+    return d
+
+def number(x): return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+def words(s): return re.findall(r"[a-z0-9']+", str(s or '').lower())
+
+def beat_fails(b):
+    empty = [p for p in FIELDS if (v := get(b, p)) is None or v == [] or v == {} or (isinstance(v, str) and not v.strip())]
+    bad = [f'{p} is missing or empty' for p in empty]
+    states = [words(get(b, 'motion_triplet.' + k)) for k in ('t_start', 't_mid', 't_end')]
+    if all(states) and (states[0] == states[1] or states[1] == states[2]): bad.append('motion_triplet: two states in a row are identical, so nothing happens')
+    kind = get(b, 'shot_kind')
+    if 'shot_kind' not in empty and kind not in KINDS: bad.append(f'shot_kind "{kind}" is not one of {", ".join(KINDS)}')
+    az = get(b, 'three_layer_depth.camera_azimuth_deg')
+    if az is not None and not number(az): bad.append('three_layer_depth.camera_azimuth_deg must be a number')
+    elif az is not None and kind in ANGLED and abs((az + 180) % 360 - 180) < MIN_AZIMUTH: bad.append(f'three_layer_depth.camera_azimuth_deg {az}: a {kind} shot needs at least {MIN_AZIMUTH} degrees off straight on')
+    luma = get(b, 'atmosphere_and_lighting.target_luma')
+    if luma is not None and not (number(luma) and LUMA[0] <= luma <= LUMA[1]): bad.append(f'atmosphere_and_lighting.target_luma {luma} is outside {LUMA[0]} to {LUMA[1]}')
+    foley = get(b, 'foley_sync_anchor')
+    if 'foley_sync_anchor' not in empty:
+        if not isinstance(foley, dict) or 'event' not in foley or foley['event'] not in EVENTS: bad.append(f'foley_sync_anchor needs "event": one of {", ".join(EVENTS[1:])} or null')
+        elif foley['event'] and not number(foley.get('t')): bad.append('foley_sync_anchor.t is missing: the second at which the event is seen')
+    return bad
+
+def problems(plan, film=None):
+    """-> one line per fail, naming beat and field. film: the parsed film.json, or None"""
+    beats = plan.get('beats') if isinstance(plan, dict) else None
+    if not isinstance(beats, list) or not beats: return ['director_plan.json: "beats" must be a list with one entry per beat']
+    bad = [f'beat {i}: {x}' for i, b in enumerate(beats, 1) for x in beat_fails(b)]
+    if film is None: return bad
+    said = [b.get('say') for s in film.get('scenes', []) for b in s.get('beats', [])]
+    if len(said) != len(beats): return bad + [f'the plan has {len(beats)} beats, film.json has {len(said)}']
+    return bad + [f'beat {i}: say does not match film.json ("{s or ""}")' for i, (b, s) in enumerate(zip(beats, said), 1) if words(get(b, 'say')) != words(s)]
+
+def check(P):
+    a, f = P / 'director_plan.json', P / 'film.json'
+    if not a.exists(): return ['director_plan.json is missing (start from template/director_plan.json)']
+    try: plan = json.loads(a.read_text())
+    except ValueError as e: return [f'director_plan.json is not valid JSON: {e}']
+    return problems(plan, json.loads(f.read_text()) if f.exists() else None)
+
+def self_test():
+    plan = json.loads((SKILL / 'template/director_plan.json').read_text()); assert problems(plan) == [], problems(plan)
+    def broken(path, value, i=0):
+        p = json.loads(json.dumps(plan)); *head, last = path.split('.'); d = p['beats'][i]
+        for k in head: d = d[k]
+        d[last] = value; return ' '.join(problems(p))
+    for f in FIELDS: assert f'beat 1: {f} is missing or empty' in broken(f, ''), f
+    assert plan['beats'][0]['shot_kind'] == 'organic' and plan['beats'][1]['shot_kind'] == 'xray'
+    assert 'identical' in broken('motion_triplet.t_mid', plan['beats'][0]['motion_triplet']['t_start'])
+    assert all('degrees off' in broken('three_layer_depth.camera_azimuth_deg', a) for a in (0, 19, -19, 355)) and broken('three_layer_depth.camera_azimuth_deg', -20) == ''
+    assert broken('three_layer_depth.camera_azimuth_deg', 0, 1) == '', 'xray is exempt'
+    assert all('outside' in broken('atmosphere_and_lighting.target_luma', v) for v in (0.44, 0.53, '0.48')) and broken('atmosphere_and_lighting.target_luma', 0.45) == ''
+    assert 'needs "event"' in broken('foley_sync_anchor', {'event': 'boom', 't': 1}) and '.t is missing' in broken('foley_sync_anchor', {'event': 'gulp'}) and broken('foley_sync_anchor', {'event': None, 't': None}) == ''
+    assert 'not one of' in broken('shot_kind', 'closeup') and problems({}) and problems([])
+    film = {'scenes': [{'beats': [{'say': b['say']} for b in plan['beats']]}]}; assert problems(plan, film) == []
+    film['scenes'][0]['beats'][1]['say'] = 'Another line.'; assert 'beat 2: say does not match' in problems(plan, film)[0]
+    film['scenes'][0]['beats'].pop(); assert 'film.json has 1' in problems(plan, film)[0]
+    with tempfile.TemporaryDirectory() as d:
+        P = Path(d); assert 'is missing' in check(P)[0]; (P / 'director_plan.json').write_text('{'); assert 'not valid JSON' in check(P)[0]
+    print('self-test OK')
+
+def main():
+    if '--self-test' in sys.argv: self_test(); return
+    if len(sys.argv) != 2: sys.exit(__doc__)
+    from causality_check import project; from film import STUDIO
+    P = project(sys.argv[1], STUDIO)
+    if not P.is_dir(): sys.exit(f'no project folder {P}')
+    bad = check(P); print('\n'.join('- ' + x for x in bad) or 'DIRECTOR PLAN OK'); sys.exit(1 if bad else 0)
+
+if __name__ == '__main__': main()

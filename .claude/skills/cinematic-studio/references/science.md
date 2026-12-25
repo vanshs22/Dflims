@@ -1,6 +1,6 @@
 # Research and accuracy
 
-research.json: `{ "claims": [{ "claim", "value", "unit", "sources": [url, url], "status": "established|likely|disputed" }], "cut": [] }`
+research.json: `{ "claims": [{ "claim", "value", "unit", "sources": [url, url], "status": "established|likely|disputed" }], "mechanism": [{ "step": "step_1", "state": "what is where, inside what, touching what" }], "cut": [] }`
 
 - Search first; primary or institutional sources over blogs. Fetch the page, do not trust a search snippet.
 - A claim with one weak source is cut or worded "scientists think".
@@ -14,3 +14,5 @@ research.json: `{ "claims": [{ "claim", "value", "unit", "sources": [url, url], 
 - Magnets swallowed separately can travel apart, then attract across two loops of bowel and compress the walls. Blood flow stops, the tissue dies, and it can perforate within hours.
 - The child may feel fine at first. Treat as an emergency: X-ray (front and side), then the surgeons.
 - Source: NHS Gloucestershire Hospitals, children's foreign body guideline: https://www.gloshospitals.nhs.uk/media/documents/Foreign_bodies_CHILD_Dec_2021.pdf (supports compression, necrosis or perforation within hours, AP and lateral X-ray, urgent surgical referral; find a second source for "feels fine at first").
+- Scale: beads shown at 3 to 5% of the width of the abdomen are 2 to 3 times life size. That is stylised for reading; do not pass it off as true scale.
+- The squeezed wall darkens first, then perforates. A surgeon opens the bowel before removing the magnets: they are never just lifted off.
