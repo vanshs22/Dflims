@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createBiologicalTissueMaterial } from './bio_shaders.js';
-import { gut } from './gut.js';
+import { gut, pointMesh } from './gut.js';
 
 const ONE = 1.6, CM = 0.01, HINGE = [2.5, 4], JAW = 0.25, BONE = '#EBDDBE';   // everything below is drawn in centimetres; the face looks to -x, the cut is z = 0
 const step = (t, a, b) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
@@ -57,13 +57,15 @@ function plate(line, skin, face) {
 // inside lines are drawn; the outside line [x, y, how much it goes with the jaw, skin] is read off the model's middle
 const UPPER_IN = [[-8.4, 1.2, 0], [-7.8, 1.7], [-6.9, 1.85], [-5, 2.7], [-3, 3.1], [-1, 3.1], [-0.7, 3.5], [-1.2, 3.8], [-4, 3.75], [-7.4, 3.7], [-7.9, 4.3], [-6.4, 6.3], [-3, 7.3], [0.6, 7], [2.4, 5.7], [3, 4], [3.05, 1], [3.05, -3], [3, -6], [3, -13.6]];
 const LOWER_IN = [[-1.75, -13.6, 0], [-1.75, -9, 0], [-1.75, -5.6, 0], [-1.9, -4.4, 0.1], [-3.4, -3, 0.5], [-5.4, -1.9, 0.9], [-6.7, -1.3, 1], [-7.5, -0.9, 1], [-8.2, 0, 1]];
-let BODY = null;
+let BODY = null, MODEL = '', DROP = 0;   // DROP: how far a short figure's head sits below a grown man's (metres)
 export async function loadBody(model = 'man_casual') {
   const url = `assets/cast/${model}.glb`; BODY = await new GLTFLoader().loadAsync(url).catch((e) => { throw new Error(`"head" needs ${url} (make_character.py ${model}): ${e.message}`); });
+  let y = null; BODY.scene.updateMatrixWorld(true); BODY.scene.traverse((o) => { if (o.isBone && plainName(o) === 'head') y = o.getWorldPosition(new THREE.Vector3()).y; });
+  MODEL = model; DROP = y !== null && y < 1.375 ? y - 1.475 : 0;   // 1.475: man_casual's head bone
 }
 const plainName = (b) => (b.userData.name || b.name).replace('.', '');
 /** metres of the model to the centimetres of this drawing; the neck is brought forward over the drawn windpipe */
-const toHead = (v) => { const y = Math.max(-13.6, (v.y - 1.437) * 88); return [-(v.z - 0.055) * 102 - 2.1 * step(-y, 2, 7), y, v.x * 95]; };
+const toHead = (v) => { const y = Math.max(-13.6, (v.y - 1.437 - DROP) * 88); return [-(v.z - 0.055) * 102 - 2.1 * step(-y, 2, 7), y, v.x * 95]; };
 /** one mesh of the model without the triangles "keep" drops: { pos, idx, uv, weight (share of the named bones), map } */
 function piece(name, bones, at, keep) {
   let m; BODY.scene.traverse((o) => { if (o.isSkinnedMesh && name.test(o.userData.name || o.name)) m = o; }); if (!m) return null;
@@ -79,6 +81,7 @@ function profile(skin) {
   const id = new Map(), rep = skin.pos.map((p, i) => { const k = p.map((x) => x.toFixed(2)).join(); if (!id.has(k)) id.set(k, i); return id.get(k); }), edges = new Map(), near = new Map();
   for (let i = 0; i < skin.idx.length; i += 3) for (let k = 0; k < 3; k++) { const a = rep[skin.idx[i + k]], b = rep[skin.idx[i + (k + 1) % 3]]; if (Math.abs(skin.pos[a][2]) > 0.02 || Math.abs(skin.pos[b][2]) > 0.02) continue; const e = Math.min(a, b) + '_' + Math.max(a, b); edges.set(e, [(edges.get(e)?.[0] || 0) + 1, a, b]); }
   for (const [n, a, b] of edges.values()) if (n === 1) for (const [p, q] of [[a, b], [b, a]]) near.set(p, [...(near.get(p) || []), q]);
+  if (![...near.values()].some((v) => v.length === 1)) throw new Error(`"head": the model "${MODEL}" can't be cut down the middle for this drawing; use "model": "man_casual"`);
   const P = (i) => skin.pos[i], line = [[...near.keys()].filter((i) => near.get(i).length === 1).sort((a, b) => P(a)[0] - P(b)[0])[0]], seen = new Set(line);
   for (let n; (n = near.get(line.at(-1)).find((q) => !seen.has(q))) !== undefined;) { seen.add(n); line.push(n); }
   const pts = line.map((i) => [P(i)[0], P(i)[1], skin.weight[i], 1]).filter((p) => p[1] > -13.5), back = pts.findIndex((p, i) => i > 20 && p[0] > 0), a = pts.slice(0, back).reduce((m, p, i) => (p[0] < -8.5 && p[1] >= pts[m][1] ? i : m), 25), b = pts.findIndex((p, i) => i > back && p[0] < -8.5);
@@ -185,7 +188,7 @@ export function head(c = {}) {
   const grip = pinch(0.013), loose = pinch(0.034), palmMesh = mesh(hand, grip, faceMat); hand.rotation.set(-0.35, 0, 0.22);
   let spread = 0; const spreadHand = (k) => { if (k === spread) return; spread = k; setPos(palmMesh.geometry, grip.pos.flatMap((p, i) => p.map((x, j) => mix(x, loose.pos[i][j], k)))); };
 
-  const places = {}; for (const [n, x, y] of [['mouth', -5, 1], ['throat', 0.6, -3.4], ['exit', 1.95, -14.3], ['tongue', -4, 0.6]]) { const o = new THREE.Object3D(); o.position.set(x, y, 0); S.add(o); places[n] = o; }
+  const places = {}; for (const [n, x, y] of [['mouth', -5, 1], ['throat', 0.6, -3.4], ['exit', 1.95, -14.3], ['tongue', -4, 0.6]]) { const o = pointMesh(n); o.position.set(x, y, 0); S.add(o); places[n] = o; }
   const swallows = []; let state = {}, last = '';
   const p = new THREE.Vector3(), q = new THREE.Vector3();
   const O = {

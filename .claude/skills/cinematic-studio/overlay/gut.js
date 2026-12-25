@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { createBiologicalTissueMaterial, tearEdge, FLAT, THIN, GRIP_MAX } from './bio_shaders.js';
 
 const V = (a) => new THREE.Vector3(...a), ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+/** a named place: one triangle of no area. Nothing is drawn, but a camera and a rule can measure it (a bare Object3D has no surface) */
+export const pointMesh = (name) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3)); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial()); m.name = name; return m; };
 // from, to (share of the wall), layer, colour: mucosa, muscle, serosa
 const LAYERS = [[0, 0.4, 0, '#D9545C'], [0.4, 0.78, 0.5, '#8E2F33'], [0.78, 1, 1, '#F0A58C']];
 
@@ -84,7 +86,7 @@ export function gut(c) {
       g.position.setXYZ(i, p.x, p.y, p.z); g.aCentre.setXYZ(i, c.x, c.y, c.z); g.aAxis.setXYZ(i, f.T.x, f.T.y, f.T.z); g.aArcS.setX(i, f.u * len + x); } });
     for (const n of ['position', 'aCentre', 'aAxis', 'aArcS']) g[n].needsUpdate = true; lip.geometry.computeVertexNormals();
   }
-  const spot = new THREE.Object3D(), mouth = new THREE.Object3D(); spot.name = 'pinch'; group.add(spot, mouth);   // mouth: where the hole is
+  const spot = pointMesh('pinch'), mouth = pointMesh('hole'); group.add(spot, mouth);   // mouth: where the hole is
   if (typeof c.fluid === 'number' && c.fluid) group.add(liquid(at, dir, NS, NT, Math.min(1, c.fluid), null, U.uTime));
   else if (c.fluid) { const a = at.findIndex((f) => f.u >= c.fluid.from), b = at.findLastIndex((f) => f.u <= c.fluid.to); group.add(liquid(at.slice(a, b + 1), (i, j) => dir(i + a, j), b - a, NT, c.fluid.share, face, U.uTime)); }
   group.userData.rest = at.map((f) => f.p); const lumen = group.userData.lumen = { points: at.map((f) => f.p.clone()), radius: R };

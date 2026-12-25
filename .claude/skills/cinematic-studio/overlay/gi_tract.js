@@ -1,7 +1,7 @@
 // "tract": pharynx, gullet, stomach, pylorus and coiled small intestine as one tube on one centreline, built by gut.js, cut open by one window plane.
 // It is built as two pieces of the same ring list, because the tissue shader knows one pinch per piece and a clamp needs two. The joint shares its ring, so there is no seam.
 import * as THREE from 'three';
-import { gut } from './gut.js';
+import { gut, pointMesh } from './gut.js';
 import { THIN } from './bio_shaders.js';
 
 // [x, y, z, radius of the hollow], in units; film metres = units x "unit"
@@ -49,7 +49,7 @@ export function giTract(c = {}) {
     const pts = p.group.userData.lumen.points; delete p.group.userData.lumen;
     names.forEach((n, i) => { const o = new THREE.Object3D(), end = start[i + 1] ?? 1, L = pts.filter((_, k) => p.rings[k].u >= start[i] - 0.004 && p.rings[k].u <= end + 0.004); if (L.length < 2) return; o.name = `lumen ${n}`; o.userData.lumen = { points: L, radius: Math.max(...p.rings.filter((f) => f.u >= start[i] - 0.004 && f.u <= end + 0.004).map((f) => f.r)) }; /* the same rings as L, or a sliver at a joint gets -Infinity */ group.add(o); });
   }
-  const spots = {}; const mark = (n, p) => { const o = new THREE.Object3D(); o.name = n; o.position.copy(p); group.add(o); spots[n] = o; };
+  const spots = {}; const mark = (n, p) => { const o = pointMesh(n); o.position.copy(p); group.add(o); spots[n] = o; };
   const at = { ...Object.fromEntries(names.map((n, i) => [n, (start[i] + (start[i + 1] ?? 1)) / 2])), ...Object.fromEntries(Object.entries(PLACES).map(([n, i]) => [n, U[i]])), clampA: site[0].u, clampB: site[1].u };
   for (const n in at) mark(n, curve.getPointAt(at[n])); mark('clamp', contact); mark('hole', contact); let torn = 0;   // hole: the mouth of whichever piece the tear is in, for "stick": "<tract>.hole"
 
