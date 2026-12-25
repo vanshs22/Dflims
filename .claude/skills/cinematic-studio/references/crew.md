@@ -29,7 +29,7 @@ Six roles make one film, in order. `film.py crew <name>` reads the project's fil
 **Job:** stop the thumb, then make a stranger need the next line.
 **Read:** references/story.md step 2 and from step 4, `research.json`.
 **Do:** 95 to 115 words. An "If" or "When" hook that is felt in the body. The pivot at 25 to 35% of the film. No filler, no outro, no call to action. Every factual line points to a claim in `research.json`. Cut counts and timings are guidance, not rules. Then run `script_lint.py film.json`.
-**Hand on:** `script.json` (`{"lines": [{"say": "...", "claim": "..."}]}`; `film.py check` and later rewrite it for the voice), the same lines as `say` in the beats of `film.json` (replace all of the starter's), `story.md` parts 4 to 6, `remember` and `question` in `film.json`.
+**Hand on:** `script.json` (`{"lines": [{"say": "...", "claim": "..."}]}`; `film.py check` and later rewrite it for the voice, keeping each `claim` while its line is unchanged), the same lines as `say` in the beats of `film.json` (replace all of the starter's), `story.md` parts 4 to 6, `remember` and `question` in `film.json`.
 **Send back to the researcher:** a fact you need that has no source.
 
 ## Director

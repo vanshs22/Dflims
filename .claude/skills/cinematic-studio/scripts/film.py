@@ -85,7 +85,7 @@ BRIEF = {'researcher': ('123', 'science.md', 'story.md film.json'), 'scriptwrite
          'look-dev': ('', 'build-real.md film-file.md', 'director_plan.json film.json'), 'animator': ('', 'film-file.md sound.md viewers.md', 'director_plan.json film.json'), 'critic': ('', '', 'review/mute.jpg, then review/scroll.txt')}
 
 def brief(P, job):
-    """one job's card with only the parts of the guides it needs: paste this to a fresh helper"""
+    """one job's card with only the parts of the guides it needs: for whoever does that job, yourself or a fresh helper"""
     job = job.lower()
     if job not in BRIEF: sys.exit('which job? film.py brief <name> ' + ' | '.join(f'"{j}"' for j in BRIEF))
     secs, refs, hand = BRIEF[job]; card = next(v for k, v in cards_of().items() if k.lower() == job); guide = re.findall(r'^## (\d)\.(.*?)(?=^## |\Z)', (SKILL / 'references/story.md').read_text(), re.S | re.M)
@@ -211,6 +211,9 @@ def chunks(line, key=None):
 def write_script(P, F):
     L = [{'text': b['say'], 'caps': chunks(b['say'], b.get('key')), **({'gap': b['gap']} if 'gap' in b else {}), **({'pace': b['pace']} if 'pace' in b else {})} for _, _, b in beats(F) if b.get('say')]
     v = F.get('voice', {})
+    old = json.loads((P / 'script.json').read_text()).get('lines', []) if (P / 'script.json').exists() else []   # keep the Scriptwriter's claim for each line
+    claim = {l.get('say', l.get('text')): l['claim'] for l in old if 'claim' in l}
+    L = [{**l, 'claim': claim[l['text']]} if l['text'] in claim else l for l in L]
     (P / 'script.json').write_text(json.dumps({'title': F.get('title', P.name), 'voice': v.get('name', 'blend'), 'speed': v.get('speed', 0.82), 'lead': v.get('lead', 0.1), 'outro': 0.05 if F.get('loop') else v.get('outro', 0.4), 'loop': bool(F.get('loop')), 'gap': v.get('gap', 0.18),
         'music': F.get('music', 'bed_documentary'), 'lines': L}, indent=1))
 
