@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image
 
 W, H = 108, 192
-LUMA, NEAR_BLACK, MAX_BLACK, VIEW_EVERY = (0.42, 0.65), 0.08, 0.15, 3.5
+LUMA, NEAR_BLACK, BLACK, SPREAD, VIEW_EVERY = (0.42, 0.54), 0.08, (0.04, 0.15), 0.48, 3.5
 
 def luma(path): return np.asarray(Image.open(path).convert('L').resize((W, H), Image.BILINEAR), np.float32) / 255
 
@@ -39,15 +39,16 @@ def check_stills(frames, names):
 
 def tone(v, fps, cuts=()):
     """release gate on brightness -> (fails, notes, metrics). The film fails on its median frame; a single shot is only noted"""
-    mean, black = v.mean(axis=(1, 2)), (v < NEAR_BLACK).mean(axis=(1, 2)); m = dict(luma=round(float(np.median(mean)), 3), black_pct=round(float(np.median(black)) * 100, 1)); bad, notes = [], []
+    mean, black = v.mean(axis=(1, 2)), (v < NEAR_BLACK).mean(axis=(1, 2)); lo, hi = np.percentile(v, [5, 95], axis=(1, 2)); m = dict(luma=round(float(np.median(mean)), 3), black_pct=round(float(np.median(black)) * 100, 1), p95_p05=round(float(np.median(hi - lo)), 3)); bad, notes = [], []
     if not LUMA[0] <= m['luma'] <= LUMA[1]: bad.append(f"mean luma {m['luma']:.2f} (median frame), want {LUMA[0]}-{LUMA[1]}")
-    if m['black_pct'] >= MAX_BLACK * 100: bad.append(f"near black {m['black_pct']:.0f}% of the picture (median frame), want under {MAX_BLACK:.0%}")
+    if not BLACK[0] * 100 <= m['black_pct'] <= BLACK[1] * 100: bad.append(f"near black {m['black_pct']:.1f}% of the picture (median frame), want {BLACK[0]:.0%}-{BLACK[1]:.0%}")
+    if m['p95_p05'] < SPREAD: bad.append(f"washed out: p95-p05 luma range {m['p95_p05']:.2f} (median frame), want at least {SPREAD}")
     C = [0, *cuts, len(v) / fps]
     for a, b in zip(C, C[1:]):
         i, j = round(a * fps), round(b * fps)
         if j <= i or i >= len(v): continue
         l, k = float(np.median(mean[i:j])), float(np.median(black[i:j]))
-        if not LUMA[0] <= l <= LUMA[1] or k >= MAX_BLACK: notes.append(f'shot {a:.1f}-{b:.1f}s: luma {l:.2f}, near black {k:.0%}')
+        if not LUMA[0] <= l <= LUMA[1] or not BLACK[0] <= k <= BLACK[1]: notes.append(f'shot {a:.1f}-{b:.1f}s: luma {l:.2f}, near black {k:.0%}')
     return bad, notes, m
 
 def scene(P):
@@ -65,7 +66,8 @@ def renderer_problems(gl):
     # a GPU was asked for and the browser fell back to software in silence. Without GPU=1 software is the plan:
     # on a machine with no GPU SwiftShader measured faster (72 ms a frame) than Mesa llvmpipe (102 ms)
     soft = any(k in gl.lower() for k in ('swiftshader', 'llvmpipe'))
-    return [f'GPU=1 but the browser renders in software: {gl}'] if soft and os.environ.get('GPU') == '1' else []
+    if soft and os.environ.get('GPU') == '1': return [f'GPU=1 but the browser renders in software: {gl}']
+    return [f'rendered by SwiftShader (ALLOW_SWIFTSHADER=1 to accept): {gl}'] if 'swiftshader' in gl.lower() and os.environ.get('ALLOW_SWIFTSHADER') != '1' else []
 
 def view_gaps(samples, cuts, dt=0.1):
     """stretches over VIEW_EVERY seconds with no new angle (10 degrees) or size (15%) and no cut"""
@@ -106,10 +108,14 @@ def self_test():
     g = a.copy(); g[:H // 2] = 0; g[H // 2:] = 0.5
     assert any('glitch' in e for e in still(g))
     assert any('frames move' in e for e in check_video(np.stack([a] * 30)))
-    dark = np.full((20, H, W), 0.2); ok = np.full((20, H, W), 0.5); holes = np.full((20, H, W), 0.6); holes[:, :H // 5] = 0
-    assert tone(ok, 10)[:2] == ([], []) and 'luma' in tone(dark, 10)[0][0] and 'near black' in tone(holes, 10)[0][0]
+    def shot(mid, black=0.08):           # a gradient around mid, with a black part and highlights
+        f = np.tile(np.linspace(mid - 0.2, mid + 0.2, W), (H, 1)); f[:int(H * black)] = 0; f[-H // 10:] = 0.95; return np.stack([f] * 20)
+    ok, dark = shot(0.5), shot(0.25); bad = lambda v: ' '.join(tone(v, 10)[0])
+    assert tone(ok, 10)[:2] == ([], []), tone(ok, 10)
+    assert 'luma' in bad(dark) and 'near black' in bad(shot(0.6, 0.3)) and 'near black' in bad(shot(0.5, 0)) and 'washed out' in bad(np.full((20, H, W), 0.5))
     assert tone(np.concatenate([ok, ok, dark]), 10, [2, 4])[0] == [] and len(tone(np.concatenate([ok, ok, dark]), 10, [2, 4])[1]) == 1
-    os.environ.pop('GPU', None); assert not renderer_problems('SwiftShader') and renderer_problems(None); os.environ['GPU'] = '1'; assert renderer_problems('SwiftShader Device') and renderer_problems('Mesa llvmpipe') and not renderer_problems('ANGLE (NVIDIA RTX)'); os.environ.pop('GPU')
+    os.environ.pop('GPU', None); os.environ.pop('ALLOW_SWIFTSHADER', None); assert renderer_problems('SwiftShader') and renderer_problems(None) and not renderer_problems('Mesa llvmpipe')
+    os.environ['ALLOW_SWIFTSHADER'] = '1'; assert not renderer_problems('SwiftShader'); os.environ['GPU'] = '1'; assert renderer_problems('SwiftShader Device') and renderer_problems('Mesa llvmpipe') and not renderer_problems('ANGLE (NVIDIA RTX)'); os.environ.pop('GPU'); os.environ.pop('ALLOW_SWIFTSHADER')
     cam = lambda x, h=2.0: {'camera': [x, 0, 5], 'aim': [0, 0, 0], 'h': h}
     assert len(view_gaps([cam(0)] * 50, [])) == 1 and view_gaps([cam(0)] * 30 + [cam(3)] * 30, []) == view_gaps([cam(0)] * 30 + [cam(0, 3.0)] * 30, []) == view_gaps([cam(0)] * 60, [3.0]) == []
     print('self-test OK')
