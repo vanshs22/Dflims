@@ -78,7 +78,7 @@ const VDEF = 'attribute vec4 aRegA; attribute vec4 aRegB; varying vec4 vRegA; va
 // skin and clothes pushed out around up to six places (a swollen neck, puffed cheeks)
 const VSWELL = (nrm) => `{ vec3 wq = (modelMatrix * vec4(transformed, 1.0)).xyz, on = normalize(objectNormal), push = vec3(0.0); vFlush = 0.0; for (int i = 0; i < 8; i++) if (abs(uSwellK[i]) > 1e-5) { vec3 dq = wq - uSwell[i].xyz; float e = exp(-dot(dq, dq) / (uSwell[i].w * uSwell[i].w)) * (1.0 - uSwellN[i] * smoothstep(0.036, 0.062, dq.y)) * mix(1.0, smoothstep(-0.03, 0.004, dq.y), uSwellN[i]); transformed += on * uSwellK[i] * e; vFlush += max(uSwellK[i], 0.0) * e * uSwellN[i]; push += dq * (2.0 * uSwellK[i] * e / (uSwell[i].w * uSwell[i].w)); } ${nrm} }\n`;
 const VSET = 'vRegA = aRegA; vRegB = aRegB; vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;';
-const FDEF = `uniform vec4 uTint[8]; uniform vec3 uGlow[8]; uniform vec4 uGlove[2]; uniform vec3 uGloveC; uniform vec3 uOpenC; uniform float uOpenR; uniform vec4 uMaskA; uniform vec4 uMaskB; varying vec4 vRegA; varying vec4 vRegB; varying vec3 vWPos; varying float vFlush;
+const FDEF = `uniform vec4 uTint[8]; uniform vec3 uGlow[8]; uniform vec4 uGlove[2]; uniform vec3 uGloveC; uniform vec3 uOpenC; uniform float uOpenR; uniform vec4 uMaskA; uniform vec4 uMaskB; varying vec4 vRegA; varying vec4 vRegB; varying vec3 vWPos; varying float vFlush; uniform vec4 uVeil;
   float openR(){ return uOpenR * clamp(dot(vRegA, uMaskA) + dot(vRegB, uMaskB), 0.0, 1.0); }
   vec4 regTint(){ vec4 t = vec4(0.0); for (int i = 0; i < 4; i++) { t += vec4(uTint[i].rgb, 1.0) * uTint[i].a * vRegA[i]; t += vec4(uTint[i + 4].rgb, 1.0) * uTint[i + 4].a * vRegB[i]; } return vec4(t.rgb / max(t.a, 1e-4), clamp(t.a, 0.0, 1.0)); }
   vec3 regGlow(){ vec3 g = vec3(0.0); for (int i = 0; i < 4; i++) g += uGlow[i] * vRegA[i] + uGlow[i + 4] * vRegB[i]; return g; }`;
@@ -94,7 +94,7 @@ function tintable(m, U, tone) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VDEF).replace('#include <project_vertex>', VSWELL('vNormal = normalize(vNormal + mat3(viewMatrix) * push * 0.6);') + '#include <project_vertex>\n' + VSET); if (/suit/i.test(m.name)) s.vertexShader = s.vertexShader.replace('(1.0 - uSwellN[i] * smoothstep(0.036, 0.062, dq.y))', '(1.0 - uSwellN[i])');   // a swollen neck does not lift the collar
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FDEF)
       .replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\n float mk = clamp(dot(vRegA, uMaskA) + dot(vRegB, uMaskB), 0.0, 1.0), dOpen = distance(vWPos, uOpenC) - uOpenR * step(0.001, mk); if (dOpen < 0.0 && mk > 0.5) discard; dOpen = max(dOpen, 0.0) + (1.0 - step(0.98, mk));')
-      .replace('#include <color_fragment>', `#include <color_fragment>\n${tone ? ` { float sl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(diffuseColor.rgb, sl * vec3(${[tone.r, tone.g, tone.b].map((v) => v.toFixed(3))}), 0.6 * (1.0 - vRegA.x)); }` : ''}` + ` { vec4 rt = regTint(); float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(diffuseColor.rgb, rt.rgb * (0.45 + 0.9 * l), rt.a); ${/suit/i.test(m.name) ? '' : 'diffuseColor.rgb = mix(diffuseColor.rgb, l * vec3(1.9, 0.62, 0.55), 0.55 * smoothstep(0.006, 0.04, vFlush));'} for (int i = 0; i < 2; i++) if (distance(vWPos, uGlove[i].xyz) < uGlove[i].w && vRegA.z + vRegA.w > 0.5) diffuseColor.rgb = uGloveC * (0.8 + 0.3 * l); }`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${tone ? ` { float sl = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(diffuseColor.rgb, sl * vec3(${[tone.r, tone.g, tone.b].map((v) => v.toFixed(3))}), 0.6 * (1.0 - vRegA.x)); }` : ''}` + ` if (uVeil.w > 0.0) { float r = length((vWPos - uVeil.xyz) * vec3(1.0, 0.82, 0.7)) / uVeil.w; diffuseColor.a = mix(diffuseColor.a, 1.0 - (1.0 - smoothstep(0.3, 1.0, r)) * 0.9, smoothstep(0.5, 0.95, vRegA.y)); }` + ` { vec4 rt = regTint(); float l = dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1)); diffuseColor.rgb = mix(diffuseColor.rgb, rt.rgb * (0.45 + 0.9 * l), rt.a); ${/suit/i.test(m.name) ? '' : 'diffuseColor.rgb = mix(diffuseColor.rgb, l * vec3(1.9, 0.62, 0.55), 0.55 * smoothstep(0.006, 0.04, vFlush));'} for (int i = 0; i < 2; i++) if (distance(vWPos, uGlove[i].xyz) < uGlove[i].w && vRegA.z + vRegA.w > 0.5) diffuseColor.rgb = uGloveC * (0.8 + 0.3 * l); }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += regGlow() + vec3(0.35, 0.85, 1.0) * smoothstep(0.012, 0.0, dOpen) * step(0.001, uOpenR);' + (tone ? ' { float fr = pow(max(0.0, 1.0 - abs(dot(normalize(normal), normalize(vViewPosition)))), 2.5); totalEmissiveRadiance += diffuseColor.rgb * vec3(0.10, 0.028, 0.014) * (1.0 - vRegA.x) + vec3(0.20, 0.09, 0.05) * fr; }' : ''));   // skin: warm light under it and a warm edge
   };
   m.customProgramCacheKey = () => key + '|tint' + (tone ? tone.getHexString() : ''); m.needsUpdate = true;
@@ -106,6 +106,28 @@ function glassBody(U) {
       float f = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vVw))), 0.0, 1.0), 2.0); vec4 rt = regTint();
       vec3 c = mix(uCol * vec3(0.30, 0.52, 0.68), uCol * 1.15, smoothstep(0.05, 0.75, f)); c = mix(c, rt.rgb * (0.7 + 0.6 * f), rt.a) + regGlow();
       gl_FragColor = vec4(c, clamp(0.13 + 0.62 * f + 0.45 * rt.a, 0.0, 0.92) * smoothstep(0.1, 0.45, vDist)); }` });
+}
+
+/** what reveal() shows below the ribs: zero = the joint behind the navel. A dark cavity, loops of gut, two of them pressed together and glowing */
+function bellyInside() {
+  const g = new THREE.Group(), hot = { uHot: { value: V() }, uBeat: { value: 0 } }, spot = V(0.012, -0.005, 0.07);
+  const gutSkin = (color) => { const m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.38, clearcoat: 0.7, emissive: color, emissiveIntensity: 0.16 });
+    m.onBeforeCompile = (s) => { Object.assign(s.uniforms, hot); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGut;').replace('#include <project_vertex>', '#include <project_vertex>\n vGut = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uHot; uniform float uBeat; varying vec3 vGut;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n float h = exp(-dot(vGut - uHot, vGut - uHot) / 0.0016); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.0, 0.0), h); totalEmissiveRadiance = mix(totalEmissiveRadiance, vec3(0.95, 0.03, 0.01) * (0.7 + 0.8 * uBeat), h);'); };
+    return m; };
+  const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.userData.noAO = true; g.add(m); return m; };
+  const loop = (pts, r, mat) => { const curve = new THREE.CatmullRomCurve3(pts.map((p) => V(...p))); add(new THREE.TubeGeometry(curve, 160, r, 16), mat); for (const u of [0, 1]) add(new THREE.SphereGeometry(r, 16, 12), mat, ...curve.getPoint(u).toArray()); };
+  add(new THREE.SphereGeometry(1, 40, 28), new THREE.MeshBasicMaterial({ color: '#2A0B0E', side: THREE.BackSide }), 0, 0.02, 0.005).scale.set(0.125, 0.19, 0.085);   // nothing behind shows through the window
+  // the lower ribs: its own, so they stay under the skin (the fitted ribcage pokes through a shirt)
+  const boneSkin = new THREE.MeshPhysicalMaterial({ color: '#E6D9BE', roughness: 0.55, emissive: '#E6D9BE', emissiveIntensity: 0.1 });
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const y = 0.1 + i * 0.033; loop([[s * 0.006, y + 0.045, 0.082], [s * 0.06, y + 0.025, 0.082], [s * 0.1, y - 0.008, 0.06], [s * 0.118, y - 0.025, 0.02], [s * 0.11, y - 0.02, -0.03]], 0.0065, boneSkin); }
+  loop([[0, 0.232, 0.08], [0, 0.185, 0.084], [0, 0.138, 0.083]], 0.01, boneSkin);   // the end of the breastbone
+  const back = gutSkin('#8E4A46'), near = gutSkin('#D9837A');
+  loop([[-0.085, 0.045, 0.03], [-0.03, 0.065, 0.045], [0.035, 0.045, 0.03], [0.09, 0.06, 0.035], [0.08, 0.02, 0.03], [0.02, 0.035, 0.02], [-0.06, 0.01, 0.025], [-0.09, -0.03, 0.03], [-0.07, -0.085, 0.04], [0, -0.1, 0.035], [0.075, -0.08, 0.03], [0.085, -0.035, 0.035]], 0.017, back);
+  loop([[-0.08, 0.035, 0.065], [-0.035, 0.035, 0.072], [spot.x - 0.012, spot.y + 0.017, spot.z], [spot.x + 0.012, spot.y + 0.017, spot.z], [0.06, 0.035, 0.068], [0.082, 0.005, 0.055]], 0.0185, near);
+  loop([[-0.075, -0.06, 0.06], [-0.035, -0.04, 0.07], [spot.x - 0.012, spot.y - 0.017, spot.z], [spot.x + 0.012, spot.y - 0.017, spot.z], [0.055, -0.042, 0.072], [0.04, -0.072, 0.06], [-0.015, -0.075, 0.062]], 0.0185, near);
+  g.visible = false;
+  return { g, beat(t) { hot.uHot.value.copy(g.localToWorld(spot.clone())); hot.uBeat.value = 0.5 + 0.5 * Math.sin(t * 3.2); } };
 }
 
 // ── skeleton: BodyParts3D bones, each piece fitted between this person's own joints ──
@@ -159,7 +181,7 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
   const B = H.B, wp = (b) => { b.updateWorldMatrix(true, false); return b.getWorldPosition(V()); };
   for (const k in H.bones) { const b = H.bones[k]; b.userData.pos0 = b.position.clone(); b.userData.lid0 = b.rotation.x; }
   // glTF loading drops the dots from bone names: recover the side from the last letter
-  const U = { uTint: { value: REGIONS.map(() => new THREE.Vector4(1, 1, 1, 0)) }, uGlow: { value: REGIONS.map(() => V()) }, uOpenC: { value: V() }, uOpenR: { value: 0 }, uMaskA: { value: new THREE.Vector4(1, 1, 1, 1) }, uMaskB: { value: new THREE.Vector4(1, 1, 1, 1) }, uGlove: { value: [new THREE.Vector4(0, -99, 0, 0), new THREE.Vector4(0, -99, 0, 0)] }, uGloveC: { value: new THREE.Color('#4FA3E3') }, uSwell: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 1)) }, uSwellK: { value: Array(8).fill(0) }, uSwellN: { value: Array(8).fill(0) } };
+  const U = { uTint: { value: REGIONS.map(() => new THREE.Vector4(1, 1, 1, 0)) }, uGlow: { value: REGIONS.map(() => V()) }, uVeil: { value: new THREE.Vector4() }, uOpenC: { value: V() }, uOpenR: { value: 0 }, uMaskA: { value: new THREE.Vector4(1, 1, 1, 1) }, uMaskB: { value: new THREE.Vector4(1, 1, 1, 1) }, uGlove: { value: [new THREE.Vector4(0, -99, 0, 0), new THREE.Vector4(0, -99, 0, 0)] }, uGloveC: { value: new THREE.Color('#4FA3E3') }, uSwell: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, 1)) }, uSwellK: { value: Array(8).fill(0) }, uSwellN: { value: Array(8).fill(0) } };
   const glass = glassBody(U), veil = glassBody(U), ghosts = [], faceBits = []; Object.assign(veil, { colorWrite: false, depthWrite: true });
   for (const o of H.meshes) {
     regionAttributes(o);
@@ -281,6 +303,7 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
   /** the left hand closes like the right one, mirrored */
   const curlL = (k) => { for (let f = 2; f <= 5; f++) for (let j = 1; j <= 3; j++) { const b = B(`finger${f}-${j}L`); if (b) rotW(b, new THREE.Quaternion().setFromAxisAngle(wp(B('finger2-1L')).sub(wp(B('finger5-1L'))).normalize(), -[0.95, 1.05, 0.7][j - 1] * k)); } };
   const casters = H.meshes.filter((o) => o.castShadow); group.traverse((o) => { if (o.isMesh && o.castShadow && o.geometry.attributes.aRegA && !casters.includes(o)) casters.push(o); });   // hair too
+  const gutWin = bellyInside(), see = H.meshes.filter((o) => /body|suit/i.test(o.material.name)); group.add(gutWin.g); gutWin.g.position.copy(J('spine04')).add(V(0, 0.02 * S, 0)); gutWin.g.scale.setScalar(S); group.updateMatrixWorld(true); B('spine04').attach(gutWin.g);
   const api = {
     group, H, marks, S, regions: REGIONS, U, organ,
     has: (n) => n in marks,
@@ -355,6 +378,13 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
     swell(i, c, r, k, neck = 0) { U.uSwellN.value[i] = neck; U.uSwell.value[i].set(c.x, c.y, c.z, r); U.uSwellK.value[i] = k; },
     open(c, r, mask, bones = 1) { mask = mask || [1, 1, 1, 1, 1, 1, 1, 1]; U.uMaskA.value.fromArray(mask); U.uMaskB.value.fromArray(mask, 4); U.uOpenC.value.copy(c); U.uOpenR.value = r; const on = r > 0.004; casters.forEach((o) => (o.castShadow = !on));   // glass must not shade what is inside it
       ghosts.forEach((g) => (g.visible = on)); const face = !(on && mask[0] > 0.5 && (r > 1 || wp(B('head')).distanceTo(c) < r)); faceBits.forEach((o) => (o.visible = face)); pieces.forEach((g) => (g.visible = on && bones > 0.5 && mask[g.userData.region] > 0.5)); H.anatomy.group.visible = on && bones > 0.5 && mask[0] > 0.5 && wp(B('head')).distanceTo(c) < r; },
+    /** 0..1: a calm see-through window in the skin over the belly: ribs, loops of gut, one pinched and softly glowing. Call after open(), which also sets bones and shadows */
+    reveal(k, t) {
+      const on = k > 0.004; gutWin.g.visible = on; U.uVeil.value.w = 0; if (!on) return;
+      for (const o of see) if (!o.material.transparent) { o.material.transparent = o.material.depthWrite = true; o.material.needsUpdate = true; o.renderOrder = /suit/i.test(o.material.name) ? -2 : -1; }   // before the eyes and hair, which do not write depth
+      const c = gutWin.g.localToWorld(V(0, 0.045, 0.1)); U.uVeil.value.set(c.x, c.y, c.z, 0.21 * S * k);
+      casters.forEach((o) => (o.castShadow = false)); pieces.forEach((g) => (g.visible = false)); H.anatomy.group.visible = false; gutWin.beat(t);
+    },
     /** n points on the skin of a body part (world), with outward normals: for pins, sparks, sweat */
     skin(region, n, seed = 1) {
       const o = H.meshes.find((m) => /body/i.test(m.material.name)), i = REGIONS.indexOf(region), at = o.geometry.attributes[i < 4 ? 'aRegA' : 'aRegB'];
