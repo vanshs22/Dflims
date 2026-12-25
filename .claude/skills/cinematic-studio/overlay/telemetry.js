@@ -146,6 +146,7 @@ function lookOf(renderer, scene, camera, o, box) {
 /** window.__rules = [{from, to, names, gaps: [[a, b]], inside: [[a, b]], looks: [a]}] (scripts/telemetry.py sets it): only what those need; a picture is drawn for looks alone */
 function ruleTelemetry(renderer, scene, camera, things, at, t, sceneId) {
   const now = window.__rules.filter((r) => r.from - 1e-3 <= t && t <= r.to + 1e-3), names = {}, S = {}, pairs = {}, tick = Math.round(t * 30) % 3 === 0;
+  if (now.some((r) => r.looks?.length)) for (const g of things.flatMap((x) => Object.values(x.glows || {}))) g.set(...g.k.at(t));   // film.js sets glows only when it draws
   for (const n of new Set(now.flatMap((r) => r.names))) {
     const [who, ...rest] = n.split('.'), part = rest.join('.'), a = things.find((q) => q.n === who); if (!a) continue;   // not in this scene
     let o = part ? a.M?.part?.(part) : objectOf(a); if (part && !o?.isObject3D) o = objectOf(a)?.getObjectByName(part);

@@ -89,13 +89,14 @@ def problems(plan, film=None):
     bad = [f'film: rules: {e}' for r in whole if (e := rule_problem(r))] + [f'beat {i}: {x}' for i, b in enumerate(beats, 1) for x in beat_fails(b) + model_fails(b, whole)]
     if all(isinstance(b, dict) and b.get('still') is True for b in beats): bad.append('beats: every one is "still", so nothing happens in this film')
     if film is None: return bad
-    every = {n: c for s in film.get('scenes', []) for n, c in (s.get('cast') or {}).items()}; bad += [f'film: rules: {rule_kind(r)}: {e}' for r in whole if not rule_problem(r) for n in names_of(r) if (e := unknown(n, every))]
+    every = {n: c for s in film.get('scenes', []) for n, c in (s.get('cast') or {}).items()}   # no cast anywhere yet: Look-Dev writes it after the plan, and this runs again then
+    bad += [f'film: rules: {rule_kind(r)}: {e}' for r in whole if every and not rule_problem(r) for n in names_of(r) if (e := unknown(n, every))]
     said = [b.get('say') for s in film.get('scenes', []) for b in s.get('beats', [])]
     if len(said) != len(beats): return bad + [f'the plan has {len(beats)} beats, film.json has {len(said)}']
     casts = [s.get('cast') or {} for s in film.get('scenes', []) for _ in s.get('beats', [])]
     for i, (b, cast) in enumerate(zip(beats, casts), 1):
         P, R = (b.get(k) if isinstance(b, dict) and isinstance(b.get(k), list) else [] for k in ('parts', 'rules'))
-        bad += [f'beat {i}: {e}' for n in dict.fromkeys([*[p for p in P if isinstance(p, str) and p.strip()], *[n for r in R if not rule_problem(r) for n in names_of(r)]]) if (e := unknown(n, cast))]
+        bad += [f'beat {i}: {e}' for n in dict.fromkeys([*[p for p in P if isinstance(p, str) and p.strip()], *[n for r in R if not rule_problem(r) for n in names_of(r)]]) if every and (e := unknown(n, cast))]
     return bad + [f'beat {i}: say does not match film.json ("{s or ""}")' for i, (b, s) in enumerate(zip(beats, said), 1) if words(get(b, 'say')) != words(s)]
 
 def check(P):
@@ -131,6 +132,7 @@ def self_test():
         if top: p['rules'] = top
         return ' '.join(problems(p, f))
     assert '"film" is not in the cast' in named([{'continuous': ['film']}]) and '"film" is not in the cast' in named([{'apart': [first, 'film', .1]}]) and 'film: rules: continuous: "film"' in named(top=[{'continuous': ['film']}]) and named(top=[{'continuous': [first]}]) == ''
+    bare = json.loads(json.dumps(film)); del bare['scenes'][0]['cast']; assert problems(plan, bare) == [], 'the plan comes before the cast'
     pump = {'is': 'build', 'parts': [{'is': 'group', 'parts': [{'is': 'ball', 'name': 'valve'}]}]}; assert named(part='pump.valve', pump=pump) == '' and 'no part named "piston"' in named(part='pump.piston', pump=pump) and named(part='man.handR', man={'is': 'person'}) == '' and 'names no part' in named(part='man.', man={'is': 'person'})
     rest = json.loads(json.dumps(plan)); q = rest['beats'][0]; q['still'] = True; del q['rules'], q['state_changes'], q['motion_triplet']; assert problems(rest, film) == [], problems(rest, film)
     q['state_changes'] = [[first, 'open', 'shut']]; assert 'something changes' in problems(rest)[0]; q['state_changes'] = []; q['rules'] = [{'becomes': [first, 'darker']}]; assert 'needs something to happen' in problems(rest)[0]; q['rules'] = []; rest['beats'][1] = q; assert 'every one is "still"' in ' '.join(problems(rest))

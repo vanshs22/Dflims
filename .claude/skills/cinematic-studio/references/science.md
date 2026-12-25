@@ -12,7 +12,7 @@ research.json: `{ "claims": [{ "claim", "value", "unit", "sources": [url, url], 
 
 ## Any topic: parts, links, states, rules
 The same five steps for a heart, a gearbox, a volcano or a lock. Write them into `director_plan.json` before any 3D code.
-1. **Parts.** List what the subject is made of and keep what this shot needs. Name each as in `film.json`: `"pump"` for a cast thing, `"pump.piston"` for a named part or mesh in it (build part, custom group, downloaded model), `"man.handR"` for a place on a person. `director_check.py` fails a name that is not in the cast of that beat's scene (or, for a `build`, not one of its named parts), so write the cast first.
+1. **Parts.** List what the subject is made of and keep what this shot needs. Name each as in `film.json`: `"pump"` for a cast thing, `"pump.piston"` for a named part or mesh in it (build part, custom group, downloaded model), `"man.handR"` for a place on a person. `director_check.py` fails a name that is not in the cast of that beat's scene (or, for a `build`, not one of its named parts), as soon as film.json has a cast.
 2. **Links.** For each pair that matters, one verb: holds, contains, slides in, drives, feeds, blocks. From a source, never from memory.
 3. **States.** What each part is before and after. Name the cause; if a part moves and nothing in the list moves it, a part is missing. In a shot where nothing changes, write `"still": true` in the beat: it then needs no `state_changes`, `rules` or `motion_triplet`, and `causality_check.py` measures that its parts do stay (10% of their size is free, for breathing). Not every beat can be still.
 4. **Rules.** Turn each link into one that can be measured (table below). `director_check.py` fails a part or a link that no rule pins.
