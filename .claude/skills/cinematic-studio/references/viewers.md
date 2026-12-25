@@ -32,6 +32,14 @@ Ask the director too, against references/story.md: does each line cause the next
 | seen-it | a stranger true detail, earlier |
 | ugly | less gore: a clean glass body, not wounds |
 
+## Blind audit (release gate)
+`vlm_audit.py prepare <project>` writes `review/vlm/`. No outside service: the readers are two fresh subagents or chats.
+1. Reader 1 gets `pass1.txt` and `strip.png` only, no script and no topic. It writes `pass1.json`.
+2. Reader 2, another fresh one, gets `pass2.txt`. It judges reader 1's account against the script and writes `pass2.json`.
+3. `vlm_audit.py score <project>` (qa.py runs it). Answers are tied to the video's hash: after a new render, start again.
+
+Never write or edit the answers yourself, and do not tell either reader what you hope for.
+
 ## What really decides
 - Five real people who do not know the topic, on a phone, with sound. Ask what they remember an hour later.
 - After posting: YouTube Studio, viewed against swiped away, and the drop-off curve. Put the seconds where people left next to the shot list and trust those over anything above.

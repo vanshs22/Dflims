@@ -18,14 +18,29 @@ Strip: `ffmpeg -i x.mp4 -vf "fps=2,scale=180:320,tile=10x4" -frames:v 1 strip.jp
 
 | Measure | Pass |
 |---|---|
-| mean luma (median frame) | 0.42 to 0.65 |
-| near black | under 15% of the picture |
+| mean luma (median frame) | 0.42 to 0.54 |
+| near black (luma < 0.08) | 4% to 15% of the picture |
+| tonal range p95-p05 | at least 0.48 |
+| renderer | not SwiftShader (`ALLOW_SWIFTSHADER=1` accepts it) |
+| novelty (`novelty_check.py`) | no static hold over 4 s, no composition over 4.5 s, median shift 3.6 s or less |
+| blind audit (`vlm_audit.py`) | recall 85% or more, craft 8 or more, no hole, floating or washed-out flag, no 3 frames from one camera |
+| causality (`causality_check.py`, if present) | exit 0 |
 | still hold | none over 0.5 s |
 | loudness | -14 ±1 LUFS |
 | true peak | -1.5 dBTP or lower |
 | voice over music | 18 to 21 LU |
 
 Too dark or too bright: change the light preset (`light`), not the colours one by one. Something invisible inside: a `cut` cutaway or the `glow` verb (references/film-file.md).
+
+Run before qa.py, on the final MP4: `vlm_audit.py prepare <project>`, two fresh agents (references/viewers.md), then qa.py.
+
+The novelty gate needs a venv; without it qa.py falls back to SSIM with a warning, which cannot tell a cut from motion:
+
+```
+python3 -m venv /home/user/qa-venv
+/home/user/qa-venv/bin/pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+/home/user/qa-venv/bin/pip install transformers lpips opencv-python-headless numpy pillow
+```
 
 ## Gate 3: score every shot 1-5, write the lowest and why
 - **Says the line:** would a muted viewer get the point?
