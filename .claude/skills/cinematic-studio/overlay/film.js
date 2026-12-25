@@ -235,7 +235,7 @@ export const VERBS = {
     // a "head" only: two fingers put the bead on the tongue, it is swallowed and stops at the lower end of the gullet
     swallow: [1.6, (a, e, t, d) => { if (!a.M?.swallow) throw new Error(`"swallow": ${a.n} is not a "head"`); a.M.swallow(t, d, e.bead); a.obj.userData.probe = a.M.group.userData.probe; }],
     // a "grasper": jaws open and shut; "grab" names what rides in them from the moment they shut until they open
-    open: [0.35, (a, e, t, d) => { a.tr.fill.key(t, d, e.amount ?? 1); (a.lets ||= []).push(t); }], close: [0.35, (a, e, t, d) => { a.tr.fill.key(t, d, 0); if (e.grab) (a.grips ||= []).push({ t: t + d, who: [e.grab].flat() }); }],
+    open: [0.35, (a, e, t, d) => { a.tr.fill.key(t, d, e.amount ?? 1); (a.lets ||= []).push(t); }], close: [0.35, (a, e, t, d) => { a.tr.fill.key(t, d, 0); if (e.grab) (a.grips ||= []).push({ t: t + d, who: [e.grab].flat(), from: e.from, join: e.join }); }],
     // a "gut" only
     peristalsis: [0.6, (a, e, t, d) => gutKey(a, 'peristalsis', t, d, e.amount ?? 1, { speed: e.speed })], pinch: [0.6, (a, e, t, d) => gutKey(a, 'pinch', t, d, e.amount ?? 1, { toward: e.toward, at: e.at })],
     ischemia: [2, (a, e, t, d) => gutKey(a, 'ischemia', t, d, e.amount ?? 1)], tear: [0.8, (a, e, t, d) => gutKey(a, 'tear', t, d, e.amount ?? 1, { at: e.at })],
@@ -400,6 +400,30 @@ export function buildFilm(E, F) {
 
     /** a place on the skin, moved out with any swelling there */
     const onSkin = (name, t) => { const q = find(name)(), [n, p] = String(name).split('.'), o = cast[n]; if (o?.kind !== 'person') return q; for (const [w, s] of Object.entries(o.sw)) { const c = o.P.at(w), k = s.k.at(t), d = c.distanceTo(o.P.at(p || 'body')); if (Math.abs(k) < 1e-4) continue; const out = c.clone().sub(o.P.at(/^neck/.test(w) ? 'neck' : 'head')); out.y = 0; q.addScaledVector(out.normalize(), k * Math.exp(-(d * d) / (s.size * s.size))); } return q; };
+    // carried: once the jaws are shut a thing leaves its own path and moves only as much as the jaws do, until they open. "from": what it is taken out of. "join": things gripped together close up until they touch
+    const taken = {}, halfOf = (n) => (cast[n].half ||= cast[n].c.radius ?? Math.min(...new THREE.Box3().setFromObject(cast[n].obj, true).getSize(V()).toArray()) / 2);
+    const isOpen = (o, t) => { const m = [o.M?.parts?.[0], o.M].find((x) => x?.val); return m ? m.val('tear', t) > 0.3 : !o.tr.fill.k.length || o.tr.fill.at(t) > 0.3; };   // torn, else filled open (a lid), else never shut
+    for (const a of Object.values(cast)) if (a.grips) {
+      a.grips.sort((x, y) => x.t - y.t); const lets = (q) => Math.min(...(a.lets || []).filter((l) => l > q.t), 1e9);
+      for (const q of a.grips) {
+        for (const n of [...q.who, ...(q.from ? [q.from] : [])]) if (!cast[n]?.obj) throw new Error(`"grab" or "from": "${n}" is not a thing in the cast`);
+        const own = q.who.map((n) => cast[n].tr.pos.at.bind(cast[n].tr.pos)); let base = null, mid, tight = 1;
+        const start = () => { base = own.map((f) => V(...f(q.t))); mid = base.reduce((o, p) => o.add(p), V()).divideScalar(base.length); if (q.join) { const r = base.flatMap((p, i) => base.slice(i + 1).map((o, j) => (halfOf(q.who[i]) + halfOf(q.who[i + 1 + j])) / p.distanceTo(o))); tight = Math.min(1, ...(r.length ? [Math.max(...r)] : [])); } };
+        q.who.forEach((n, i) => { if (q.from) (taken[q.from] ||= {})[n] = Math.min(taken[q.from]?.[n] ?? 1e9, q.t);
+          cast[n].tr.pos.at = (x) => { if (x < q.t) return own[i](x); if (!base) start(); const d = V(...a.tr.pos.at(Math.min(x, lets(q)))).sub(V(...a.tr.pos.at(q.t))); return base[i].clone().sub(mid).multiplyScalar(1 + (tight - 1) * io(clamp(d.length() / 0.06))).add(mid).add(d).toArray(); }; });
+      }
+      if (a.M.tips) a.M.group.userData.probe = () => {   // the grip that is on, else the next one, else the last
+        const t = window.__t, q = a.grips.find((g) => t < lets(g)) || a.grips[a.grips.length - 1], tips = a.M.tips.map((o) => o.getWorldPosition(V())), far = (n) => { const b = new THREE.Box3().setFromObject(cast[n].obj, true); return Math.min(...tips.map((p) => b.distanceToPoint(p))); };
+        return { bead: q.who.join('+'), tip_to_bead_m: +Math.max(0, ...q.who.map(far)).toFixed(4), grip: +(1 - clamp(a.tr.fill.at(t))).toFixed(3), opening: q.from ? isOpen(cast[q.from], t) : false,
+          events: a.grips.flatMap((g) => [{ name: 'grip', t: +g.t.toFixed(3) }, ...g.who.flatMap((n) => (cast[n].falls || []).filter((f) => f.land > g.t).map((f) => ({ name: 'tray', t: +f.land.toFixed(3) })))]) };
+      };
+    }
+    for (const [n, out] of Object.entries(taken)) if (cast[n].M?.travel) {   // what was taken out no longer rides in the tube: no shade on its wall, no pull, not in its probe
+      const M = cast[n].M, update = M.update, probe = M.group.userData.probe; let riders = null;
+      M.update = (fill, t) => { update(fill, t); if (!(t >= Math.min(...Object.values(out)))) return; riders ||= probe().travellers.map((q) => q.name);
+        riders.slice(0, 2).forEach((r, i) => { if (t >= out[r]) for (const p of M.parts) p.uniforms.uBeads.value[i].w *= 1 - clamp((t - out[r]) / 0.25); }); for (const o of M.group.children) if (o.children[0]?.userData.extra) o.visible = false; };
+      M.group.userData.probe = () => { const p = probe(); return { ...p, travellers: p.travellers.filter((q) => !(window.__t >= out[q.name])) }; };
+    }
     // where everybody and everything stands at time t (no colours, tubes or sprays)
     const stand = (t) => {
       window.__t = t;   // breathing and blinks read the time here
@@ -432,10 +456,6 @@ export function buildFilm(E, F) {
         const touch = ['R', 'L'].flatMap((hand) => { let sum = 0; const m = a.tr['touch' + hand].mix(t); m.sort((x, y) => (x[0] ? 1 : 0) - (y[0] ? 1 : 0)); return m.map(([to, w]) => { sum += w; return to && { hand, how: to.how, k: w / sum, sides: () => ['wingL', 'wingR'].map((q) => cast[to.to.split('.')[0]].P.at(q)), at: () => { const o = onSkin(to.to, t); if (to.how === 'press') { const h = a.P.at('shoulder' + hand).setY(o.y); o.addScaledVector(o.clone().sub(h).normalize(), 0.0045 * Math.sin(t * 9) - 0.002); } return o; } }; }).filter(Boolean); });
         const faces = (least) => a.tr.face.mix(t, io, least).reduce((o, [n, w]) => ({ ...o, [n]: (o[n] || 0) + w }), {});
         a.P.pose(P, faces(0), t, look, touch, eyes, faces(0.45));
-      }
-      for (const a of Object.values(cast)) for (const q of a.grips || []) if (t >= q.t) {   // carried: moved by as much as the jaws have moved since they shut
-        const d = V(...a.tr.pos.at(Math.min(t, ...(a.lets || []).filter((x) => x > q.t)))).sub(V(...a.tr.pos.at(q.t)));
-        for (const n of q.who) { if (!cast[n]?.obj) throw new Error(`"grab": "${n}" is not a thing in the cast`); cast[n].obj.position.add(d); cast[n].obj.updateMatrixWorld(true); }
       }
       for (const a of Object.values(cast)) if (a.kind === 'thing' && a.c.stick) { const to = find(a.c.stick)(); if (a.c.is === 'arrow') a.flat = { to, at: a.obj.position.clone(), q: a.obj.quaternion.clone() }; a.obj.position.add(to); a.obj.updateMatrixWorld(true); }   // rides on a place on someone; its own "at" is the distance from there
     };
