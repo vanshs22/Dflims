@@ -2,7 +2,7 @@
 """Does the view really change? Captions and particles fool a pixel diff; this compares what is in the picture.
 Usage: novelty_check.py <project | video.mp4> [--video x.mp4]   prints findings, last line is JSON; exit 1 on fail
        novelty_check.py --self-test
-Needs the venv /home/user/qa-venv (torch, transformers, lpips, opencv-python-headless); without it: SSIM, weaker."""
+Needs the venv /home/user/qa-venv (torch, transformers, lpips, opencv-python-headless); without it: SSIM, weaker. `--setup` makes the venv."""
 import json, math, os, subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
@@ -153,7 +153,17 @@ def self_test():
         assert analyse(6, lambda i, j: (0.0, 0.0), 'x', turn)[0] == [] and analyse(8, lambda i, j: (0.0, 0.0), 'x')[0]
     print('self-test OK')
 
+def setup():
+    """makes the venv the full gate needs (about 1 GB, CPU only)"""
+    run = lambda *c: subprocess.run(c, check=True)
+    run(sys.executable, '-m', 'venv', str(VENV))
+    pip = str(VENV / 'bin/pip')
+    run(pip, 'install', 'torch==2.16.0', 'torchvision==0.29.2', '--index-url', 'https://download.pytorch.org/whl/cpu')
+    run(pip, 'install', 'lpips==0.1.4', 'transformers==5.27.1', 'opencv-python-headless', 'scipy', 'pillow', 'numpy')
+
+
 def main():
+    if '--setup' in sys.argv: setup(); return
     if '--self-test' in sys.argv: self_test(); return
     args = sys.argv[1:]; video = None
     if '--video' in args: i = args.index('--video'); video = Path(args[i + 1]).resolve(); del args[i:i + 2]
