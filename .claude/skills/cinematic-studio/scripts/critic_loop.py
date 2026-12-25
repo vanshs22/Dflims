@@ -6,8 +6,9 @@
   critic_loop.py --self-test"""
 import hashlib, json, subprocess, sys, tempfile
 from pathlib import Path
+import numpy as np
 from PIL import Image, ImageChops, ImageStat
-import vlm_audit
+import frame_check, vlm_audit
 
 SCORE_MIN, TRIES, STILLS, SAME = 8.5, 3, (16, 18), 3.0   # SAME: mean grey difference (0-255) under which two stills are one picture
 HERE = Path(__file__).resolve().parent
@@ -26,6 +27,11 @@ def still_fails(stills, lines):
     said = [' '.join(x.lower().split()) for x in lines]
     return bad + [f'caption repeated: "{x}"' for x in dict.fromkeys(said) if said.count(x) > 1]
 
+def luma_fails(stills):
+    """the film's median frame, from the contact stills"""
+    m = float(np.median([frame_check.luma(p).mean() for p in stills])); lo, hi = frame_check.LUMA
+    return [] if lo <= m <= hi else [f'mean luma {m:.2f} (median still), want {lo}-{hi}']
+
 def look(P):
     """-> fails of the checks a machine can make; writes them for --judge"""
     d = P / 'review/critic'; d.mkdir(parents=True, exist_ok=True); (d / 'QA_APPROVED.json').unlink(missing_ok=True)
@@ -35,7 +41,7 @@ def look(P):
     code, out = run('film.py', 'contact', P.name)
     if code: sys.exit(out[-2000:])
     stills = sorted((P / 'review/contact').glob('t*.jpg'), key=lambda p: float(p.stem[1:]))
-    bad = still_fails(stills, [x['text'] for x in json.loads((P / 'data/lines.json').read_text())['lines']])
+    bad = still_fails(stills, [x['text'] for x in json.loads((P / 'data/lines.json').read_text())['lines']]) + luma_fails(stills)
     code, out = run('causality_check.py', str(P))
     if code: bad += [x.removeprefix('- ') for x in out.splitlines()]
     code, out = run('vlm_audit.py', 'prepare', str(P))
@@ -72,6 +78,8 @@ def self_test():
         S = [P / f's{i}.jpg' for i in range(16)]
         for i, p in enumerate(S): Image.new('RGB', (108, 192), (i * 15,) * 3).save(p)
         lines = ['a', 'b']
+        def grey(v): p = P / f'g{v}.png'; Image.new('L', (108, 192), v).save(p); return p
+        assert luma_fails([grey(122)]) == [] and luma_fails([grey(110)]) and luma_fails([grey(135)])
         assert still_fails(S, lines) == [] and 'contact stills' in still_fails(S[:15], lines)[0] and 'identical' in still_fails([*S[:8], S[7], *S[8:]], lines)[0] and 'repeated' in still_fails(S, ['a', ' A '])[0]
         (P / 'review/critic/checks.json').write_text(json.dumps(dict(film=md5(P / 'film.json'), fails=[])))
         def run(score, severity='minor', audit=()):

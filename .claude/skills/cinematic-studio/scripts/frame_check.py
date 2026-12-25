@@ -9,7 +9,7 @@ import numpy as np
 from PIL import Image
 
 W, H = 108, 192
-LUMA, NEAR_BLACK, BLACK, SPREAD, VIEW_EVERY = (0.42, 0.54), 0.08, (0.04, 0.15), 0.48, 3.5
+LUMA, NEAR_BLACK, BLACK, SPREAD, VIEW_EVERY = (0.44, 0.52), 0.08, (0.04, 0.15), 0.48, 3.5
 
 def luma(path): return np.asarray(Image.open(path).convert('L').resize((W, H), Image.BILINEAR), np.float32) / 255
 
