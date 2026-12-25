@@ -5,6 +5,16 @@ One `film.json` describes the whole short. `scripts/film.py` checks it, speaks i
 ## Top level
 `loop` (true: the end runs into the start, see story.md), `title`, `remember` (the one sentence a viewer repeats), `question` (what the first picture makes people ask), `sources` (2+), `watermark` (small text in the top left corner, off by default), `voice` {name, speed, outro}, `music` (a file in `assets/music/`), `scenes`.
 
+## Causality DAG
+`causality_dag`: the causal chain the pictures must show, as ordered stages. Set `"medical": true` (or `"mechanism": true`) on a film that explains a body or a machine: it then must have one.
+```json
+"medical": true,
+"causality_dag": [
+  {"id": "swallow", "zone": "throat", "things": ["magnet"], "mode": "external", "say": "you swallow"},
+  {"id": "travel", "zone": "bowel", "things": ["magnet", "loop"], "mode": "inside_lumen", "say": "into your bowel"}]
+```
+`things` are cast names. `say` is a run of words from the script; the stage's window goes from the first of them to the end of that line. `mode`: `inside_lumen` (each thing, other than the gut itself, stays within 1.05 x the radius of a `gut` centre line), `external`, `clinical`. `scripts/causality_check.py <project>` fails when stages are out of order, a thing is never on screen in its window, or it floats outside the lumen. It reads what `film.py look` measured; `film.py final` runs it and stops on a fail (`NOGATE=1` overrides). `film.py contact <name>` renders the beat stills to `review/qa_contact_clean.png` and `qa_contact_labeled.png`.
+
 ## Scene
 - `world`: `{"is": "studio", "color": "#62C6F2"}` (default, plain and bright), `room` (floor, wall), `place` (sky), `micro` (color, fog), `space` (black, stars), `car` (a moving road; pose `drive`), `clinic`, `body` (inside someone; color, edge). `workshop` (machine hall with lamps and windows: the place for anything metal; color, floor), `land` (`kind`: grass desert snow rock mars moon lava; `relief` metres of hills, `trees`, `rocks`, `fog` 0 to 1), `sea` (`waves` metres; only its surface shows, so use it for things on top, never to show sinking), `city` (a street; `tall`, `"night": true`). Any world also takes `"mood"`: warm, cool, danger or mystery (colour and darkened edges); pick it from what the story feels like there. In all of these the middle is flat ground at height 0: stand things there. `"light": 0.3` on a world makes it darker (1 is normal). `"sharp": true` on a scene keeps the whole depth in focus.
 - Scene `"light"` (next to `world`): `clinical_blue_grid` (bright room with a blue grid floor), `bright_studio_cyclorama`, `daylight_diorama`, `dramatic_space`. A near-black studio gets the cyclorama by default. (A number in `world.light` still dims the lamps.)
