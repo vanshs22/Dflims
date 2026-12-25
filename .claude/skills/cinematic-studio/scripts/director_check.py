@@ -22,8 +22,27 @@ def number(x): return isinstance(x, (int, float)) and not isinstance(x, bool)
 
 def words(s): return re.findall(r"[a-z0-9']+", str(s or '').lower())
 
-MOVING = ('follows', 'moves_only_with', 'meshes', 'becomes')   # these need something to happen
-IDLE = ('continuous', 'still')                                 # these also hold when nothing does
+MOVING = ('follows', 'moves_only_with', 'meshes', 'becomes', 'tries')   # these need something to happen
+IDLE = ('continuous', 'still', 'clear')                               # these also hold when nothing does
+
+RIDES = re.compile(r"\b(rid(e|es|ing)|rest(s|ing)?|lean(s|ing)?|slid(e|es|ing)|roll(s|ing)?|lift(s|ing)?|push(es|ing)?|press(es|ing)?|prop(s|ping)?|(sit|lie|lying|stand|perch|balanc)\w* (up)?on)\b", re.I)
+STUCK = re.compile(r"\b(block(s|ed|ing)?|stuck|jam(s|med)?|fail(s|ed)?|clog(s|ged)?|trapped|stopped by|(can't|cannot|can not|won't|unable to|refuses to)( \w+)? (turn|move|open|close|shut|go|get|pass|leave|reach|enter|escape|slide|push|pull|lift|flow|breathe|spin|start)|nothing (can )?(gets?|pass(es)?) (through|out|in))\b", re.I)
+
+def pairs_with_why(v, n): return isinstance(v, list) and all(isinstance(x, list) and len(x) == n and all(isinstance(i, str) and i.strip() for i in x) for x in v)
+
+def logic_fails(b, film_rules=()):
+    """riding parts must stay out of each other, a block must be tried, and a jump at a cut needs a reason"""
+    if not isinstance(b, dict): return []
+    R = [r for r in [*(b['rules'] if isinstance(b.get('rules'), list) else []), *film_rules] if not rule_problem(r)]; bad = []
+    for k, n, form in (('may_cross', 3, '[part, part, "why they may overlap"]'), ('reset', 2, '[name, "why it may jump at the cut into this beat"]')):
+        if k in b and not pairs_with_why(b[k], n): bad.append(f'{k}: a list of {form}')
+    kept = [set(names_of(r)) for r in R if rule_kind(r) == 'clear'] + [set(x[:2]) for x in b.get('may_cross', []) if pairs_with_why([x], 3)]
+    if pairs_with_why(b.get('links'), 3): bad += [f'links: "{x}" {how} "{y}", so they must not pass through each other: add {{"clear": ["{x}", "{y}"]}}, or "may_cross": [["{x}", "{y}", "why"]]' for x, y, how in b['links'] if RIDES.search(how) and {x, y} not in kept]
+    if 'no_try' in b and not (isinstance(b['no_try'], str) and b['no_try'].strip()): bad.append('no_try: say why no attempt is seen')
+    # curly apostrophes are the same word
+    text = [str(b.get('say') or ''), *(x[2] for x in b.get('state_changes') or [] if pairs_with_why([x], 3))]; hit = next((m.group(0) for t in text if (m := STUCK.search(t.replace('\u2019', "'")))), None)
+    if hit and not b.get('no_try') and not any(rule_kind(r) == 'tries' for r in R): bad.append(f'"{hit}": show the attempt start and stop: add {{"tries": [part, "turn" or "move"], "blocked_by": part}}, or "no_try": "why it is not seen here"')
+    return bad
 
 def part_names(parts): return {n for p in parts or [] if isinstance(p, dict) for n in [p.get('name'), *part_names(p.get('parts'))] if n}
 
@@ -86,7 +105,7 @@ def problems(plan, film=None):
     if not isinstance(beats, list) or not beats: return ['director_plan.json: "beats" must be a list with one entry per beat']
     whole = plan.get('rules') or []
     if not isinstance(whole, list): return ['director_plan.json: "rules" must be a list']
-    bad = [f'film: rules: {e}' for r in whole if (e := rule_problem(r))] + [f'beat {i}: {x}' for i, b in enumerate(beats, 1) for x in beat_fails(b) + model_fails(b, whole)]
+    bad = [f'film: rules: {e}' for r in whole if (e := rule_problem(r))] + [f'beat {i}: {x}' for i, b in enumerate(beats, 1) for x in beat_fails(b) + model_fails(b, whole) + logic_fails(b, [r for r in whole if not rule_problem(r)])]
     if all(isinstance(b, dict) and b.get('still') is True for b in beats): bad.append('beats: every one is "still", so nothing happens in this film')
     if film is None: return bad
     every = {n: c for s in film.get('scenes', []) for n, c in (s.get('cast') or {}).items()}   # no cast anywhere yet: Look-Dev writes it after the plan, and this runs again then
@@ -123,6 +142,10 @@ def self_test():
     rules = plan['beats'][0]['rules']; first = plan['beats'][0]['parts'][0]
     assert all(f'{k}: ' in broken(k, None) for k in ('parts', 'links', 'state_changes', 'rules')) and 'no rule' in broken('rules', []) and 'a rule is one of' in broken('rules', [*rules, {'near': ['a', 'b']}])
     assert 'nothing links them' in broken('links', []) and 'no rule names "spare"' in broken('parts', [*plan['beats'][0]['parts'], 'spare']) and '"ghost" is not in parts' in broken('links', [[first, 'ghost', 'holds']]) and 'ends as it began' in broken('state_changes', [[first, 'Open', 'open']])
+    two = plan['beats'][0]['parts'][:2]; ride = [*plan['beats'][0]['links'], [*two, 'rides on it']]; crossed = lambda **k: ' '.join(logic_fails(dict(links=[['pin', 'key', 'rides on']], **k)))
+    assert 'must not pass through' in broken('links', ride) and 'must not pass' in crossed() and crossed(rules=[{'clear': ['key', 'pin']}]) == '' and crossed(may_cross=[['pin', 'key', 'soft tissue gives way']]) == '' and 'may_cross: a list' in crossed(may_cross=[['pin', 'key']]) and logic_fails(dict(links=[['a', 'b', 'holds']])) == []
+    tried = lambda say, **k: ' '.join(logic_fails(dict(say=say, **k))); assert all('show the attempt' in tried(s) for s in ("It can't turn right away.", 'It can\u2019t even move.', 'Even one would jam it.', 'The pump fails.')) and tried("You can't see it.") == '' and tried('It turns.') == ''
+    assert 'show the attempt' in tried('x', state_changes=[['key', 'home', 'rattled and stuck']]) and tried('It is stuck.', rules=[{'tries': ['a', 'turn'], 'blocked_by': 'b'}]) == '' and tried('It is stuck.', no_try='beat 8 shows it') == '' and 'reset: a list' in tried('x', reset=['key']) and tried('x', reset=[['key', 'a second try']]) == ''
     lone = json.loads(json.dumps(plan)); lone['rules'] = rules; lone['beats'][0]['rules'] = []; assert problems(lone) == [], 'a rule of the film pins it too'
     film = {'scenes': [{'cast': {n: {'is': 'ball'} for b in plan['beats'] for n in b['parts']}, 'beats': [{'say': b['say']} for b in plan['beats']]}]}; assert problems(plan, film) == []
     def named(rules=None, part=None, top=None, **cast):   # the same plan with other names in it

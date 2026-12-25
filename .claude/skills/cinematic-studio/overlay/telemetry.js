@@ -145,6 +145,23 @@ export function enclosureOf(A, B) {
   return Math.min(...ends.map((p) => RAYS.filter((d) => { ray.set(p, d); for (let i = 0; i < T.length; i += 9) if (ray.intersectTriangle(a.set(T[i], T[i + 1], T[i + 2]), b.set(T[i + 3], T[i + 4], T[i + 5]), c.set(T[i + 6], T[i + 7], T[i + 8]), false, hit)) return true; return false; }).length / RAYS.length));
 }
 
+/** how deep two surfaces go into each other, in metres; 0: they do not cross. A thing wholly inside another (a ball in a pipe) crosses nothing */
+export function depthOf(A, B) {
+  const step = Math.min(A.wide, B.wide) / 20, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), q = new THREE.Vector3(), line = new THREE.Line3(); let worst = 0;
+  if (!step || !A.box.intersectsBox(B.box)) return 0;
+  // winding number: how far Y closes round p. It holds for open and cut meshes too
+  const inside = (p, T) => { let w = 0; for (let i = 0; i < T.length; i += 9) { a.set(T[i], T[i + 1], T[i + 2]).sub(p); b.set(T[i + 3], T[i + 4], T[i + 5]).sub(p); c.set(T[i + 6], T[i + 7], T[i + 8]).sub(p); const x = a.length(), y = b.length(), z = c.length(); w += 2 * Math.atan2(a.dot(q.crossVectors(b, c)), x * y * z + a.dot(b) * z + b.dot(c) * x + c.dot(a) * y); } return Math.abs(w) > 2 * Math.PI; };
+  for (const [X, Y] of [[A, B], [B, A]]) {
+    let pts = []; const faces = near(Y, X.box, Infinity);
+    for (const { T, m } of near(X, Y.box, 0)) { pts.push(m); for (const [u, v] of [[T.a, T.b], [T.b, T.c], [T.c, T.a]]) { const n = Math.min(400, Math.max(1, Math.ceil(u.distanceTo(v) / step))); for (let i = 0; i < n; i++) pts.push(line.set(u, v).at(i / n, new THREE.Vector3())); } }
+    pts = pts.filter((p) => Y.box.containsPoint(p)); const every = Math.max(1, Math.ceil(pts.length / 400)), far = (p) => { let d = Infinity; for (const f of faces) if (p.distanceTo(f.m) - f.r < d) { const k = f.T.closestPointToPoint(p, q).distanceTo(p); if (k < d) d = k; } return d; };
+    let deep = 0, out = 0; for (let i = 0; i < pts.length; i += every) if (inside(pts[i], Y.tri)) deep = Math.max(deep, far(pts[i])); else out = Math.max(out, far(pts[i]));
+    if (deep > out) for (let i = 0; i < X.tri.length; i += 3) { q.set(X.tri[i], X.tri[i + 1], X.tri[i + 2]); out = Math.max(out, Y.box.distanceToPoint(q)); }
+    worst = Math.max(worst, Math.min(deep, out));
+  }
+  return worst;
+}
+
 let film = null;
 /** how o looks: the picture with it against the same picture without it. The pixels that differ are where it shows: {share: % of the picture, rgb: their mean, 0 to 1, solid: how much they differ, in_frame}.
  *  Real shaders, fades and sprays count. shortcut: before colour grade and bloom; a thing of exactly the colour behind it is not seen */
@@ -163,6 +180,7 @@ function lookOf(renderer, scene, camera, o, box, of = allOf(o)) {
 /** window.__rules = [{from, to, names, gaps: [[a, b]], inside: [[a, b]], looks: [a]}] (scripts/telemetry.py sets it): only what those need; a picture is drawn for looks alone */
 function ruleTelemetry(renderer, scene, camera, things, at, t, sceneId) {
   const now = window.__rules.filter((r) => r.from - 1e-3 <= t && t <= r.to + 1e-3), names = {}, S = {}, pairs = {}, tick = Math.round(t * 30) % 3 === 0;
+  const lens = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   if (now.some((r) => r.looks?.length)) for (const g of things.flatMap((x) => Object.values(x.glows || {}))) g.set(...g.k.at(t));   // film.js sets glows only when it draws
   for (const n of new Set(now.flatMap((r) => r.names))) {
     const [who, ...rest] = n.split('.'), part = rest.join('.'), a = things.find((q) => q.n === who); if (!a) continue;   // not in this scene
@@ -173,11 +191,12 @@ function ruleTelemetry(renderer, scene, camera, things, at, t, sceneId) {
     const look = watch.length && due && o?.isObject3D && (!part || o !== objectOf(a)) ? lookOf(renderer, scene, camera, o, s?.box || new THREE.Box3().setFromCenterAndSize(o.getWorldPosition(new THREE.Vector3()), new THREE.Vector3()), of) : undefined;
     if (!s && (of.length || (watch.length && o?.isObject3D))) { names[n] = { visible: false, look }; continue; }   // faded out, or a spray: no surface to measure, but it may have a look
     if (!s) { names[n] = { missing: true }; continue; }
-    S[n] = s; names[n] = { visible: shown(o), c: s.centre.toArray().map(fine), q: s.q.toArray().map(fine), half: s.half.toArray().map(fine), box: [s.box.min.toArray().map(fine), s.box.max.toArray().map(fine)], look };
+    S[n] = s; names[n] = { visible: shown(o), c: s.centre.toArray().map(fine), q: s.q.toArray().map(fine), half: s.half.toArray().map(fine), box: [s.box.min.toArray().map(fine), s.box.max.toArray().map(fine)], look, out: lens.intersectsBox(s.box) ? undefined : true };
   }
-  const both = (key, f) => { for (const [a, b] of now.flatMap((r) => r[key])) if (S[a] && S[b] && names[a].visible && names[b].visible) { const k = `${a}|${b}`; (pairs[k] ||= {})[key] ??= f(a, b); } };
+  const both = (key, f) => { for (const [a, b] of now.flatMap((r) => r[key] || [])) if (S[a] && S[b] && names[a].visible && names[b].visible) { const k = `${a}|${b}`; (pairs[k] ||= {})[key] ??= f(a, b); } };
   both('gaps', (a, b) => fine(gapOf(S[a], S[b])));
   if (tick || now.some((r) => r.to - r.from < 0.2)) {
+    both('depth', (a, b) => fine(depthOf(S[a], S[b])));
     const L = lumens(things);
     // a gut's wall moves in its shader: its centre line is the truth
     both('inside', (a, b) => { const own = L.filter((l) => l.gut === b); if (own.length) return nearest(S[a].centre, own).distance <= 1.05 * nearest(S[a].centre, own).radius ? 1 : 0; return +enclosureOf(S[a], S[b]).toFixed(3); });
@@ -185,9 +204,32 @@ function ruleTelemetry(renderer, scene, camera, things, at, t, sceneId) {
   return { t: +t.toFixed(3), scene: sceneId, names, pairs };
 }
 
+/** every thing and every named part in it, for the check across cuts: where it is in the world and in its thing, its colour, and whether a pixel of it is on screen */
+// shortcut: 60 named parts a thing and 250 in all, the first ones; a person is one whole
+function shotTelemetry(renderer, scene, camera, things, t, sceneId) {
+  const list = [], names = {}, inv = new THREE.Matrix4(), root = new THREE.Quaternion(), scale = new THREE.Vector3(), v = new THREE.Vector3();
+  for (const a of things) {
+    const o = objectOf(a); if (!o || a.kind === 'spray') continue; const parts = new Map();
+    if (a.kind !== 'person') o.traverse((m) => { const p = m.name || m.userData.part; if (m !== o && p && !parts.has(p) && parts.size < 60 && allOf(m).length) parts.set(p, m); });
+    const own = ownOf(o); if (!parts.size || own.length < allOf(o).length) list.push({ n: a.n, a, o, of: parts.size ? own : undefined });
+    for (const [p, m] of parts) list.push({ n: `${a.n}.${p}`, a, o: m, of: ownOf(m), part: true });
+  }
+  list.length = Math.min(list.length, 250);
+  const cover = coverage(renderer, scene, camera, list.map((e) => (e.part ? { n: e.n, kind: 'thing', obj: e.o, c: {} } : e.a)));
+  list.forEach(({ n, a, o, of, part }, i) => {
+    const s = shapeOf(o, of), top = objectOf(a), x = (names[n] = { visible: !!s && shown(o), seen: cover[i] >= 0.02 }); if (a.kind === 'person') x.person = true;
+    const T = Object.entries(a.tr || {}).filter(([k]) => /^tint/.test(k)).flatMap(([, k]) => { const q = k.at(t); return Array.isArray(q) && q.length > 3 ? q.slice(0, 3).map((c) => round(1 + (c - 1) * q[3])) : []; }); if (T.length) x.tint = T;
+    if (!s) return;
+    top.matrixWorld.decompose(v, root, scale); const r = s.centre.clone().applyMatrix4(inv.copy(top.matrixWorld).invert());
+    Object.assign(x, { c: s.centre.toArray().map(fine), q: s.q.toArray().map(fine), half: s.half.toArray().map(fine), scale: fine(scale.x) }, part && { rel: r.toArray().map(fine), relq: root.invert().multiply(s.q).toArray().map(fine) });
+  });
+  return { t: +t.toFixed(3), scene: sceneId, names, cam: new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).elements.map(fine) };
+}
+
 /** call after the scene is posed and the camera placed for time t */
 export function frameTelemetry(renderer, scene, camera, things, at, t, sceneId) {
   scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+  if (window.__shots) return shotTelemetry(renderer, scene, camera, things, t, sceneId);
   if (window.__rules) return ruleTelemetry(renderer, scene, camera, things, at, t, sceneId);
   const L = lumens(things), cover = coverage(renderer, scene, camera, things);
   const list = things.map((a, i) => {

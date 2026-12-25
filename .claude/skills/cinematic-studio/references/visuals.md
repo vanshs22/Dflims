@@ -76,7 +76,7 @@ Written before any 3D code, one entry per beat of `film.json`, in order, with th
 | `parts` | what matters in the shot, named as in `film.json`: `"pump"`, `"pump.piston"`, `"man.handR"` | no rule names a part |
 | `links` | `[part, part, "how one holds, drives or feeds the other"]` | two or more parts and no link, a link no rule pins |
 | `state_changes` | `[part, "state before", "state after"]` | none, or a part ends as it began |
-| `rules` | what must stay true in this beat: `inside`, `touches`, `apart`, `moves_only_with`, `meshes`, `follows`, `continuous` (references/science.md, "Any topic"); `[]` if the film's rules pin it all | a rule is badly written or names something not in `parts` |
+| `rules` | what must stay true in this beat: `inside`, `touches`, `apart`, `moves_only_with`, `meshes`, `follows`, `continuous`, `clear`, `tries` (references/science.md, "Any topic"); `[]` if the film's rules pin it all | a rule is badly written or names something not in `parts` |
 
 ## Film-wide fields in `film.json`
 - `"hook_type"`: what the first line is: `premise` (If or When), `effect` (odd result, no cause yet) or `clock` (time running out).

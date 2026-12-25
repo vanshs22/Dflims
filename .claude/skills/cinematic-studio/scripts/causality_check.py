@@ -111,10 +111,11 @@ def probe_fails(samples, gullet_at=None, declared=(), cuts=(), cues=None, organi
 # ---- rules for any topic: which named things touch, hold, drive or follow each other ----
 FPS = 30
 # rule -> how many names it takes (None: one or more)
-RULES = dict(inside=2, touches=2, apart=2, moves_only_with=2, meshes=2, follows=1, continuous=None, level=2, still=None, becomes=1)
-OPTIONS = dict(inside=('behind',), touches=('at', 'within'), apart=(), moves_only_with=('within',), meshes=('teeth', 'same_way', 'within'), follows=('within',), continuous=('max_step',), level=('at', 'within', 'face', 'to_face'), still=('within',), becomes=('at',))
+RULES = dict(inside=2, touches=2, apart=2, moves_only_with=2, meshes=2, follows=1, continuous=None, level=2, still=None, becomes=1, clear=2, tries=2)
+OPTIONS = dict(inside=('behind',), touches=('at', 'within'), apart=(), moves_only_with=('within',), meshes=('teeth', 'same_way', 'within'), follows=('within',), continuous=('max_step',), level=('at', 'within', 'face', 'to_face'), still=('within',), becomes=('at',), clear=('at', 'within'), tries=('blocked_by', 'within'))
 TOUCH, ENCLOSED, LOOSE, TEETH, RADII = 0.04, 0.5, 0.05, 0.05, 0.15   # share of the smaller thing's size; share of directions; free travel, share of its size; ratio errors
 STILL, AT_REST = 0.01, 0.1        # how far a thing may stray, share of its size: under a "still" rule; in a beat that says "still": true (people breathe)
+CLEAR, ATTEMPT, PUSH, HELD = 0.04, 0.05, 0.03, 0.2   # how deep surfaces may cross, share of the smaller thing; an attempt shows from this turn (radians), or this move (share of its size); seconds it must stay stopped
 LOOKS = ('darker', 'brighter', 'fainter', 'solider', 'visible', 'hidden'); CHANGED, ON_SCREEN = 0.2, 0.02   # a look must change by this share; % of the picture that counts as seen
 
 def rule_kind(r): return next((k for k in RULES if k in r), None) if isinstance(r, dict) else None
@@ -122,6 +123,7 @@ def rule_kind(r): return next((k for k in RULES if k in r), None) if isinstance(
 def names_of(r):
     k = rule_kind(r); v = r[k]
     if k == 'becomes': return v[:1]
+    if k == 'tries': return [v[0], r['blocked_by']]
     return [v[0], *[x for x in v[1] if isinstance(x, str)]] if k == 'follows' else [x for x in v if isinstance(x, str)]
 
 def rule_problem(r):
@@ -138,6 +140,7 @@ def rule_problem(r):
         if not isinstance(way, list) or len(way) < 2 or not (all(map(text, way)) or all(isinstance(p, list) and len(p) == 3 and all(map(num, p)) for p in way)): return 'follows: [a, [thing, thing, ...]] in order, or [a, [[x, y, z], ...]], two or more of them'
         return None
     if k == 'becomes': return None if len(v) == 2 and (v[1] in LOOKS or isinstance(v[1], str) and re.fullmatch('#[0-9a-fA-F]{6}', v[1])) else f'becomes: [a, how it looks after]: {", ".join(LOOKS)} or a colour such as "#5a1020"'
+    if k == 'tries': return None if len(v) == 2 and v[1] in ('turn', 'move') and text(r.get('blocked_by')) and r['blocked_by'] != v[0] else 'tries: {"tries": [a, "turn" or "move"], "blocked_by": b}'
     names = v[:2] if k == 'apart' else v
     if not all(map(text, names)) or (RULES[k] and len(names) != RULES[k]) or len(set(names)) != len(names): return f'{k}: needs {RULES[k] or "one or more"} different names'
     if k == 'apart' and not (len(v) == 3 and num(v[2]) and v[2] > 0): return 'apart: [a, b, the smallest gap in metres]'
@@ -193,6 +196,10 @@ def frame_at(t):
     """the measured frame nearest to a second of the film: spoken words start between frames"""
     return round(round(t * FPS) / FPS, 3)
 
+def first_frame(cut):
+    """the number of the first frame after a cut, which can fall a hair after a frame"""
+    return math.ceil(round(cut * FPS, 2))
+
 def turned(p, q):
     """the turn from quaternion p to q -> its axis times its angle, in the world"""
     (a, b, c, d), (x, y, z, w) = p, q; a, b, c = -a, -b, -c
@@ -247,10 +254,10 @@ def rule_fail(r, S, cuts):
     if k == 'becomes': return look_fail(r, S)
     seen = lambda q, *n: all(q['names'].get(m, {}).get('visible') and None not in q['names'][m]['c'] for m in n); pair = lambda q, key: q['pairs'].get(f'{a}|{b}', {}).get(key)
     both = [q for q in S if b and seen(q, a, b)]
-    if k in ('inside', 'touches', 'apart', 'moves_only_with', 'meshes', 'level') and not both: return S[0]['t'], f'"{a}" and "{b}" are never visible together'
+    if k in ('inside', 'touches', 'apart', 'moves_only_with', 'meshes', 'level', 'clear', 'tries') and not both: return S[0]['t'], f'"{a}" and "{b}" are never visible together'
     # a gap may be missing in a sample: that one says nothing, but one at least must be there
-    gaps = lambda *Q: min((g for q in Q if (g := pair(q, 'gaps')) is not None), default=None); key = 'inside' if k == 'inside' else 'gaps'
-    if k in ('inside', 'touches', 'apart', 'moves_only_with', 'meshes') and all(pair(q, key) is None for q in both): return both[0]['t'], f'the {"walls round" if k == "inside" else "gap between"} "{a}" and "{b}" was never measured in this window: give it a longer "from" to "to"'
+    gaps = lambda *Q: min((g for q in Q if (g := pair(q, 'gaps')) is not None), default=None); key = dict(inside='inside', clear='depth').get(k, 'gaps')
+    if k in ('inside', 'touches', 'apart', 'moves_only_with', 'meshes', 'clear', 'tries') and all(pair(q, key) is None for q in both): return both[0]['t'], f'the {"walls round" if k == "inside" else "gap between"} "{a}" and "{b}" was never measured in this window: give it a longer "from" to "to"'
     wide = lambda q: (g := gaps(*q)) is not None and g > reach(q[-1])
     reach = lambda q: r.get('within', TOUCH * min([s for s in (size(q['names'][a]), size(q['names'][b])) if s] or [1]))
     steps = [(p, q) for p, q in zip(S, S[1:]) if p['scene'] == q['scene'] and q['t'] - p['t'] < 1.6 / FPS and not any(p['t'] < c <= q['t'] + 1e-3 for c in cuts)]
@@ -264,6 +271,10 @@ def rule_fail(r, S, cuts):
     if k == 'touches':
         for q in both:
             if wide([q]): return q['t'], f'"{a}" is {pair(q, "gaps"):.3f} m from "{b}", touching is under {reach(q):.3f}'
+    if k == 'clear':
+        for q in both:
+            free = r.get('within', CLEAR * min(size(q['names'][a]), size(q['names'][b])))
+            if (d := pair(q, 'depth')) is not None and d > free: return q['t'], f'"{a}" and "{b}" go {d:.3f} m into each other, clear is under {free:.3f}'
     if k == 'apart':
         for q in both:
             if (g := gaps(q)) is not None and g < r[k][2]: return q['t'], f'"{a}" is {pair(q, "gaps"):.3f} m from "{b}", want at least {r[k][2]}'
@@ -275,6 +286,19 @@ def rule_fail(r, S, cuts):
             if abs(off) > reach(q): return q['t'], f'"{a}" is {abs(off):.3f} m {("right of", "above", "in front of")[i] if off > 0 else ("left of", "below", "behind")[i]} the line of "{b}", level is within {reach(q):.3f}'
     def travel(p, q, n):
         x, y = p['names'][n], q['names'][n]; return math.dist(x['c'], y['c']) + math.hypot(*turned(x['q'], y['q'])) * size(y) / 2
+    if k == 'tries':   # one shot must show it all: a sets off, comes to a stop against b and gets no further
+        turn = r[k][1] == 'turn'; most, loose = 0, None; shots = [[both[0]]]
+        for p, q in zip(both, both[1:]): shots[-1].append(q) if p['scene'] == q['scene'] and not any(p['t'] < c <= q['t'] + 1e-3 for c in cuts) else shots.append([q])
+        for Q in shots:
+            Q = [q for q in Q if not q['names'][a].get('out')]
+            if not Q: continue
+            x = Q[0]['names'][a]; D = [math.hypot(*turned(x['q'], q['names'][a]['q'])) if turn else math.dist(x['c'], q['names'][a]['c']) for q in Q]; far = max(D); most = max(most, far)
+            if far < (ATTEMPT if turn else PUSH * size(x)): continue
+            i = next(i for i, d in enumerate(D) if d >= .95 * far); near_ = [g for q in Q[max(0, i - 3):i + 4] if (g := pair(q, 'gaps')) is not None]
+            if Q[-1]['t'] - Q[i]['t'] < HELD: loose = loose or (Q[i]['t'], f'"{a}" is still going when the shot ends: show it stop, and hold for {HELD} s')
+            elif not near_ or min(near_) > reach(Q[i]): loose = loose or (Q[i]['t'], f'"{a}" stops, but "{b}" does not touch it there')
+            else: return None
+        return loose or (S[0]['t'], f'"{a}" never tries to {r[k][1]}: {most:.3f} {"radians" if turn else "m"} at most in the frame, so nothing shows that "{b}" stops it')
     if k == 'still':
         for n in N:
             base = before = None; Q = [q for q in S if seen(q, n)]
@@ -365,6 +389,58 @@ def check_rules(P):
         if e := rule_fail(r, [q for q in T.get('rules', []) if frame_at(a) - 0.001 <= q['t'] <= frame_at(z) + 0.001], T.get('cuts', [])): bad.append(f'RULE {w}: {rule_kind(r)} at {e[0]:.1f}s: {e[1]}')
     return bad
 
+def resets_of(b):
+    """a beat's "reset": [[name, why it may jump at the cut into this beat], ...]"""
+    return [x[0] for x in b.get('reset') or [] if isinstance(x, list) and len(x) == 2] if isinstance(b, dict) else []
+
+def in_frame(cam, c):
+    x, y, _, w = (sum(cam[i + 4 * j] * v for j, v in enumerate((*c, 1))) for i in range(4)); return w > 0 and abs(x) < w and abs(y) < w
+
+def jump(x, y, dt, speed, pace, same):
+    """how y differs from x, which was last seen dt seconds before, or None. speed: m/s it moved at when last seen, pace: at now; same: one scene, else only the place in its own thing counts"""
+    wide = size(y); free = (AT_REST if y.get('person') else LOOSE) * wide + 3 * (speed * dt + pace / FPS); c, q, s, z = ('c', 'q', 1, 1) if same else ('rel', 'relq', y['scale'], x['scale'])
+    if c in x and c in y:
+        far, turn = math.dist(x[c], y[c]) * s, math.hypot(*turned(x[q], y[q]))
+        if far > free: return f'jumps {far:.3f} m'
+        if turn * wide / 2 > free: return f'jumps {math.degrees(turn):.0f} degrees'
+    if (grown := 2 * max(abs(i / z - j / s) * s for i, j in zip(x['half'], y['half']))) > free: return f'changes size by {grown:.3f} m'
+    if max((abs(i - j) for i, j in zip(x.get('tint', []), y.get('tint', []))), default=0) > CHANGED: return 'changes colour'
+
+def continuity_fails(S, cuts, declared=lambda n, t: False):
+    """-> [(cut, name, why)]: what a viewer saw before a cut and finds elsewhere, gone, back or changed after it. S: telemetry.py's shot samples"""
+    shots = {}; bad = []; last = {}; ends = []   # last: name -> (how it was when its shot ended, second, speed, scene)
+    for q in S: shots.setdefault(sum(first_frame(c) <= round(q['t'] * FPS) for c in cuts), []).append(q)
+    pace = lambda p, q, n: math.dist(x['c'], y['c']) / (q['t'] - p['t']) + math.hypot(*turned(x['q'], y['q'])) * size(y) / 2 / (q['t'] - p['t']) if q['t'] > p['t'] and (x := p['names'].get(n, {})).get('c') and (y := q['names'].get(n, {})).get('c') else 0
+    for _, Q in sorted(shots.items()):
+        q = Q[0]; t = q['t']
+        for n, x in q['names'].items():
+            was, before, speed, scene = last.get(n, (None, 0, 0, None)); same = scene == q['scene']; why = None
+            if x['visible'] and was is None:   # new to the viewer: fine in a new view, not where a shot has shown its place empty
+                if x['seen'] and any(e['scene'] == q['scene'] and n in e['names'] and not e['names'][n]['visible'] and in_frame(e['cam'], x['c']) for e in ends): why = 'is suddenly there, and was not seen arriving'
+            elif x['visible'] and not was['visible']: why = 'is back, and was not seen arriving' if x['seen'] else None
+            elif x['visible'] and (x['seen'] or same and in_frame(q['cam'], was['c'])): why = jump(was, x, t - before, speed, pace(q, Q[min(1, len(Q) - 1)], n), same)
+            elif not x['visible'] and was and was['visible'] and same and in_frame(q['cam'], was['c']): why = 'is gone, and was not seen leaving'
+            if why and not declared(n, t): bad.append((t, n, why))
+            if why or was and declared(n, t): last[n] = (x if x.get('c') else dict(x, visible=False), t, 0, q['scene'])
+        e = Q[-1]
+        for n, x in e['names'].items():
+            if any(p['names'].get(n, {}).get('seen') for p in Q): last[n] = (x if x.get('c') else dict(x, visible=False), e['t'], pace(Q[-2], e, n) if len(Q) > 1 else 0, e['scene'])
+        ends.append(e)
+    return bad
+
+def check_continuity(P):
+    """always on: across every cut a thing keeps its place, turn, size, colour and visibility, unless that beat's "reset" names it"""
+    T = P / 'data/scene_telemetry.json'; T = json.loads(T.read_text()) if T.exists() else {}
+    if T.get('film') != film_key(P) or not (cuts := T.get('cuts')): return []   # stale or missing telemetry is reported by the other checks
+    if not T.get('shots'): return ['CONTINUITY: nothing was measured across the cuts: run film.py look']
+    B = plan_of(P).get('beats', []); spans = beat_spans(P, B) if B else []
+    # a cut lands a moment before the words of its beat
+    beat = lambda t: max((i for i, s in enumerate(spans) if s[0] is not None and s[0] <= t + 0.4), default=None)
+    def declared(n, t): return (i := beat(t)) is not None and any(n == r or n.startswith(r + '.') for r in resets_of(B[i]))
+    by = {}
+    for t, n, why in continuity_fails(T['shots'], cuts, declared): by.setdefault((t, n.split('.')[0]), []).append((n, why))
+    return [f'CONTINUITY {f"beat {i + 1} " if (i := beat(t)) is not None else ""}at {t:.1f}s: "{L[0][0]}" {L[0][1]} at the cut' + (f' (and {", ".join(n for n, _ in L[1:7])}{" ..." if len(L) > 7 else ""})' if L[1:] else '') + f': show it happen, or give the beat "reset": [["{who}", "why it may jump"]]' for (t, who), L in by.items()]
+
 def check_foley(P):
     """a foley_sync_anchor whose "t" is a word of the line, or a probe event, resolved on the spoken film: is it there, and does its sound land on the word?"""
     D = plan_of(P); B = D.get('beats', []); A = [f for b in B if isinstance(f := b.get('foley_sync_anchor'), dict) and f.get('event') and isinstance(f.get('t'), str)]
@@ -404,7 +480,7 @@ def check_probes(P, F):
 def check(P):
     """-> (fails, warnings)"""
     bad, warn = check_chain(P)
-    return bad + check_probes(P, json.loads((P / 'film.json').read_text())) + check_rules(P) + check_foley(P), warn
+    return bad + check_probes(P, json.loads((P / 'film.json').read_text())) + check_rules(P) + check_continuity(P) + check_foley(P), warn
 
 def check_chain(P):
     F = json.loads((P / 'film.json').read_text()); dag = F.get('causality_dag')
@@ -456,6 +532,13 @@ def rule_test():
     inside = dict(inside=['a', 'b']); assert film(inside, **ab) == '' and 'not inside' in film(inside, share=.4, **ab)
     cut = dict(inside, behind='+z'); big = lambda t: ((0, 0, 0), still, (.5, .5, .1)); assert film(cut, a=at(0, 0, 0), b=big) == '' and 'cut face' in film(cut, a=at(0, 0, .05), b=big) and film(dict(inside, behind='-z'), a=at(0, 0, .05), b=big) == ''
     touch = dict(touches=['a', 'b']); assert film(touch, gap=.007, **ab) == '' and 'touching is under' in film(touch, gap=.02, **ab) and film(dict(touch, within=.03), gap=.02, **ab) == ''
+    def deep(d): S = [dict(t=0, scene=0, names={n: dict(visible=True, c=[0, 0, 0], q=still, half=S1, box=[[0] * 3] * 2) for n in 'ab'}, pairs={'a|b': dict(depth=d)})]; e = rule_fail(dict(clear=['a', 'b']), S, ()); return e[1] if e else ''
+    assert deep(.004) == '' and 'into each other' in deep(.03)
+    tries = dict(tries=['a', 'turn'], blocked_by='b'); wall = lambda t: ((.2, 0, 0), still, S1); rock = lambda f: lambda t: ((0, 0, 0), spin(f(t)), S1)
+    assert film(tries, a=rock(lambda t: min(t, .2)), b=wall) == '' and film(tries, a=rock(lambda t: max(0, .2 - abs(t - .3))), b=wall) == '', 'it stops, or springs back'
+    assert 'never tries' in film(tries, **ab) and 'still going' in film(tries, a=rock(lambda t: t), b=wall) and 'does not touch' in film(tries, gap=.1, a=rock(lambda t: min(t, .2)), b=wall)
+    push_ = dict(tries, tries=['a', 'move']); assert film(push_, a=lambda t: ((min(t, .2), 0, 0), still, S1), b=wall) == '' and 'never tries' in film(push_, **ab)
+    assert rule_problem(dict(tries=['a', 'turn'])) and rule_problem(dict(tries=['a', 'fly'], blocked_by='b')) and not rule_problem(tries) and names_of(tries) == ['a', 'b']
     apart = dict(apart=['a', 'b', .1]); assert film(apart, gap=.11, **ab) == '' and 'at least' in film(apart, gap=.09, **ab)
     go = lambda x0, v: lambda t: ((x0 + v * t, 0, 0), still, S1); push = dict(moves_only_with=['a', 'b'])
     assert film(push, a=go(0, .5), b=go(.2, .5)) == '' and 'stands still' in film(push, a=go(0, .5), b=go(.2, 0)) and 'away' in film(push, gap=.1, a=go(0, .5), b=go(.2, .5)) and 'other way' in film(push, a=go(0, .5), b=go(.2, -.5)) and 'never moves' in film(push, **ab)
@@ -502,8 +585,23 @@ def rule_test():
         save('data/cues.json', dict(cues=[dict(t=2.6, type='clack'), dict(t=2.2, type='splash')])); f = lambda e, t: rest(0, foley_sync_anchor=dict(event=e, t=t))
         assert f('clack', 'now') == f('splash', 'splash') == '' and 'no "splash" sound' in f('splash', 'now') and 'not said' in f('clack', 'clack')
 
+def continuity_test():
+    still = [0, 0, 0, 1]; cam = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]   # sees x and y from -1 to 1
+    def cut(before, after, scenes=(0, 0), names=('k', 'k'), **k):   # f(frame) -> x, or None: hidden; or a dict
+        def thing(v): v = v if isinstance(v, dict) else dict(x=v); x = v.get('x'); at = 0.5 if x is None else x; return dict(dict(visible=x is not None, seen=x is not None and abs(at) < 1, c=[at, 0, 0], q=still, half=[.1] * 3, scale=1, rel=[at, 0, 0], relq=still), **{a: b for a, b in v.items() if a != 'x'})
+        S = [dict(t=round(i / 30, 3), scene=scenes[i > 9], cam=cam, names={names[i > 9]: thing((after if i > 9 else before)(i))}) for i in range(20)]
+        return ' '.join(w for _, _, w in continuity_fails(S, [.33], **k))
+    at = lambda x: lambda i: x
+    assert cut(at(0), at(0)) == '' and 'jumps 0.500 m' in cut(at(0), at(.5)) and cut(at(0), at(.5), declared=lambda n, t: n == 'k') == ''
+    assert 'suddenly there' in cut(at(None), at(.5)) and 'is gone' in cut(at(.5), at(None)) and 'is back' in cut(lambda i: 0 if i < 5 else None, at(0))
+    assert cut(lambda i: i * .05, lambda i: i * .05) == '', 'a move that runs on over the cut'
+    assert 'colour' in cut(at(dict(x=0, tint=[1, 1, 1])), at(dict(x=0, tint=[1, .2, .2]))) and 'size' in cut(at(0), at(dict(x=0, half=[.2] * 3))) and 'degrees' in cut(at(0), at(dict(x=0, q=[0, 0, 1, 0])))
+    assert 'jumps' in cut(at(0), at(.5), scenes=(0, 1)) and cut(at(dict(x=0, rel=[0, 0, 0])), at(dict(x=.5, rel=[0, 0, 0])), scenes=(0, 1)) == '', 'a new scene may place the thing anew, not its parts'
+    S = [dict(t=t, scene=n, cam=cam, names={'k': dict(visible=True, seen=True, c=[x, 0, 0], rel=[x, 0, 0], q=still, relq=still, half=[.1] * 3, scale=1)} if n != 1 else {}) for t, n, x in ((33.133, 0, 0), (33.167, 1, 0), (33.2, 1, 0), (33.233, 2, .5))]; assert len(continuity_fails(S, [33.15, 33.201])) == 1, 'a cut a hair after a frame'
+    assert cut(at(0), at(.5), names=('k', 'm')) == '', 'a thing new to the film'
+
 def self_test():
-    rule_test()
+    rule_test(); continuity_test()
     with tempfile.TemporaryDirectory() as d:
         P = Path(d); (P / 'data').mkdir()
         lines = [dict(start=0, end=2), dict(start=2, end=4)]
