@@ -38,6 +38,8 @@ export const POSES = {
   hop: pose({ hips: 0.9, side: 0.06, lean: 0.12, ankle: { L: [0.07, 0.075, 0], R: [-0.12, 0.22, 0.1] }, knee: { L: [0.1, 0.5, 0.6], R: [-0.14, 0.6, 0.7] }, wrist: { R: [-0.5, 1.02, 0.12], L: [0.52, 1.08, 0.1] }, hand: two([-1, -0.1, 0.3]), elbow: two([-0.6, 0.9, -0.3]) }),
   think: pose({ nod: 0.08, hand: { R: [0.4, 0.9, -0.1], L: [-1, 0.1, 0.1] }, wrist: { R: [-0.07, 1.36, 0.2], L: [0.05, 1.03, 0.2] }, elbow: { R: [-0.35, 0.95, 0.35], L: [0.5, 0.95, 0.0] } }),
   point: pose({ hand: { R: [-0.1, 0.05, 1], L: [-0.05, -1, 0.15] }, wrist: { R: [-0.35, 1.36, 0.55], L: [0.27, 0.8, 0.06] }, elbow: { R: [-0.6, 1.1, 0.1], L: [0.45, 1, -0.4] }, curl: 0.5 }),
+  // a sore belly: bent over it, one hand pressed to the side of it
+  ache: pose({ hips: 0.915, back: -0.04, lean: 0.26, nod: 0.2, wrist: { R: [-0.15, 1.0, 0.2], L: [0.27, 0.8, 0.14] }, elbow: { R: [-0.55, 1.0, -0.05], L: [0.5, 1.0, -0.3] }, hand: { R: [0.95, -0.1, 0.1], L: [0.02, -1, 0.2] }, knee: two([-0.13, 0.5, 0.75]), curl: 0.35 }),
   hands_up: pose({ hand: two([0.05, 1, 0.1]), wrist: two([-0.36, 1.62, 0.16]), elbow: two([-0.7, 1.25, 0]), lean: -0.06 }),
   reach: pose({ hand: { R: [0, 0, 1], L: [-0.05, -1, 0.15] }, lean: 0.2, wrist: { R: [-0.16, 1.2, 0.6], L: [0.27, 0.8, 0.02] }, elbow: { R: [-0.5, 0.9, 0.1], L: [0.45, 1, -0.4] } }),
   kneel: pose({ hand: two([0.1, -0.4, 1]), hips: 0.5, ankle: { L: [0.12, 0.075, 0.3], R: [-0.12, 0.09, -0.36] }, knee: { L: [0.14, 0.9, 0.8], R: [-0.13, 0.0, 0.4] }, toe: { L: [0.12, -0.25, 1], R: [0, -1, 0.35] }, wrist: two([-0.2, 0.6, 0.3]) }),
@@ -108,7 +110,7 @@ function glassBody(U) {
       gl_FragColor = vec4(c, clamp(0.13 + 0.62 * f + 0.45 * rt.a, 0.0, 0.92) * smoothstep(0.1, 0.45, vDist)); }` });
 }
 
-/** what reveal() shows below the ribs: zero = the joint behind the navel. A dark cavity, loops of gut, two of them pressed together and glowing */
+/** what reveal() shows: zero = the joint behind the navel. A dark cavity, loops of gut, two of them pressed together and glowing */
 function bellyInside() {
   const g = new THREE.Group(), hot = { uHot: { value: V() }, uBeat: { value: 0 } }, spot = V(0.012, -0.005, 0.07);
   const gutSkin = (color) => { const m = new THREE.MeshPhysicalMaterial({ color, roughness: 0.38, clearcoat: 0.7, emissive: color, emissiveIntensity: 0.16 });
@@ -118,10 +120,6 @@ function bellyInside() {
   const add = (geo, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.userData.noAO = true; g.add(m); return m; };
   const loop = (pts, r, mat) => { const curve = new THREE.CatmullRomCurve3(pts.map((p) => V(...p))); add(new THREE.TubeGeometry(curve, 160, r, 16), mat); for (const u of [0, 1]) add(new THREE.SphereGeometry(r, 16, 12), mat, ...curve.getPoint(u).toArray()); };
   add(new THREE.SphereGeometry(1, 40, 28), new THREE.MeshBasicMaterial({ color: '#2A0B0E', side: THREE.BackSide }), 0, 0.02, 0.005).scale.set(0.125, 0.19, 0.085);   // nothing behind shows through the window
-  // the lower ribs: its own, so they stay under the skin (the fitted ribcage pokes through a shirt)
-  const boneSkin = new THREE.MeshPhysicalMaterial({ color: '#E6D9BE', roughness: 0.55, emissive: '#E6D9BE', emissiveIntensity: 0.1 });
-  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const y = 0.1 + i * 0.033; loop([[s * 0.006, y + 0.045, 0.082], [s * 0.06, y + 0.025, 0.082], [s * 0.1, y - 0.008, 0.06], [s * 0.118, y - 0.025, 0.02], [s * 0.11, y - 0.02, -0.03]], 0.0065, boneSkin); }
-  loop([[0, 0.232, 0.08], [0, 0.185, 0.084], [0, 0.138, 0.083]], 0.01, boneSkin);   // the end of the breastbone
   const back = gutSkin('#8E4A46'), near = gutSkin('#D9837A');
   loop([[-0.085, 0.045, 0.03], [-0.03, 0.065, 0.045], [0.035, 0.045, 0.03], [0.09, 0.06, 0.035], [0.08, 0.02, 0.03], [0.02, 0.035, 0.02], [-0.06, 0.01, 0.025], [-0.09, -0.03, 0.03], [-0.07, -0.085, 0.04], [0, -0.1, 0.035], [0.075, -0.08, 0.03], [0.085, -0.035, 0.035]], 0.017, back);
   loop([[-0.08, 0.035, 0.065], [-0.035, 0.035, 0.072], [spot.x - 0.012, spot.y + 0.017, spot.z], [spot.x + 0.012, spot.y + 0.017, spot.z], [0.06, 0.035, 0.068], [0.082, 0.005, 0.055]], 0.0185, near);
@@ -378,11 +376,11 @@ export function person(gltf, A, { hair = '#ffffff', organs = [], outfit = null, 
     swell(i, c, r, k, neck = 0) { U.uSwellN.value[i] = neck; U.uSwell.value[i].set(c.x, c.y, c.z, r); U.uSwellK.value[i] = k; },
     open(c, r, mask, bones = 1) { mask = mask || [1, 1, 1, 1, 1, 1, 1, 1]; U.uMaskA.value.fromArray(mask); U.uMaskB.value.fromArray(mask, 4); U.uOpenC.value.copy(c); U.uOpenR.value = r; const on = r > 0.004; casters.forEach((o) => (o.castShadow = !on));   // glass must not shade what is inside it
       ghosts.forEach((g) => (g.visible = on)); const face = !(on && mask[0] > 0.5 && (r > 1 || wp(B('head')).distanceTo(c) < r)); faceBits.forEach((o) => (o.visible = face)); pieces.forEach((g) => (g.visible = on && bones > 0.5 && mask[g.userData.region] > 0.5)); H.anatomy.group.visible = on && bones > 0.5 && mask[0] > 0.5 && wp(B('head')).distanceTo(c) < r; },
-    /** 0..1: a calm see-through window in the skin over the belly: ribs, loops of gut, one pinched and softly glowing. Call after open(), which also sets bones and shadows */
+    /** 0..1: a calm see-through window in the skin over the belly: loops of gut, one pinched and softly glowing. Call after open(), which also sets bones and shadows */
     reveal(k, t) {
       const on = k > 0.004; gutWin.g.visible = on; U.uVeil.value.w = 0; if (!on) return;
       for (const o of see) if (!o.material.transparent) { o.material.transparent = o.material.depthWrite = true; o.material.needsUpdate = true; o.renderOrder = /suit/i.test(o.material.name) ? -2 : -1; }   // before the eyes and hair, which do not write depth
-      const c = gutWin.g.localToWorld(V(0, 0.045, 0.1)); U.uVeil.value.set(c.x, c.y, c.z, 0.21 * S * k);
+      const c = gutWin.g.localToWorld(V(0, 0.045, 0.1)); U.uVeil.value.set(c.x, c.y, c.z, 0.15 * S * k);
       casters.forEach((o) => (o.castShadow = false)); pieces.forEach((g) => (g.visible = false)); H.anatomy.group.visible = false; gutWin.beat(t);
     },
     /** n points on the skin of a body part (world), with outward normals: for pins, sparks, sweat */

@@ -104,7 +104,7 @@ One `film.json` describes the whole short. `scripts/film.py` checks it, speaks i
 - `sfx`: [{"play": "pop-small-in", "on": "word"}]. `quiet`: true, or {"on", "for"}: the music drops out before a big moment. `sfx` also takes `gain`, `dur`, `pan` or `from` (a place; the sound comes from there). Layered sounds made by the skill: blast thump rip hiss squash creak crackle riser (a rising swell: end it on the reveal word), and with `dur`: wind (rises then holds: a fall), flutter (a flat thing tumbling), whistle (a dive); short: tink, clink, crack (a hit). Which sound for which moment: references/sound.md.
 
 Places on a person: head brain face eyes mouth neck chest heart belly back spine spinelow body, and with L or R: shoulder elbow wrist hand hip thigh knee kneeside calf shin ankle foot heel sole toe1..toe5, cheek neckside. Also nose nosein mouthin throat throatback windpipe windpipelow neckfront lungs.
-Poses: drive drive_inhale drive_sneeze shrug hold_up stand sit sit_crossed sit_lean rub_foot hop think point hands_up reach kneel lie walk inhale sneeze brace.
+Poses: drive drive_inhale drive_sneeze shrug hold_up stand sit sit_crossed sit_lean rub_foot hop think point hands_up reach kneel lie walk inhale sneeze brace ache (a hand on a sore belly).
 Faces: neutral sleepy alert wired happy crash burn asleep relief strain tickle sneeze shock pain.
 Colours: danger blood cold answer nerve air pressure numb dead alive, or "#hex".
 
