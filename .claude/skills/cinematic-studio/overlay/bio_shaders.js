@@ -108,8 +108,9 @@ float tearEdge(float a) { return 1.0 + 0.2 * sin(2.0 * a + 0.6) + 0.13 * sin(3.0
     f = swap(f, '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  if (vLayer < 0.01 && uRidge.y > 0.0) normal = normalize(normal + vAlong * uRidge.y * cos(fold) * (1.0 - gHollow));');
     // pores and grain of the surface itself; faded out where a pixel is too coarse to hold it
     f = swap(f, '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-  { vec3 q = vRest * uFreq; float seen = 1.0 - smoothstep(0.03, 0.09, length(fwidth(q)));
-    if (seen > 0.0) normal = reliefNormal(normal, -vViewPosition, (vn(q * 5.0) + 0.45 * vn(q * 11.0)) * seen * (1.0 - gHollow) * 0.024 / uFreq); }`);
+  { vec3 q = vRest * uFreq; float seen = 1.0 - smoothstep(0.012, 0.04, length(fwidth(q)));
+    if (seen > 0.0) normal = reliefNormal(normal, -vViewPosition, (vn(q * 5.0) + 0.45 * vn(q * 11.0)) * seen * (1.0 - gHollow) * 0.024
+      * length(fwidth(vViewPosition)) / max(length(fwidth(q)), 1e-9));   /* metres per unit of q as seen, so a scaled organ gets the same slope */ }`);
     f = swap(f, '#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(mix(roughnessFactor, 0.85, smoothstep(0.08, 0.8, gDead)), 0.14, gWet);');
     // gloss dies with the tissue, and the dark inside mirrors no sky
     f = swap(f, '#include <lights_physical_fragment>', `#include <lights_physical_fragment>
