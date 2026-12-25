@@ -170,7 +170,8 @@ def main():
     args = sys.argv[1:]; video = None
     if '--video' in args: i = args.index('--video'); video = args[i + 1]; del args[i:i + 2]
     if len(args) != 2 or args[0] not in ('prepare', 'score'): sys.exit(__doc__)
-    P = Path(args[1]).resolve(); video = video_of(P, video)
+    from causality_check import project; from film import STUDIO
+    P = project(args[1], STUDIO).resolve(); video = video_of(P, video)   # a name or a path, like the other scripts
     if args[0] == 'prepare': prepare(P, video); return
     bad, m = score(P, video); (P / 'review/vlm').mkdir(parents=True, exist_ok=True); (P / 'review/vlm/score.json').write_text(json.dumps(dict(ok=not bad, fails=bad, **m), indent=1))
     print('\n'.join(bad) or 'VLM OK'); print(json.dumps(m)); sys.exit(1 if bad else 0)
