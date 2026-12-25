@@ -56,6 +56,36 @@ export function car(env, w) {
     crown.instanceMatrix.needsUpdate = trunk.instanceMatrix.needsUpdate = true; } };
 }
 
+/** a sunlit living room painted all round as an out-of-focus photograph (equirectangular): the backdrop for a standing person. One texture lookup per pixel */
+export function sunroom() {
+  const c = document.createElement('canvas'), W = c.width = 1024, H = c.height = 512, g = c.getContext('2d'), d = W / 360;   // d = pixels per degree
+  const grad = (y0, y1, ...cols) => { const l = g.createLinearGradient(0, y0, 0, y1); cols.forEach((q, i) => l.addColorStop(i / (cols.length - 1), q)); return l; };
+  const rect = (fill, x, y, w, h, r = 4) => { g.fillStyle = fill; g.beginPath(); g.roundRect(x, y, w, h, r); g.fill(); };
+  const glow = (x, y, r, col) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, col.replace(/[\d.]+\)$/, '0)')); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
+  const hz = H / 2, floor = hz + 7 * d;
+  g.fillStyle = grad(hz - 40 * d, floor, '#8C7A66', '#D9C3A0', '#C2A886'); g.fillRect(0, 0, W, floor);
+  g.fillStyle = grad(floor, hz + 30 * d, '#9A7450', '#5A3F2C'); g.fillRect(0, floor, W, H - floor);
+  // every 60 degrees: a window, then furniture, so any camera azimuth has something behind the person
+  for (let i = 0; i < 6; i++) {
+    const x = W * 0.25 - 22 * d + i * 60 * d;
+    for (const o of [-W, 0, W]) {
+      const X = x + o;
+      rect('#F6E7C8', X - 6 * d, hz - 15 * d, 11 * d, 18 * d); rect(grad(hz - 14 * d, hz + 2 * d, '#CFEBFF', '#FFFDF0', '#B9D89A'), X - 5.2 * d, hz - 14 * d, 9.4 * d, 16 * d);
+      rect('#F6E7C8', X - 0.8 * d, hz - 14 * d, 0.6 * d, 16 * d); rect('#F6E7C8', X - 5 * d, hz - 6 * d, 9 * d, 0.6 * d);
+      rect('#B96F55', X - 9 * d, hz - 17 * d, 3 * d, 25 * d, d); rect('#B96F55', X + 5 * d, hz - 17 * d, 3 * d, 25 * d, d);
+      const S = X + 17 * d;
+      if (i % 2) { rect('#3F6F78', S - 10 * d, hz + 0.5 * d, 19 * d, 8 * d, 2 * d); rect('#4E8690', S - 9 * d, hz + 4 * d, 17 * d, 5 * d, d); rect('#E3A94B', S - 7 * d, hz + 1.5 * d, 4 * d, 4 * d, d); rect('#F1E6D2', S - 4 * d, hz - 9 * d, 7 * d, 5 * d); }
+      else { rect('#6E4C33', S - 7 * d, hz - 10 * d, 14 * d, 18 * d); for (let k = 0; k < 3; k++) for (let j = 0; j < 8; j++) rect(['#C4574A', '#E8D5A8', '#3E6A70', '#D99A3C'][(j + k) % 4], S - 6 * d + j * 1.5 * d, hz - (8.5 - k * 5.5) * d, 1.1 * d, (3 + (j * 7 + k) % 3 * 0.5) * d, 2); }
+      const P = X + 31 * d; rect('#A8562F', P - 2 * d, hz + 4 * d, 4 * d, 5 * d, d);
+      for (let j = 0; j < 14; j++) { g.fillStyle = ['#3F6B38', '#5C8C46', '#2F5230'][j % 3]; g.beginPath(); g.ellipse(P + 3.2 * d * Math.sin(j * 2.4), hz + 3 * d - j * 0.8 * d, 2.2 * d, 0.9 * d, Math.sin(j * 1.7), 0, 7); g.fill(); }
+     
+      glow(X - 0.5 * d, hz - 6 * d, 17 * d, 'rgba(255,240,200,0.55)');
+      g.fillStyle = 'rgba(255,226,160,0.22)'; g.beginPath(); g.moveTo(X - 4 * d, floor); g.lineTo(X + 4 * d, floor); g.lineTo(X + 16 * d, hz + 26 * d); g.lineTo(X + 4 * d, hz + 26 * d); g.fill();   // sun on the floor
+    }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.mapping = THREE.EquirectangularReflectionMapping; return t;
+}
+
 /** a cool white examination room, out of focus behind the people */
 export function clinic(env) {
   const sc = new THREE.Scene(); sc.environment = env; sc.environmentIntensity = 0.62; sc.background = backdrop('#EAF5F8', '#A9C9D4');

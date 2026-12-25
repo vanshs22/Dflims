@@ -1,6 +1,7 @@
 // "light": "<preset>" on a scene: backdrop, floor and a three-point rig whose tight shadow box follows what the camera looks at.
 import * as THREE from 'three';
 import { SHADOW } from './engine.js';
+import { sunroom } from './worlds.js';
 
 //                 backdrop top, bottom      floor      env   key  fill  cyan rim, amber rim
 export const PRESETS = {
@@ -13,7 +14,9 @@ export const PRESETS = {
 /** the plain studio with a near-black colour is turned bright, unless the film asked for a preset or dimmed it itself */
 export function presetFor(S) {
   if (S.light) return S.light;
-  const w = S.world || {}; if ((w.is || 'studio') !== 'studio' || !w.color || w.light != null) return null;
+  const w = S.world || {}, is = w.is || 'studio';
+  // someone in an empty studio or an unphotographed place stands in a sunlit room instead of a grey void ("light": any preset opts out)
+  if ((is === 'studio' || (is === 'place' && !w.sky)) && w.light == null && Object.values(S.cast || {}).some((c) => c.is === 'person')) return 'sunlit_room'; if ((w.is || 'studio') !== 'studio' || !w.color || w.light != null) return null;
   const c = new THREE.Color(w.color).convertLinearToSRGB(); return 0.21 * c.r + 0.72 * c.g + 0.07 * c.b < 0.2 ? 'bright_studio_cyclorama' : null;
 }
 
@@ -22,6 +25,10 @@ function canvas(w, h, draw) { const c = document.createElement('canvas'); c.widt
 /** changes a world { scene, key } in place; adds aimKey(point, frameHeight) */
 export function relight(W, name) {
   if (!name) return W;
+  if (name === 'sunlit_room') {   // the shadow floor stays; an atmosphere keeps an equirectangular backdrop
+    W.scene.background = sunroom(); W.scene.backgroundBlurriness = 0; W.scene.backgroundRotation.y = 0; W.scene.fog = null; W.ao ||= 0.5;
+    const R = threePoint(W); R.key.intensity = 3; R.fill.intensity = 1; R.rim.intensity = 1; R.rim2.intensity = 1.6; return W;
+  }
   const P = PRESETS[name]; if (!P) throw new Error(`"light": "${name}"? Use ${Object.keys(PRESETS).join(', ')}`);
   const sc = W.scene, old = []; sc.traverse((o) => { if (o.isMesh && o.material.isShadowMaterial) old.push(o); }); old.forEach((o) => o.removeFromParent());
   sc.fog = null; sc.environmentIntensity = P.env;
