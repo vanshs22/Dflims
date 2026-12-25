@@ -11,6 +11,8 @@ export function leak(c = {}) {
   const neck = new THREE.CylinderGeometry(1, 0.6, 1, 10, 1, true).translate(0, -0.5, 0);   // hangs down from its top
   const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); group.add(m); return m; };
   const pool = add(new THREE.SphereGeometry(1, 24, 16), wet);
+  // what has run out so far: one unbroken stream from the lip to a puddle on the tissue below
+  const stream = add(neck, wet), puddle = add(new THREE.SphereGeometry(1, 32, 16), wet);
   const drops = Array.from({ length: 5 }, () => ({ bead: add(drop, wet), strand: add(neck, wet) }));
   const speck = new THREE.OctahedronGeometry(1), tints = ['#E9F27C', '#6E7A10', '#FFF6C0'].map((color) => new THREE.MeshBasicMaterial({ color }));
   const specks = Array.from({ length: 36 }, (_, i) => add(speck, tints[i % 3]));
@@ -21,6 +23,9 @@ export function leak(c = {}) {
       const on = Math.min(1, fill * 2);
       group.visible = fill > 0.01;
       pool.scale.set(0.011, 0.008, 0.006).multiplyScalar(on);
+      const run = Math.min(1, fill * 1.6), sway = 1 + 0.12 * Math.sin(t * 5);
+      stream.scale.set(0.008 * on * sway, 0.062 * run, 0.006 * on); stream.position.set(0, 0, 0.008); stream.rotation.x = -0.35;   // leans out over the lower wall
+      puddle.scale.set(0.02, 0.011, 0.013).multiplyScalar(Math.max(0.001, (fill - 0.4) / 0.6)); puddle.position.set(0, -0.058, 0.03);
       drops.forEach(({ bead, strand }, i) => {
         const u = (t * 0.42 + i / drops.length + 0.07 * h(i, 1)) % 1, hang = Math.min(1, u / 0.5), v = Math.max(0, (u - 0.5) / 0.5);
         const r = (0.0035 + 0.004 * hang + 0.0015 * h(i, 2)) * on * Math.min(1, (1 - u) * 8), x = (h(i, 3) - 0.5) * 0.026;
