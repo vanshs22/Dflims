@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Script-blind "analyze, then judge" gate. No outside service: two fresh agents answer two prompt files.
-  vlm_audit.py prepare <project> [--video x.mp4]   -> review/vlm/strip*.png, pass1.txt, pass2.txt
-     agent 1 gets pass1.txt and the strip only -> pass1.json; then agent 2 gets pass2.txt -> pass2.json
+  vlm_audit.py prepare <project> [--video x.mp4]   -> review/vlm/strip.png, triplets.png, pass1.txt, pass2.txt
+     agent 1 gets pass1.txt and those pictures only -> pass1.json; then agent 2 gets pass2.txt -> pass2.json
   vlm_audit.py score <project> [--video x.mp4]     hard fails; writes review/vlm/score.json; exit 1 on fail
   vlm_audit.py --self-test"""
-import hashlib, json, subprocess, sys, tempfile
+import hashlib, json, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -14,19 +14,28 @@ FLAGS = dict(hole='CARTOON_HOLE', floating='FLOATING_OUTSIDE_ORGAN', washed_out=
 
 PASS1 = """You have never heard of this video. Do not open any other file of this project; judge only the pictures.
 Look at {strip}. The numbered frames are in time order, left to right, then top to bottom. {note}
+{motion}In all pictures, look for: are objects inside hollow organs, or stuck on top of a cut edge? does a tool pull something out of tissue, or grab a loose thing?
+is there true depth and believable anatomy, or toy shapes and flat empty voids? Report every such problem in "defects".
 Write {out} as JSON, nothing else:
 {{"video": "{key}",
  "frames": [{{"n": 1, "seen": "what is in the picture and what is happening", "setting": "place, object or part of something", "camera": "angle and distance in a few words", "camera_same_as_previous": false}}],
- "setting_order": ["..."],
+{rows} "setting_order": ["..."],
  "repeated_camera_angles": "which frames are taken from the same angle",
  "story": "what happens, step by step, as far as the pictures show it",
- "defects": [{{"frame": 1, "kind": "hole | floating | washed_out | cartoon | flat | detached | other", "what": "..."}}]}}
+ "defects": [{{"frame": 1, "kind": "hole | floating | washed_out | cartoon | flat | detached | teleport | other", "what": "..."}}]}}
 Kinds: hole = a hole or damage that looks like a flat drawn shape; floating = a thing that should be inside or attached to another thing sits outside it or in mid-air; washed_out = pale, hazy, no dark parts.
 Be harsh. List every defect you see.
 """
 
+MOTION = """Then look at {sheet}. Each row is one action at three moments, left to right: start (a), middle (b), end (c). For every row, write in "rows":
+does each small object move continuously from a to c, or does it vanish, jump or teleport? does anything enter liquid, and does it splash?
+A defect seen there has its cell as "frame", for example "2b".
+"""
+ROWS = ' "rows": [{"row": 1, "seen": "what happens from a to c", "motion": "continuous | teleports | nothing moves", "liquid": "none | enters with a splash | enters without a splash"}],\n'
+
 PASS2 = """You are the judge. Read {pass1} (what a viewer who knows nothing saw) and compare it with the intended film below.
-Judge only from what that viewer wrote. Answer every question true only when the viewer's words clearly show it.
+Judge only from what that viewer wrote: the numbered frames and, where there are "rows", one action each at start, middle and end. Put the defects from both into "defects"
+(frame_idx is the frame number, or the cell such as "2b"); a row that teleports or enters liquid without a splash is a defect too. Answer every question true only when the viewer's words clearly show it.
 
 Script:
 {script}
@@ -106,7 +115,11 @@ def prepare(P, video):
     Q = dag_questions(dag) or [f'Does the viewer see what this line says: "{l}"' for l in lines]
     if not Q: sys.exit('nothing to judge against: no lines and no causality_dag')
     Q = {f'q{i + 1}': q for i, q in enumerate(Q)}; note = strip(P, video, d / 'strip.png')
-    (d / 'pass1.txt').write_text(PASS1.format(strip=d / 'strip.png', note=note, out=d / 'pass1.json', key=key))
+    sheet, film, motion = P / 'review/qa_triplets.png', P / 'film.json', ''
+    (d / 'triplets.png').unlink(missing_ok=True)
+    if sheet.exists() and (not film.exists() or sheet.stat().st_mtime >= film.stat().st_mtime):   # an older one shows another film
+        shutil.copy(sheet, d / 'triplets.png'); motion = MOTION.format(sheet=d / 'triplets.png')
+    (d / 'pass1.txt').write_text(PASS1.format(strip=d / 'strip.png', note=note, motion=motion, rows=ROWS if motion else '', out=d / 'pass1.json', key=key))
     (d / 'pass2.txt').write_text(PASS2.format(pass1=d / 'pass1.json', script='\n'.join(lines), dag=json.dumps(dag, indent=1) if dag else '(none)', questions='\n'.join(f'{k}: {q}' for k, q in Q.items()), out=d / 'pass2.json', key=key))
     (d / 'questions.json').write_text(json.dumps(dict(video=key, questions=Q), indent=1)); print(f'{d}: give pass1.txt to a fresh agent, then pass2.txt to another; then: vlm_audit.py score {P}')
 
@@ -140,6 +153,9 @@ def self_test():
         assert 'missing' in score(P, v)[0][0]
         prepare(P, v); d = P / 'review/vlm'; key = key_of(v)
         assert 'zebra' not in (d / 'pass1.txt').read_text() and 'zebra' in (d / 'pass2.txt').read_text() and Image.open(d / 'strip.png').width == 7 * 366
+        assert 'triplets.png' not in (d / 'pass1.txt').read_text()
+        (P / 'review').mkdir(exist_ok=True); Image.new('RGB', (30, 20)).save(P / 'review/qa_triplets.png'); prepare(P, v); p1 = (d / 'pass1.txt').read_text()
+        assert 'triplets.png' in p1 and '"rows"' in p1 and 'teleport' in p1 and 'zebra' not in p1 and (d / 'triplets.png').exists()
         def answer(same=False, kind='other', craft=9, yes=True, video=key):
             (d / 'pass1.json').write_text(json.dumps(dict(video=video, frames=[dict(camera_same_as_previous=same)] * 14, defects=[dict(kind=kind)])))
             (d / 'pass2.json').write_text(json.dumps(dict(video=video, answers=dict(q1=True, q2=yes), flags=[], consecutive_identical_camera=1, craft=craft)))

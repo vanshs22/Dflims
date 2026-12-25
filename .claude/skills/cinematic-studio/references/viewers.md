@@ -34,14 +34,14 @@ Ask the director too, against references/story.md: does each line cause the next
 
 ## Blind audit (release gate)
 `vlm_audit.py prepare <project>` writes `review/vlm/`. No outside service: the readers are two fresh subagents or chats.
-1. Reader 1 gets `pass1.txt` and `strip.png` only, no script and no topic. It writes `pass1.json`.
+1. Reader 1 gets `pass1.txt`, `strip.png` and `triplets.png` only, no script and no topic. It writes `pass1.json`. `triplets.png` has a row per moving beat (start, middle, end), from `film.py contact` or `film.py triplets`; the reader says whether things move or teleport, which stills cannot show.
 2. Reader 2, another fresh one, gets `pass2.txt`. It judges reader 1's account against the script and writes `pass2.json`.
 3. `vlm_audit.py score <project>` (qa.py runs it). Answers are tied to the video's hash: after a new render, start again.
 
 Never write or edit the answers yourself, and do not tell either reader what you hope for.
 
 ## Critic loop (approval for `final`)
-`critic_loop.py <project>` runs the stills and causality checks and `vlm_audit.py prepare`; readers 1 and 2 answer as above. Reader 2 also gives `overall_score`, `defects` and `pass`. `critic_loop.py <project> --judge` logs to `review/critic/log.json`, prints the fix list and writes `QA_APPROVED.json` only at score 8.5 or more, no critical defect and every check passing (`vlm_audit` score included). It patches nothing: you do, then run it again. After 3 iterations without approval, show the user the log.
+`critic_loop.py <project>` makes the contact and triplet sheets, runs the stills and causality checks and `vlm_audit.py prepare`; readers 1 and 2 answer as above. Reader 2 also gives `overall_score`, `defects` and `pass`. `critic_loop.py <project> --judge` logs to `review/critic/log.json`, prints the fix list and writes `QA_APPROVED.json` only at score 8.5 or more, no critical defect and every check passing (`vlm_audit` score included). It patches nothing: you do, then run it again. After 3 iterations without approval, show the user the log.
 
 Probe checks: a `things/<file>.js` group may set `userData.probe = () => ({...})`; shapes and check names are at the top of `scripts/causality_check.py`. Name the ones the film has in `"probe_checks"`.
 

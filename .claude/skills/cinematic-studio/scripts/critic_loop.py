@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Look, judge, fix: the gate before film.py final. It patches nothing: the agent running it reads the fix list and edits.
-  critic_loop.py <project>           film.py contact, stills check, causality_check, vlm_audit prepare
+  critic_loop.py <project>           film.py contact (and its triplet sheet), stills check, causality_check, vlm_audit prepare
      then two fresh agents answer review/vlm/pass1.txt and pass2.txt
   critic_loop.py <project> --judge   log the iteration, print the fix list, approve or not (exit 1); 3 tries at most
   critic_loop.py --self-test"""
