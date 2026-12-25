@@ -131,7 +131,7 @@ def story_notes(F):
         if key and len(end & (key | ideas(F.get('question', '')))) < 2: out.append('the last lines do not seem to answer the question; does a viewer leave knowing it?')
     return out
 
-EVENT = set('who act on over delay sfx gain part'.split()); CAM = set('look size from on cut push shift set over delay eye chase move'.split()); BEAT = set('required_label say see cam do sfx hit quiet music big tag key gap pace captions slow split callout atmosphere'.split()); NEEDS_TO = ('colour', 'move', 'turn', 'tilt', 'pose', 'face', 'look')
+EVENT = set('who act on over delay sfx gain part'.split()); CAM = set('look size from on cut push shift set over delay eye chase move'.split()); BEAT = set('required_label say see cam do sfx hit quiet music big tag key gap pace captions slow split callout atmosphere'.split()); NEEDS_TO = ('colour', 'move', 'travel', 'turn', 'tilt', 'pose', 'face', 'look')
 def action_fields():
     """what each action reads, taken from the engine itself so the list is never out of date"""
     s = (SKILL / 'overlay/film.js').read_text(); a = s.index('const VERBS'); s = s[a:s.index('const kindOf', a)]; M = list(re.finditer(r'(\w+): \[[\d.]+, \(', s)); out = {}
@@ -628,7 +628,7 @@ def watch(P, F):
 def gut_test(three):
     """the gut verbs in node, against the three.js a project ships"""
     with tempfile.TemporaryDirectory() as d:
-        for n in ('gut', 'bio_shaders'): (Path(d) / f'{n}.mjs').write_text((SKILL / f'overlay/{n}.js').read_text().replace("from 'three'", f"from '{three.as_uri()}'").replace('./bio_shaders.js', './bio_shaders.mjs'))
+        for n in ('gut', 'bio_shaders', 'gi_tract'): (Path(d) / f'{n}.mjs').write_text((SKILL / f'overlay/{n}.js').read_text().replace("from 'three'", f"from '{three.as_uri()}'").replace('./bio_shaders.js', './bio_shaders.mjs').replace('./gut.js', './gut.mjs'))
         js = """import assert from 'node:assert'; import { gut } from './gut.mjs';
           const O = gut({ path: [[0, -0.5, 0], [0, 0.5, 0]], radius: 0.1, window: 130 }), U = O.mats[0].bio, mesh = O.group.children[0];
           const covered = () => { const p = mesh.geometry.attributes.position.array, c = U.uTearC.value; for (let i = 0; i < p.length; i += 3) if (Math.hypot(p[i] - c.x, p[i + 1] - c.y, p[i + 2] - c.z) < 0.04) return true; return false; };
@@ -637,7 +637,16 @@ def gut_test(three):
           assert(U.uWaveAmp.value > 0 && U.uIschemia.value === 1 && U.uPinchAmt.value === 1 && U.uShift.value > 0 && U.uTearR.value > 0);
           assert(U.uTearC.value.z > 0 && mesh.geometry.attributes.position.count > n && covered(), 'the tear is not on whole wall facing the lens');
           O.update(0, 0); assert(U.uTearR.value === 0 && U.uIschemia.value === 0);
-          assert(gut({ shape: 'stomach' }).group.getObjectByName('fluid')); gut({ shape: 'gullet' });"""
+          assert(gut({ shape: 'stomach' }).group.getObjectByName('fluid')); gut({ shape: 'gullet' });
+          // one tract: no gap at a joint, no fold in the wall, beads on the lining all the way, apart, then locked where the clamp puts them
+          const { giTract } = await import('./gi_tract.mjs'), { Object3D } = await import('THREE_URI'), G = giTract({}), W = G.parts[0].wall;
+          const bead = (n) => { const pos = { at: () => [0, 1.2, 0], key() {}, now: () => 0 }; return { n, c: { radius: 0.026 }, tr: { pos }, obj: new Object3D() }; }, a = bead('a'), b = bead('b');
+          G.travel(a, 0, 6, 'clampB'); G.travel(b, 2, 6, 'clampA'); G.key('clamp', 9, 0.3, 1); assert.throws(() => G.travel(a, 10, 1, 'cardia'), /forward/);
+          const see = (t) => { for (const q of [a, b]) q.obj.position.set(...q.tr.pos.at(t)); G.update(0, t); return G.group.userData.probe(); };
+          for (let t = 0; t <= 9; t += 0.1) for (const q of see(t).travellers) assert(q.contact_dist <= q.limit, JSON.stringify([t, q]));
+          assert(see(0).junctions.every((q) => q.gap < 1e-4), JSON.stringify(see(0).junctions)); const mid = see(5).travellers; assert(mid[0].loop !== mid[1].loop && !see(8.5).clamped);
+          const end = see(12); assert(end.clamped && Math.abs(end.travellers[0].contact_dist - W / 2 - 0.026) < 1e-3, JSON.stringify(end)); b.obj.position.x += 0.02; assert(!G.group.userData.probe().clamped, 'a bead that drifts must show');
+          for (const p of G.parts) p.rings.forEach((f, i) => { const g = p.rings[i + 1]; if (g) assert(f.T.angleTo(g.T) / f.p.distanceTo(g.p) * (f.r + W) < 1.02, `the wall folds into itself at ${f.u}`); });""".replace('THREE_URI', three.as_uri())
         subprocess.run(['node', '--input-type=module', '-e', js], cwd=d, check=True)
 
 def coverage_test(three):

@@ -12,6 +12,7 @@ import { relight, presetFor } from './lighting.js';
 import { cutaway, glower } from './cutaway.js';
 import { gut } from './gut.js';
 import { leak } from './leak.js';
+import { giTract } from './gi_tract.js';
 import { frameTelemetry } from './telemetry.js';
 import { physical, translucent } from './quality.js';
 import { person, POSES, mixPose, REGIONS, ORGANS } from './person.js';
@@ -122,7 +123,7 @@ const LATE = { nod: 0.08, turnHead: 0.08, elbow: 0.06, wrist: 0.1, hand: 0.16, c
 /** things made of several parts. Each returns { group, mats, update(amount, t) } */
 const MODELS = {
   xray: xrayTorso, head,
-  planet, lock, helmet, build, water, crowd, custom, gut, leak, grasper, tray, theatre,
+  planet, lock, helmet, build, water, crowd, custom, gut, leak, grasper, tray, theatre, tract: giTract,
   /** air made visible: thin lines rushing up and parting round whatever sits at the middle, as strong and long as it is fast, gone when it rests. "stick": "<thing>" keeps them on it; "size" about 3x the thing */
   airflow: (c) => {
     const g = new THREE.Group(), N = 7, U = { uT: { value: 0 }, uK: { value: 1 }, uC: { value: new THREE.Color(c.color || '#BFEFFF') } };
@@ -165,7 +166,7 @@ function glowKey(a, e, t, d, to, amount) {
   if (!G[p]) { const o = a.kind === 'organ' ? a.O.g : p ? a.M?.part?.(p) : a.spinner; if (!o) throw new Error(`"glow": ${a.n} has no part "${p}"`); G[p] = { set: glower(o), k: new Track([0, 0, 0, 0]) }; }
   const c = colour(to || "#35D6E8"); G[p].k.key(t, d, [c.r, c.g, c.b, amount ?? 1]);
 }
-function gutKey(a, name, t, d, amount, more) { if (a.c.is !== 'gut') throw new Error(`"${name}": ${a.n} is not a "gut"`); a.M.key(name, t, d, amount, more); }
+function gutKey(a, name, t, d, amount, more) { if (a.c.is !== 'gut' && a.c.is !== 'tract') throw new Error(`"${name}": ${a.n} is not a "gut"`); a.M.key(name, t, d, amount, more); }
 export const VERBS = {
   person: {
     pose: [0.9, (a, e, t, d) => a.tr.pose.key(t, d, e.to)], face: [0.4, (a, e, t, d) => a.tr.face.key(t, d, e.to)], move: [2, (a, e, t, d) => a.tr.pos.key(t, d, e.to)], turn: [0.8, (a, e, t, d) => a.tr.turn.key(t, Math.max(d, Math.abs(e.to - a.tr.turn.now(t)) / 240), e.to)],   // nobody spins faster than his feet can step
@@ -234,6 +235,8 @@ export const VERBS = {
     // a "gut" only
     peristalsis: [0.6, (a, e, t, d) => gutKey(a, 'peristalsis', t, d, e.amount ?? 1, { speed: e.speed })], pinch: [0.6, (a, e, t, d) => gutKey(a, 'pinch', t, d, e.amount ?? 1, { toward: e.toward, at: e.at })],
     ischemia: [2, (a, e, t, d) => gutKey(a, 'ischemia', t, d, e.amount ?? 1)], tear: [0.8, (a, e, t, d) => gutKey(a, 'tear', t, d, e.amount ?? 1, { at: e.at })],
+    // a bead goes along a "tract"; a tract bends two of its coils together and holds a bead on each side
+    travel: [2, (a, e, t, d) => { if (!e.along?.travel) throw new Error(`"travel": "along" must name a "tract" in this scene`); e.along.travel(a, t, d, e.to); }], clamp: [0.25, (a, e, t, d) => gutKey(a, 'clamp', t, d, e.amount ?? 1)],
     fill: [1, (a, e, t, d) => a.tr.fill.key(t, d, e.amount ?? 1)], fly: [0, (a, e, t) => { if (!a.c.orbit) throw new Error(`"fly" needs "orbit" on ${a.n}`); a.away = t; }], spin: [0.5, (a, e, t, d) => a.tr.spin.key(t, d, e.speed ?? 0.5)], shake: [0.2, (a, e, t, d) => { a.tr.shake.key(t, 0.1, e.amount ?? 1); a.tr.shake.key(t + (e.for ?? 0.6), 0.2, 0); }],
   },
 };
@@ -354,6 +357,7 @@ export function buildFilm(E, F) {
         const ev = { ...e, part: e.part || p }; if (e.act === 'move') ev.to = ev.to.length === 2 ? [ev.to[0], 0, ev.to[1]] : ev.to; if (e.act === 'pose' && !POSES[e.to]) throw new Error(`${id}: pose "${e.to}"? Use ${Object.keys(POSES)}`);
         if (e.act === 'colour' && a.kind === 'person' && !partsOf(ev.part)) throw new Error(`${id}: part "${ev.part}" can't take a colour. Use ${REGIONS}, legs, body`);
         const cut = now ? null : cuts.find((q) => Math.abs(q - t) < 0.09); if (cut != null && ['open', 'close', 'letgo', 'clear', 'hide'].includes(e.act)) { t = cut; now = true; }   // a change that belongs to a cut is finished when the new picture appears
+        if (e.act === 'travel') ev.along = cast[e.along]?.M;
         if (e.act === 'pinch' && typeof e.toward === 'string') { ev.toward = cast[e.toward]?.M; if (!ev.toward || cast[e.toward].c.is !== 'gut') throw new Error(`${id}: "toward": "${e.toward}" is not a "gut" in this scene`); }
         if (e.act === 'swallow' && cast[e.bead]?.kind !== 'thing') throw new Error(`${id}: "swallow" needs "bead": the name of a thing in this scene`); if (e.act === 'swallow') ev.bead = cast[e.bead];
         v[1](a, ev, t, now ? 0 : e.over ?? v[0]); const au = [].concat(VERB_SFX[a.kind + '.' + e.act] || []), s = e.sfx === false || ((now || e.over === 0) && typeof e.sfx !== 'string') ? null : typeof e.sfx === 'string' ? e.sfx : au[0];
