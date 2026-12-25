@@ -11,7 +11,7 @@ from causality_check import FOLEY, names_of, rule_kind, rule_problem
 SKILL = Path(__file__).resolve().parent.parent
 FIELDS = [f'{group}.{k}' for group, keys in (('physical_logic_check', 'starts_at moved_by contained_by ends_at'), ('motion_triplet', 't_start t_mid t_end'), ('three_layer_depth', 'foreground midground background camera_azimuth_deg'), ('atmosphere_and_lighting', 'look target_luma')) for k in keys.split()] + ['cutaway_containment_rule', 'asset_sourcing', 'foley_sync_anchor', 'shot_kind']
 KINDS = ('organic', 'world', 'external_human', 'xray', 'object')
-EVENTS = (None, 'gulp', 'splash', 'clack', 'tear', 'grip', 'tray', 'xray')
+EVENTS = (None, 'gulp', 'splash', 'clack', 'click', 'thump', 'tear', 'grip', 'tray', 'xray')
 ANGLED, MIN_AZIMUTH, LUMA = ('organic', 'world'), 20, (0.45, 0.52)   # these shots must show depth: never straight on
 
 def get(d, path):
