@@ -87,7 +87,7 @@ function detail(mat, { freq, bump, rough, scatter }) {
           float det = dot(sx, r1);
           normal = normalize(abs(det) * normal - sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2));
         }`)
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (vec3(${scatter.join(', ')}) + vec3(0.07, 0.022, 0.012) * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.0));`);
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (vec3(${scatter.join(', ')}) + vec3(0.07, 0.022, 0.012) * pow(max(0.0, 1.0 - abs(dot(normal, normalize(vViewPosition)))), 2.0));`);
   };
   mat.customProgramCacheKey = () => `detail-${freq}-${bump}`;
   mat.needsUpdate = true;
@@ -177,6 +177,6 @@ export function physical(m) {
 export function translucent(m) {
   if (m.userData.soft) return; m.userData.soft = 1;
   const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.55, 0.45) * (0.05 + 0.3 * pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.5));'); };
+  m.onBeforeCompile = (s, r) => { prev.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1.0, 0.55, 0.45) * (0.05 + 0.3 * pow(max(0.0, 1.0 - abs(dot(normal, normalize(vViewPosition)))), 2.5));'); };
   m.customProgramCacheKey = () => key + '|soft'; m.needsUpdate = true;
 }

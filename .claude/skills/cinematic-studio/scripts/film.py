@@ -663,6 +663,7 @@ def self_test():
         assert turn(d, mine)[0] == 'Analyst', turn(d, mine); (d / f'review/analysis-{key_of(mine)}.md').write_text('x'); assert turn(d, mine)[0] == 'Critic'; (d / f'review/critic-{key_of(mine)}.md').write_text('x'); assert turn(d, mine)[0] == 'Done'
     at = lambda x, h=2.0: {'where': {'c': [x, 0, 0]}, 'h': h}; assert moved([at(0), at(.17), at(.34)]) < .25 < moved([at(0), at(1.0)]) and moved([at(0), {'where': {}, 'h': 2}]) == 1.0
     q = {'scenes': [{'cast': {'coin': {'is': 'custom', 'file': 'coin'}}}, {'cast': {'coin': {'is': 'ready', 'model': 'penny'}}}]}; n = ' '.join(size_notes(q, [{'scene': 0, 'big': {'coin': .2}}, {'scene': 1, 'big': {'coin': .019}}])); assert 'real coin' in n and 'real penny' not in n, n
+    for f in (SKILL / 'overlay').glob('*.js'): assert 'pow(1.0 - abs(dot(' not in f.read_text(), f'{f.name}: a dot of two unit vectors can pass 1, and pow of a negative is NaN, which the blur spreads into a black frame; use pow(max(0.0, 1.0 - abs(dot(...'
     assert {'hook writer', 'director'} <= {k.lower() for k in cards_of()} and all(j in {k.lower() for k in cards_of()} for j in BRIEF)
     bad['remember'] = ''; bad['scenes'][0]['beats'][1]['see'] = ''; p = ' '.join(story_notes(bad)); assert 'remember' in p and '"see"' in p
     assert chunks('If you sit, your foot falls asleep.') == 'If you sit, | your foot falls | asleep.', chunks('If you sit, your foot falls asleep.'); assert '*rice.' in chunks('smaller than a grain of rice.', 'rice') and '*kill.' in chunks('That could kill.'); print('SELF-TEST OK')

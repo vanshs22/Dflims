@@ -20,7 +20,7 @@ export function cutaway(obj, cut) {
 export function glower(obj) {
   const mat = new THREE.ShaderMaterial({ uniforms: { c: { value: new THREE.Color() }, k: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -2,
     vertexShader: 'varying vec3 n, v; void main(){ n = normalize(normalMatrix * normal); vec4 p = modelViewMatrix * vec4(position, 1.0); v = -p.xyz; gl_Position = projectionMatrix * p; }',
-    fragmentShader: 'uniform vec3 c; uniform float k; varying vec3 n, v; void main(){ float f = pow(1.0 - abs(dot(normalize(n), normalize(v))), 2.0); gl_FragColor = vec4(c * k * (0.25 + 1.5 * f), 1.0); }' });
+    fragmentShader: 'uniform vec3 c; uniform float k; varying vec3 n, v; void main(){ float f = pow(max(0.0, 1.0 - abs(dot(normalize(n), normalize(v)))), 2.0); gl_FragColor = vec4(c * k * (0.25 + 1.5 * f), 1.0); }' });
   const shells = meshes(obj).map((m) => { const s = new THREE.Mesh(m.geometry, mat); s.userData = { extra: true, noAO: true }; s.raycast = () => {}; s.visible = false; m.add(s); return s; });
   return (r, g, b, k) => { mat.uniforms.c.value.setRGB(r, g, b); mat.uniforms.k.value = k; shells.forEach((s) => (s.visible = k > 0.01)); };
 }
