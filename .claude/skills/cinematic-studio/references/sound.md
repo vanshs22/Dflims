@@ -5,12 +5,18 @@ Many people judge a film by its sound before they notice they are doing it. Four
 This page is craft opinion. You cannot hear the result; `film.py watch` gives numbers, and the user's ears decide.
 
 ## Voice
-- The voice is Kokoro, run locally. Scripts never leave this machine: no cloud voice.
+- The voice is Kokoro, run locally (`scripts/narrate.py`). Scripts never leave this machine: no cloud voice.
+- Default `"voice": {"name": "blend"}`: 0.55 am_michael, 0.30 am_fenrir, 0.15 af_heart. One Kokoro name also works.
+- Spoken in takes of about 30 words (hook 1.08, setup 1.04, impact 0.96, payoff 0.95, times `speed`; 0.82 gives about 170 words a minute). A line with its own `pace` is its own take.
+- 0.2 s pause between takes and before a line starting But/Then/Now/Until/Suddenly/Instead/Except. A line's `gap` sets its own pause; `voice.gap` is not used.
+- esophagus, peristalsis, ischemia, necrosis, peritonitis, laparoscopic have fixed pronunciations (`narrate.py --check-words`).
 - Short words before the big one, so it lands clean. A `gap` after a line lets a picture speak.
 - The first word starts almost at once (`lead` about 0.06), with the hook's sound under or just before it.
 
 ## Music follows the story
 The bed is plucked, 100 to 110 BPM, about 19 dB under the voice (`fetch_assets.py tracks "" 100-110`). Foley sits on contacts: a hit, grab, step or snap sounds on the frame it touches.
+
+`"music": "mallet"` is a built-in 105 BPM mallet bed, nothing to fetch.
 
 Do not let one tune run through from start to end. Decide where it changes:
 
@@ -46,6 +52,9 @@ One file rarely sounds real. A big moment has a body, a detail and a tail, and o
 
 `ls assets/sfx` in the project lists every file; `film.py check` refuses a name that does not exist. Layered sounds made here: blast thump rip hiss squash creak crackle inhale bubbles gulp sizzle thud rumble heartbeat.
 
+## Procedural foley (`foley_synth.py`)
+Cue names, e.g. `"sfx": [{"play": "clack", "on": "snap"}]`: `gulp` (8 kHz dives to 600 Hz), `squelch` (peristalsis), `pulse` (65 BPM vessel), `flatline` (the same, stops), `clack` (magnet snap and wet thump; the music dips 150 ms), `tear` (wet fibres, hiss), `xray` (shutter), `ecg` (72 BPM ping), `tray` (steel tink). `dur` sets the length of the beds.
+
 ## Rules of thumb
 - Sound comes from things in the picture. A cut makes no sound of its own.
 - The noise and the picture hit on the same frame. `on` a word does that for both.
@@ -55,5 +64,6 @@ One file rarely sounds real. A big moment has a body, a detail and a tail, and o
 - Two `hit`s in a film are plenty; the second should be smaller or stranger.
 
 ## What the mixer does for you
+Voice: high-pass 80 Hz, +1.5 dB at 220 Hz, +2.5 dB at 3.2 kHz, de-esser, 3:1 compression. Music: only 300-4000 Hz ducks under the voice. Master: limiter, then two-pass linear loudnorm (-14 LUFS, TP -1.5).
 The voice drops 2 dB in a line that ends in a silence and rises 1.5 dB where a heavy sound lands. Music sits about 19 dB under the voice while it plays (the gate takes 18 to 21 LU). Loudness is set to -14 LUFS with true peak at -1.5 dB or lower.
 `film.py preview` prints the loudness range. A film with talking from start to end reaches 2 to 4. For more, the story needs more silence: `gap` after a line, `quiet` before the turn, a moment with no words at all. Never turn the voice down for it; clear words win.

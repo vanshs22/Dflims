@@ -5,11 +5,12 @@
 Uses the engine's own mixer (tools/mix.py) for recorded sounds and music files. Layered sounds made here:
   blast (tear, burst: body thump + wet rip + pressure + hiss tail), thump (air hits a wall), crackle (popping bubble wrap), hiss (dur), creak (dur, stretching skin), squash
 """
-import importlib.util, json, re, subprocess, sys
+import importlib.util, json, re, subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
 from scipy import signal
 from scipy.io import wavfile
+sys.path.insert(0, str(Path(__file__).resolve().parent)); import foley_synth
 
 SR = 48000; rng = np.random.default_rng(7); db = lambda x: 10 ** (x / 20); t_ = lambda d: np.arange(int(d * SR)) / SR; noise = lambda d: rng.standard_normal(int(d * SR))
 def band(x, lo, hi, o=2): return signal.sosfilt(signal.butter(o, [lo, min(hi, 23000)], 'band', fs=SR, output='sos'), x)
@@ -40,7 +41,7 @@ def crackle(d=.8, rate=34, **_):
     return unit(y)
 def riser(d=1.2, **_):
     t = t_(d); return unit((band(noise(d), 600, 5000) + .4 * np.sin(2 * np.pi * np.cumsum(180 + 700 * (t / d) ** 2) / SR)) * (t / d) ** 2.4 * np.minimum(1, (d - t) / .02))
-HEAVY = ('blast', 'thump', 'thud', 'cinematic-drum-big', 'impact-heavy-soft')
+HEAVY = ('clack', 'tear', 'blast', 'thump', 'thud', 'cinematic-drum-big', 'impact-heavy-soft')
 def shape(lines, drops, hits, dur):
     """decibels for the voice, one level per line, sliding in the pauses"""
     t, g = [0.0], [0.0]
@@ -56,7 +57,12 @@ def whistle(d=1.6, **_): t = t_(d); f = 900 + 1500 * (t / d) ** 2; return fade(u
 def tink(d=.45, f=3100, **_): t = t_(d); return unit(sum(a * np.sin(2 * np.pi * f * m * t) * np.exp(-t * k) for a, m, k in ((1, 1, 14), (.6, 2.76, 22), (.35, 5.4, 34))) * np.minimum(1, t / .0008))
 def clink(d=.7, **_): return stack(d, (0, .8 * tink(.3, 4200)), (.13, .45 * tink(.25, 4600)), (.22, .25 * tink(.2, 4400)))   # a coin settling on stone
 def crack(d=.5, **_): t = t_(d); return unit(band(noise(d), 1200, 7000) * np.exp(-t * 60) + .8 * low(noise(d), 500) * np.exp(-t * 14) + .7 * np.sin(2 * np.pi * 55 * t) * np.exp(-t * 7))
-MINE = dict(blast=blast, thump=thump, rip=rip, hiss=hiss, squash=squash, creak=creak, crackle=crackle, riser=riser, wind=wind, flutter=flutter, whistle=whistle, tink=tink, clink=clink, crack=crack)
+MINE = dict(blast=blast, thump=thump, rip=rip, hiss=hiss, squash=squash, creak=creak, crackle=crackle, riser=riser, wind=wind, flutter=flutter, whistle=whistle, tink=tink, clink=clink, crack=crack, **foley_synth.SOUNDS)
+BEDS = ('pulse', 'flatline', 'ecg', 'squelch')   # run under the voice, not on top of it
+VOICE = ('highpass=f=80,equalizer=f=220:t=q:w=1:g=1.5,equalizer=f=3200:t=q:w=1:g=2.5,deesser,'
+         'acompressor=threshold=0.089:ratio=3:attack=10:release=120:makeup=1.4:knee=4')
+DUCK = ('asplit[a][b];[a]pan=stereo|c0=c0|c1=c1,acrossover=split=300 4000:order=4th[lo][mid][hi];[b]pan=stereo|c0=c2|c1=c3[key];'
+        '[mid][key]sidechaincompress=threshold=0.05:ratio=6:attack=15:release=1200:detection=rms:mix=0.75[m];[lo][m][hi]amix=inputs=3:normalize=0')
 
 def clicks(x, per_s=6.0, hold=1.5):
     """times where a sound keeps ticking: more than per_s sharp onsets a second for hold seconds"""
@@ -69,10 +75,10 @@ def clicks(x, per_s=6.0, hold=1.5):
         if sum(t <= u < t + hold for u in on) > per_s * hold and (not out or t > out[-1] + hold): out.append(round(t, 2))
     return out
 
-def ff(x, chain):
+def ff(x, chain, out=None):
     """run stereo or mono float audio through an ffmpeg filter chain"""
     x = np.atleast_2d(x.T).T; r = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', str(x.shape[1]), '-i', '-', '-af', chain, '-ar', str(SR), '-f', 'f32le', '-'], input=x.astype(np.float32).tobytes(), capture_output=True, check=True).stdout
-    return np.frombuffer(r, np.float32).reshape(-1, x.shape[1]).astype(float)
+    return np.frombuffer(r, np.float32).reshape(-1, out or x.shape[1]).astype(float)
 
 def measure(x):
     """loudness (LUFS), loudness range and true peak, as a phone app would measure them"""
@@ -101,12 +107,21 @@ def master(x, goal=-14.0, top=-2.0):   # half a dB under the gate: AAC raises pe
         y = ff(x * db(push), f'aresample=192000,alimiter=level=false:limit={db(top - .3):.4f}:attack=2:release=60:latency=true'); m = measure(y)
         if abs(m['lufs'] - goal) < .3: break
         push += goal - m['lufs']
-    return y * db(min(0, top - m['peak']))
+    return loudnorm(y * db(min(0, top - m['peak'])), goal)
+
+def loudnorm(x, goal=-14.0):
+    """two passes, linear: measure, then one even gain to the goal"""
+    want = f'loudnorm=I={goal}:TP=-1.5:LRA=9'
+    with tempfile.TemporaryDirectory() as d:
+        w = Path(d) / 'a.wav'; wavfile.write(w, SR, x.astype(np.float32))
+        r = subprocess.run(['ffmpeg', '-hide_banner', '-nostats', '-i', str(w), '-af', want + ':print_format=json', '-f', 'null', '-'], capture_output=True, check=True).stderr.decode()
+    m = json.loads(r[r.rindex('{'):r.rindex('}') + 1])
+    return ff(x, f"{want}:linear=true:measured_I={m['input_i']}:measured_TP={m['input_tp']}:measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}")
 
 def main(P):
     sp = importlib.util.spec_from_file_location('mix', P / 'tools/mix.py'); M = importlib.util.module_from_spec(sp); sp.loader.exec_module(M); M.SFX_DIR = str(P / 'assets/sfx')
     cj = json.loads((P / 'data/cues.json').read_text()); script = json.loads((P / 'script.json').read_text()); lines = json.loads((P / 'data/lines.json').read_text())['lines']; dur = float(cj['duration']); N = int(dur * SR) + (0 if script.get('loop') else SR // 10); M.DUR, M.N = dur, N; cues = cj['cues']
-    v = M.load_audio(P / 'data/narration.wav').mean(1); v = ff(v, 'highpass=f=80,acompressor=threshold=-22dB:ratio=2:attack=6:release=90:makeup=4,equalizer=f=4000:t=q:w=1:g=2.5,deesser=i=0.35')[:, 0]; pk = np.sqrt(np.mean(v[np.abs(v) > .01] ** 2)) * db(9.5); v = ff(v, f'alimiter=level=false:limit={min(1, pk):.4f}:attack=2:release=40')[:, 0]; voice = np.zeros(N); n = min(N, len(v)); voice[:n] = v[:n]
+    v = M.load_audio(P / 'data/narration.wav').mean(1); v = ff(v, VOICE)[:, 0]; pk = np.sqrt(np.mean(v[np.abs(v) > .01] ** 2)) * db(9.5); v = ff(v, f'alimiter=level=false:limit={min(1, pk):.4f}:attack=2:release=40')[:, 0]; voice = np.zeros(N); n = min(N, len(v)); voice[:n] = v[:n]
     talk = np.zeros(N, bool)
     for l in lines: talk[int(l['start'] * SR):int(l['end'] * SR)] = True
     voice *= db(-19) / np.sqrt(np.mean(voice[talk] ** 2)); vpk = np.percentile(np.abs(voice[talk]), 99.9)
@@ -117,16 +132,17 @@ def main(P):
     for i, c in enumerate(tunes):
         now = {**now, **{k: c[k] for k in ('play', 'level') if c.get(k) is not None}}; a, b = c['t'], tunes[i + 1]['t'] if i + 1 < len(tunes) else dur + .1
         if not now['play'] or now['play'] == 'none' or b <= a: continue
-        if now['play'] not in bank: M.N = N + (SR if script.get('loop') else 0); m = M.make_music(now['play'], P, None); M.N = N; bank[now['play']] = m / (np.sqrt(np.mean(m[:N] ** 2)) + 1e-9) * db(-19 - 12.2 - 2)
+        if now['play'] not in bank: M.N = N + (SR if script.get('loop') else 0); m = foley_synth.mallet(M.N / SR) if now['play'] == 'mallet' else M.make_music(now['play'], P, None); M.N = N; bank[now['play']] = m / (np.sqrt(np.mean(m[:N] ** 2)) + 1e-9) * db(-19 - 12.2 - 2)
         s, r = np.arange(N) / SR, .18; g = np.interp(s, [a - r, a, b - r, b], [0, 1, 1, 0]) if i else np.interp(s, [b - r, b], [1, 0]); music += bank[now['play']][:N] * (g * now['level'])[:, None]
-    lev = signal.lfilter([1 - .9996], [1, -.9996], np.abs(voice)); music *= (1 - .5 * np.clip(lev / (np.percentile(lev[talk], 50) + 1e-9), 0, 1))[:, None]; music[:, 1] = .75 * music[:, 1] + .25 * np.roll(music[:, 1], int(.011 * SR))   # 3 dB lower while someone speaks; a little width
+    music = ff(np.column_stack([music, voice, voice]), DUCK, out=2)[:N]; music = np.pad(music, ((0, N - len(music)), (0, 0)))   # only the middle band makes way for the voice
+    music[:, 1] = .75 * music[:, 1] + .25 * np.roll(music[:, 1], int(.011 * SR))   # 3 dB lower while someone speaks; a little width
     fx = np.zeros((N, 2)); big = []; room = signal.butter(1, 3200, 'low', fs=SR, output='sos')
     for c in cues:
         if c['type'] == 'music': continue
         i = int(c['t'] * SR)
         if c['type'] == 'drop':
             e = np.interp(np.arange(N), [i - SR // 12, i, i + int(c.get('dur', 1.2) * SR), i + int((c.get('dur', 1.2) + .12) * SR)], [1, .02, .02, 1]); music *= e[:, None]; continue
-        if c['type'] in MINE: x = MINE[c['type']](**({'d': c['dur']} if c.get('dur') else {})) * vpk * 1.8 * c.get('gain', .5) / .8 * (.3 if c['type'] in ('wind', 'flutter') else 1)   # air is a bed, far under the voice
+        if c['type'] in MINE: x = MINE[c['type']](**({'d': c['dur']} if c.get('dur') else {})) * vpk * 1.8 * c.get('gain', .5) / .8 * (.3 if c['type'] in ('wind', 'flutter') else .4 if c['type'] in BEDS else 1)   # air is a bed, far under the voice
         else:
             x = M.render_fx(c)
             if x is None: print('unknown sound, skipped:', c['type']); continue
@@ -136,6 +152,8 @@ def main(P):
         if n > 0 and i >= 0:
             p = (c.get('pan', 0) + 1) * np.pi / 4; L, R = np.cos(p) * 1.414, np.sin(p) * 1.414; fx[i:i + n, 0] += x[:n] * L; fx[i:i + n, 1] += x[:n] * R
             for k, (dl, g) in enumerate([(.019, .10), (.027, .10), (.041, .06), (.053, .06)]): j = i + int(dl * SR); m = min(n, N - j); y = signal.sosfilt(room, x[:m]) if m > 0 else x[:0]; fx[j:j + m, k % 2] += y * g   # the room answers a little, different on each side
+    for c in cues:
+        if c['type'] == 'clack': music *= np.interp(np.arange(N) / SR, [c['t'] - .02, c['t'], c['t'] + .15, c['t'] + .2], [1, .2, .2, 1])[:, None]   # the hero snap gets 150 ms to itself
     gap = voice_over(voice, music, talk)
     if gap is not None: music *= db(gap - sum(GAP) / 2)   # one gain for the whole score, so the story's own levels stay
     raw = np.stack([voice, voice], 1) + music + fx; out = master(raw)[:N]; out = np.pad(out, ((0, N - len(out)), (0, 0)))
@@ -154,6 +172,9 @@ def self_test():
     ok = dict(lufs=-14.2, peak=-1.8, music_lu=19.0); assert loud_problems(ok) == [] and loud_problems({**ok, 'music_lu': None}) == []
     assert all(loud_problems({**ok, **q}) for q in (dict(lufs=-16), dict(peak=-1.0), dict(music_lu=12), dict(music_lu=24))) and loud_problems(dict(lufs=-14, peak=-2))
     t = np.ones(3 * SR, bool); v = unit(band(noise(3), 200, 3000)) * .3; u = voice_over(v, np.stack([v, v], 1) * .1, t); assert abs(u - 20) < .5 and voice_over(v, np.zeros((3 * SR, 2)), t) is None, u
+    for n, f in foley_synth.SOUNDS.items(): assert not clicks(f()), n
+    u = ff(np.column_stack([np.stack([v, v], 1) * .5, v, v]), DUCK, out=2); assert u.shape == (3 * SR, 2) and np.isfinite(u).all() and np.sqrt(np.mean(u[SR:] ** 2)) < .9 * np.sqrt(np.mean((v[SR:] * .5) ** 2)), 'mid band must duck'
+    w = ff(np.stack([v, v], 1), VOICE); assert np.isfinite(w).all() and len(w) == len(v)
     old = band(noise(3), 700, 5000) * (.5 + .5 * np.sin(2 * np.pi * 11 * t_(3))) ** 3; assert clicks(old) and not clicks(flutter(3)) and not clicks(wind(3)); print('SELF-TEST OK')
 
 if __name__ == '__main__': self_test() if '--self-test' in sys.argv else main(Path(sys.argv[1]).resolve())
