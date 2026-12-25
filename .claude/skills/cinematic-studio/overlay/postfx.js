@@ -6,7 +6,7 @@ import { EffectComposer, RenderPass, EffectPass, Effect, DepthOfFieldEffect, Blo
 import { N8AOPostPass } from 'n8ao';
 
 /** exposure multiplies the look's; tone: 'AGX' | 'ACES_FILMIC'; aoRadius in screen pixels; bloom 0 removes it; dof 0 = all sharp */
-export const POST = { exposure: 1, tone: 'AGX', aoColor: '#3b0e16', aoRadius: 28, aoIntensity: 3.2, bloom: 0.35, dof: 2.6 };
+export const POST = { exposure: 1, tone: 'AGX', aoColor: '#3b0e16', aoRadius: 28, aoIntensity: 3.2, bloom: 0.35, bloomThreshold: 1.05, dof: 2.6 };
 export const setPost = (s) => Object.assign(POST, s);
 
 // vignette, warmth, contrast, saturation and grain, as the old grade pass did them (on the display colour)
@@ -60,7 +60,7 @@ export function makeEngine(canvas, { w = 1080, h = 1920, shadowSize = 2048 } = {
       const k = (look.ao ?? 0.85) / 0.85; ao.enabled = k > 0;
       const c = ao.configuration; c.aoRadius = POST.aoRadius; c.intensity = POST.aoIntensity * k; c.color.set(POST.aoColor);
       dof.cocMaterial.focusDistance = look.focus ?? 3; dof.bokehScale = (look.aperture ?? 0.0015) > 0 ? POST.dof : 0;
-      bloom.intensity = POST.bloom; tone.mode = ToneMappingMode[POST.tone]; renderer.toneMappingExposure = (look.exposure ?? 1) * POST.exposure;
+      bloom.intensity = POST.bloom; bloom.luminanceMaterial.threshold = POST.bloomThreshold; tone.mode = ToneMappingMode[POST.tone]; renderer.toneMappingExposure = (look.exposure ?? 1) * POST.exposure;
       const u = grade.uniforms; u.get('uVig').value = look.vignette ?? 0.35; u.get('uGrain').value = look.grain ?? 0.02; u.get('uWarm').value = look.warm ?? 0.03; u.get('uTime').value = look.t ?? 0;
       composer.render();
     },
