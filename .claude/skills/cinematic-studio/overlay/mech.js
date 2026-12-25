@@ -10,7 +10,7 @@ export function slider(a, r, l) { const s = r * Math.sin(a); return { drop: r + 
 /** where two bars meet: at "l" from p and "q" from c, on the given side (+1 or -1) of the line p to c; null when they cannot reach */
 export function meet(p, l, c, q, side) { const dx = c[0] - p[0], dy = c[1] - p[1], d = Math.hypot(dx, dy), a = (d * d + l * l - q * q) / (2 * d), h2 = l * l - a * a; if (h2 < 0) return null; const h = side * Math.sqrt(h2); return [p[0] + (a * dx - h * dy) / d, p[1] + (a * dy + h * dx) / d]; }
 
-const FIELDS = { turn: 'who axis speed pivot by', gear: 'who from teeth belt axis pivot phase', crank: 'crank rod piston radius long axis along pivot speed start by', linkage: 'from pin rod joint rocker pivot axis', explode: 'who axis gap' };
+const FIELDS = { turn: 'who axis speed pivot by', gear: 'who from teeth belt axis pivot phase', crank: 'crank rod piston radius long axis along pivot speed start by', linkage: 'from pin rod joint rocker pivot axis', explode: 'who axis gap', ride: 'who on along at' };
 const specOf = (parts, n) => { for (const p of parts || []) { if (p.name === n) return p.is === 'group' ? (p.parts || []).find((q) => q.is === 'gear') : p; const q = specOf(p.parts, n); if (q) return q; } };
 
 /** wraps a thing's model: its own update first, then the drives in the order they are written. cast: for "by", another thing whose run drives this one */
@@ -48,6 +48,12 @@ export function mech(a, cast = {}) {
     linkage(d) {
       const F = part(d.from), R = part(d.rod), K = part(d.rocker), ax = axis(d), p0 = V(...(d.pin || fail('"pin": where the rod sits on the driver'))), j0 = V(...(d.joint || fail('"joint": where the rod meets the rocker'))), c = centre(K, d.pivot), l = p0.distanceTo(j0), q = c.distanceTo(j0), A = two(p0, d), B = two(j0, d), O = two(c, d), side = Math.sign((O[0] - A[0]) * (B[1] - A[1]) - (O[1] - A[1]) * (B[0] - A[0])) || 1, F0 = frame(F).invert(), ang = (u, v) => Math.atan2(v[1] - u[1], v[0] - u[0]);
       return () => { const P = p0.clone().applyMatrix4(frame(F).multiply(F0)), a2 = two(P, d), J = meet(a2, l, O, q, side) || fail(`the rod (${l.toFixed(3)} m) cannot reach the rocker all the way round: a longer rod or rocker, or a shorter crank`); shift(R, about(p0, ax, ang(a2, J) - ang(A, B), P)); const g = ang(O, J) - ang(O, B); turns[d.rocker] = Math.atan2(Math.sin(g), Math.cos(g)) / TAU; shift(K, about(c, ax, g)); };
+    },
+    ride(d) {
+      const F = part(d.who), D = part(d.on), up = V(...(d.along || [0, 1, 0])).normalize(), B = box(F), half = B.getSize(V()).multiplyScalar(0.5);
+      const tip = d.at ? V(...d.at) : B.getCenter(V()).addScaledVector(up, -(Math.abs(up.x) * half.x + Math.abs(up.y) * half.y + Math.abs(up.z) * half.z)), ray = new THREE.Raycaster();
+      // shortcut: one point touches, so a wide roller cuts into steep slopes; sweep its outline if that shows
+      return () => { D.updateWorldMatrix(true, true); const W = root.matrixWorld, from = tip.clone().addScaledVector(up, 100).applyMatrix4(W); ray.set(from, up.clone().negate().transformDirection(W)); const hit = ray.intersectObject(D, true)[0]; if (!hit) return; shift(F, new THREE.Matrix4().makeTranslation(...up.clone().multiplyScalar(hit.point.applyMatrix4(W.clone().invert()).sub(tip).dot(up)).toArray())); };
     },
     explode(d) {
       let W = d.who; if (!W) { let q = root.children[0]; while (q.children.length === 1 && !q.isMesh) q = q.children[0]; W = q.children.filter((o) => !o.isLight); if (W.length < 2) fail('explode: this object is one piece, it cannot come apart'); W.forEach((o) => rest.has(o) || rest.set(o, [o.position.clone(), o.quaternion.clone(), o.scale.clone()])); } else W = [].concat(W).map(part);
@@ -87,5 +93,7 @@ export function test(assert) {
   near(d[0], 0.1); near(d[1], -0.05, 1e-6, 'half as fast, the other way'); near(d[2], 0.1 / 3, 1e-6, 'a belt keeps the sense'); near(mod(s0[1] - Math.PI, TAU / 24), TAU / 48, 1e-6, 'a tooth must face a gap');
   assert.throws(() => mech(thing({ parts, mech: a.c.mech.slice(0, 2) }, [['g1', [0, 0, 0]], ['g2', [0.5, 0, 0]]])), /mesh at 0.36/);
   a = thing({ mech: [{ is: 'turn', who: 'c' }, { is: 'linkage', from: 'c', pin: [0.1, 0, 0], rod: 'r', joint: [0.5, 0.3, 0], rocker: 'k', pivot: [0.5, 0, 0] }] }, [['c', [0, 0, 0]], ['r', [0.1, 0, 0]], ['k', [0.5, 0, 0]]]); M = mech(a); let sw = [9, -9]; for (let i = 0; i <= 72; i++) { pose(a, M, 0, 0, i / 72); const J = M.part('k').localToWorld(V(0, 0.3, 0)); near(J.distanceTo(M.part('r').localToWorld(V(0.4, 0.3, 0))), 0, 1e-6, 'the linkage came apart'); sw = [Math.min(sw[0], a.obj.userData.turns.k), Math.max(sw[1], a.obj.userData.turns.k)]; } assert(sw[1] - sw[0] > 0.05 && sw[1] - sw[0] < 0.5, 'a rocker swings');
+  a = thing({ mech: [{ is: 'turn', who: 'c' }, { is: 'ride', who: 'f', on: 'c' }] }, [['c', [0, 0, 0], [0.05, 0, 0]], ['f', [0, 0.5, 0]]]); a.M = { update: (k) => (a.spinner.getObjectByName('c').position.x = k) }; M = mech(a);
+  const lift = (...q) => { pose(a, M, ...q); return M.part('f').position.y; }; near(lift(0, 0, 0), 0.1, 1e-6, 'it sits on the cam'); near(lift(0, 0, 0.25), 0.15, 1e-6, 'the long side lifts it'); near(lift(0, 0, 0), 0.1, 1e-6, 'and lets it down'); near(lift(1, 0, 0), 0.5, 1e-6, 'the driver slid away: it stays where it was built');
   a = thing({ mech: [{ is: 'turn', who: 'w', speed: 1 }, { is: 'explode', axis: 'y', gap: 0.3 }] }, [['w', [0, 0, 0], [2, 0, 0]], ['v', [0, 0.2, 0]]], 'prop'); M = mech(a); const mid = () => M.part('w').localToWorld(V(2, 0, 0)), m0 = mid(); pose(a, M, 0, 0, 0.3); near(mid().distanceTo(m0), 0, 1e-6, 'a downloaded wheel turns about its middle'); pose(a, M, 1, 0, 0); near(at('v', M).y - 1.2, 0.15); near(mid().y - m0.y, -0.15); pose(a, M, 0, 0, 0); near(mid().distanceTo(m0), 0, 1e-6, 'and it goes together again');
 }

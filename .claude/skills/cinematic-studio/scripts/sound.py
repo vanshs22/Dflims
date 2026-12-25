@@ -57,7 +57,8 @@ def whistle(d=1.6, **_): t = t_(d); f = 900 + 1500 * (t / d) ** 2; return fade(u
 def tink(d=.45, f=3100, **_): t = t_(d); return unit(sum(a * np.sin(2 * np.pi * f * m * t) * np.exp(-t * k) for a, m, k in ((1, 1, 14), (.6, 2.76, 22), (.35, 5.4, 34))) * np.minimum(1, t / .0008))
 def clink(d=.7, **_): return stack(d, (0, .8 * tink(.3, 4200)), (.13, .45 * tink(.25, 4600)), (.22, .25 * tink(.2, 4400)))   # a coin settling on stone
 def crack(d=.5, **_): t = t_(d); return unit(band(noise(d), 1200, 7000) * np.exp(-t * 60) + .8 * low(noise(d), 500) * np.exp(-t * 14) + .7 * np.sin(2 * np.pi * 55 * t) * np.exp(-t * 7))
-MINE = dict(blast=blast, thump=thump, rip=rip, hiss=hiss, squash=squash, creak=creak, crackle=crackle, riser=riser, wind=wind, flutter=flutter, whistle=whistle, tink=tink, clink=clink, crack=crack, **foley_synth.SOUNDS)
+def click(d=.06, **_): return stack(d, (0, unit(band(noise(.012), 1500, 8000) * np.exp(-t_(.012) * 450))), (.001, .5 * tink(.05, 2300)))   # a pin, latch or switch seating
+MINE = dict(click=click, blast=blast, thump=thump, rip=rip, hiss=hiss, squash=squash, creak=creak, crackle=crackle, riser=riser, wind=wind, flutter=flutter, whistle=whistle, tink=tink, clink=clink, crack=crack, **foley_synth.SOUNDS)
 BEDS = ('pulse', 'flatline', 'ecg', 'squelch')   # run under the voice, not on top of it
 VOICE = ('highpass=f=80,equalizer=f=220:t=q:w=1:g=1.5,equalizer=f=3200:t=q:w=1:g=2.5,deesser,'
          'acompressor=threshold=0.089:ratio=3:attack=10:release=120:makeup=1.4:knee=4')

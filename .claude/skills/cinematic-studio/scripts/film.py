@@ -25,7 +25,7 @@ from pathlib import Path
 import math
 SKILL = Path(__file__).resolve().parent.parent; ROOT = Path.cwd().resolve()
 STUDIO = next((p / 'work/studio/zackd' for p in [ROOT, *ROOT.parents] if (p / 'work/studio/zackd').is_dir()), None)
-LAYERED = ('blast', 'thump', 'rip', 'hiss', 'squash', 'creak', 'crackle', 'riser', 'inhale', 'bubbles', 'gulp', 'sizzle', 'thud', 'rumble', 'heartbeat', 'heartbeat_fast', 'swallow', 'wind', 'flutter', 'whistle', 'tink', 'clink', 'crack', 'squelch', 'pulse', 'flatline', 'clack', 'tear', 'xray', 'ecg', 'tray')   # made by sound.py and the engine's mixer
+LAYERED = ('blast', 'thump', 'rip', 'hiss', 'squash', 'creak', 'crackle', 'riser', 'inhale', 'bubbles', 'gulp', 'sizzle', 'thud', 'rumble', 'heartbeat', 'heartbeat_fast', 'swallow', 'wind', 'flutter', 'whistle', 'tink', 'clink', 'crack', 'click', 'squelch', 'pulse', 'flatline', 'clack', 'tear', 'xray', 'ecg', 'tray')   # made by sound.py and the engine's mixer
 WEAK = set('a an the his her its their your my our this that of to in on at by for from with and but so or as was is are it he she they who than'.split())
 FILLER = ('did you know', 'in this video', "let's dive", 'lets dive', 'welcome back', 'have you ever wondered', 'basically', 'fascinating', 'incredible', 'amazing')
 SHAPES = {'case': ('case', 'Strange case'), 'belief': ('how-it-works', 'Wrong belief'), 'what-if': ('what-if', 'What if'), 'how-it-works': ('how-it-works', 'How it works'), 'journey': ('case', 'Journey'), 'true-event': ('true-event', 'True event'), 'comparison': ('what-if', 'Comparison')}   # name: (nearest starter, its heading in story.md)

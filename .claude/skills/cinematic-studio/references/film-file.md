@@ -50,7 +50,7 @@ Which parts touch, hold or drive each other is not written here but as `rules` i
   - `nerve` `artery` `vein` `airway`: of (a person), path (places on the body), branches, squeezeAt. Seen only through open skin.
   - `ball` `box` `cylinder` `ring` `cone` `arrow` `pencil` (for showing how small something is): color, size, at, hidden. `stick: "man.kneeR"` makes it, or any `ready` or `build` object, ride on a place (`man.handR`: in the hand); `at` is then the distance from it.
   - `planet`: kind (earth moon mars jupiter sun), size (1 = 1 m across), at. `fill` 1 puts its light out; the Earth then shows its city lights. `orbit` {r, speed (rounds a second), start and lean in degrees} makes it circle `at`; the act `fly` lets it go in a straight line.
-  - `lock`: a cut-open pin lock. `fill` 0 no key, 1 key in, 2 turned. `"wrong": true` cuts the key wrong: the pins miss the line and it glows red.
+  - `lock`: a cut-open pin lock. `fill` 0 no key, 1 key in, 2 turned. `"wrong": true` cuts the key wrong: the pins miss the line and it glows red. Its parts are listed under "Part names".
   - `helmet`: a glass bubble helmet, `stick: "man.head"`; `fill` mists it.
   - `ready`: a finished object, `"model": "printing-press"`. `"words": {"card": "163 marks"}` fills in its named labels, and the action `write` (`part`, `to`) changes them on a word: a price that jumps on the card itself says more than large text above it. `film.py list` says which there are, how large, and what `fill`, `run` and `flow` do to each. `at` is the spot on the floor. Look here first.
   - `stream`: many copies of a finished object flying from `at` to `to`: `{"is": "stream", "model": "banknote", "at": [1.6, 0.4, 0.3], "to": [0, 0.2, 0], "count": 40, "each": 0.4, "spread": 0.25, "arc": 0.4}`; the action `flow` starts it. For money pouring in, books, coins, letters.
@@ -106,7 +106,7 @@ Which parts touch, hold or drive each other is not written here but as `rules` i
 - `big`: `size` is the letter height in pixels (default 250). {"text": "20×", "on", "for", "size"} or {"count": [1, 5], "label": "WEEK", "over"}: large yellow text for the one number worth seeing. {"gauge": 20, "text": "up to", "base": "normal sneeze", "on", "over", "for"}: a column that climbs from 1 to 20 times something people know.
 - `music`: {"level": 0.6, "on"} or {"play": "assets/music/x.mp3", "on"}: the score rises, falls or changes with the story.
 - `tag`: "BMJ Case Reports, 2023" or {"text", "on", "for"}: a small note at the top.
-- `sfx`: [{"play": "pop-small-in", "on": "word"}]. `quiet`: true, or {"on", "for"}: the music drops out before a big moment. `sfx` also takes `gain`, `dur`, `pan` or `from` (a place; the sound comes from there). Layered sounds made by the skill: blast thump rip hiss squash creak crackle riser (a rising swell: end it on the reveal word), and with `dur`: wind (rises then holds: a fall), flutter (a flat thing tumbling), whistle (a dive); short: tink, clink, crack (a hit). Which sound for which moment: references/sound.md.
+- `sfx`: [{"play": "pop-small-in", "on": "word"}]. `quiet`: true, or {"on", "for"}: the music drops out before a big moment. `sfx` also takes `gain`, `dur`, `pan` or `from` (a place; the sound comes from there). Layered sounds made by the skill: blast thump rip hiss squash creak crackle riser (a rising swell: end it on the reveal word), and with `dur`: wind (rises then holds: a fall), flutter (a flat thing tumbling), whistle (a dive); short: click (a pin, latch or switch seating), tink, clink, crack (a hit). Which sound for which moment: references/sound.md.
 
 Places on a person: head brain face eyes mouth neck chest heart belly back spine spinelow body, and with L or R: shoulder elbow wrist hand hip thigh knee kneeside calf shin ankle foot heel sole toe1..toe5, cheek neckside. Also nose nosein mouthin throat throatback windpipe windpipelow neckfront lungs.
 Poses: drive drive_inhale drive_sneeze shrug hold_up stand sit sit_crossed sit_lean rub_foot hop think point hands_up reach kneel lie walk inhale sneeze brace ache (a hand on a sore belly) hurt (upright, head a little down: use with `reveal` + `press`).
@@ -156,6 +156,23 @@ A light bulb that lights (`fill` 1):
 - Put a person next to it (hand, face, body) at least once: it tells the size and why it matters.
 - Put it in its place: `room` or a wall part behind it. An object alone on plain colour is a diagram.
 
+## Part names
+
+`thing.part` (scene `rules`, `glow`, `look`, `callout`, `cut`, `mech`) takes these names:
+
+| thing | parts |
+|---|---|
+| `lock` | `body` (housing), `barrel` (turns), `key`, `pin1`-`pin5` (lower), `driver1`-`driver5` (upper), `spring1`-`spring5`, `line` (shear line). Numbered left to right as seen from the front |
+| `helmet` | `glass`, `mist`, `ring`, `seal` |
+| `planet` | `globe`, `clouds` (earth only) |
+| `scalpel` | `blade`, `handle` |
+| `grasper` | `jaw1`, `jaw2` |
+| `build`, `stream`, `ready` | the `name` you give a part or group. `repeat` numbers them: `bolt`, `bolt2`, `bolt3` |
+| `prop` | the mesh or node names inside the model; a wrong name in `mech` or `cut` lists them |
+| `custom` | the `name` you set on an object in your file |
+
+Unnamed parts cannot be pointed at.
+
 ## Machines that work
 `"mech"` on a `build`, `prop`, `custom` or `ready` thing makes its named parts drive each other. It is a list, worked from top to bottom, and it moves when the thing is told to `run` (`speed` in turns a second; `"run": 0.3` in the cast starts it at once) and stops with `stop`. Never key such motion by hand. Place the parts as they stand at the start, in the thing's own metres. In a downloaded `prop` the names are those of its meshes (a wrong name lists them); `"who": "*"` is the whole model, and a part turns about its middle unless `pivot` [x, y, z] is given. `axis` is x, y or z (z, the default, faces the camera).
 
@@ -167,6 +184,7 @@ A light bulb that lights (`fill` 1):
 | turning into sliding: engine, pump, press | `crank`: `radius` of the crank pin, `long` rod between its two pins. Draw it at top dead centre: pin, rod and piston in line `along` the slide ([0, 1, 0]). Stroke = 2 x `radius` |
 | turning into swinging: wiper, pump jack, walking leg | `linkage`: `pin` on the driver, `joint` between rod and rocker, both [x, y, z] as drawn; the rocker turns about its own `at`, or `pivot` |
 | one thing driving another thing | `"by": "engine"` on a `turn` or `crank`: it takes the run of that thing |
+| a follower kept on a surface: valve on a cam, pin on a key's teeth, wheel on a track | `ride`: `who` moves along `along` [x, y, z] (default up) so it stays on `on`, whatever `on` does (turned by an earlier line, slid by `to` and `fill`). The shape is read from `on`'s own mesh: draw a cam or toothed bar as an `outline` part. `at` is the touching point on `who` at the start (default: its lowest end). Over empty space `who` stays where built. One point touches. `{"is": "ride", "who": "valve", "on": "cam"}`, written after the line that turns the cam |
 | water, oil, gas, charge going somewhere | a `pathflow` thing: arrows along `path`. Only a wire that glows: a `tube` part with `flow` |
 | what is inside, while it works | `cut` with `"part": "block"` (one name or a list): only the housing is sliced, with a painted cut face; the moving parts stay whole. Without `part` everything is cut. Closed meshes only |
 | what it is made of | `explode` and the act `fill` (1 apart, 0 together again): `who` a list (all pieces if left out), `gap` metres, `axis` to line them up, no axis = outwards. A part with its own special way out: its `to` |

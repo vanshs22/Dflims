@@ -18,14 +18,14 @@ export function grasper(c = {}) {
     o.moveTo(X(0.002), 0); o.bezierCurveTo(X(h * 0.7), -H * 0.3, X(h), -H * 0.65, X(h), -H); o.quadraticCurveTo(X(h), -H - 0.016, X(h - 0.012), -H - 0.022);
     o.quadraticCurveTo(X(h + 0.016), -H - 0.026, X(h + 0.015), -H + 0.004); o.bezierCurveTo(X(h + 0.015), -H * 0.55, X(h * 0.8 + 0.014), -H * 0.2, X(0.014), 0.006); o.closePath();
     mesh(solid(o, 0.016, 0.0035), jaw, p);
-    const tip = new THREE.Object3D(); tip.position.set(X(h), -H, 0); p.add(tip); tips.push(tip);
+    const tip = new THREE.Object3D(); tip.position.set(X(h), -H, 0); p.add(tip); tips.push(tip); p.name = s > 0 ? 'jaw1' : 'jaw2';
     return p;
   });
   const rod = (r, len, at, m = body) => (mesh(new THREE.CylinderGeometry(r, r, len, 24), m, tool).position.y = at);
   mesh(new THREE.CylinderGeometry(0.0075, 0.0075, 0.03, 20).rotateX(Math.PI / 2), dark, tool).position.set(...hinge, 0);
   rod(0.014, 0.05, H + 0.028); rod(0.0165, 0.012, H + 0.058, dark); rod(0.0125, 0.8, H + 0.46);
   for (const k of [0.2, 0.23]) rod(0.0135, 0.008, H + k, dark);
-  return { group, tips, mats: [body, jaw], update(open = 0) { jaws.forEach((p, i) => (p.rotation.z = (i ? -1 : 1) * 0.42 * open)); } };
+  return { group, tips, mats: [body, jaw], part: (n) => group.getObjectByName(n), update(open = 0) { jaws.forEach((p, i) => (p.rotation.z = (i ? -1 : 1) * 0.42 * open)); } };
 }
 
 /** a steel instrument tray, its floor at local y = 0; inside 0.36 x 0.24 m. Beads "fall" "onto" [x, y of the tray, z] with "stay": true */
