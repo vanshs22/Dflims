@@ -2,6 +2,7 @@
 // It is built as two pieces of the same ring list, because the tissue shader knows one pinch per piece and a clamp needs two. The joint shares its ring, so there is no seam.
 import * as THREE from 'three';
 import { gut } from './gut.js';
+import { THIN } from './bio_shaders.js';
 
 // [x, y, z, radius of the hollow], in units; film metres = units x "unit"
 const LINE = [
@@ -19,7 +20,7 @@ const mix = (a, b, k) => a + (b - a) * k, smooth = (x) => { x = Math.min(1, Math
 
 /** c = { unit: metres per unit (0.24: bowel 5 cm, whole tract 2.5 m tall; "at" is its middle), wall (0.076 units), window: degrees (130), fluid: how full the stomach is (0.4) } */
 export function giTract(c = {}) {
-  const S = c.unit ?? 0.24, W = c.wall ?? 0.076 * S, face = new THREE.Vector3(0, 0, 1);
+  const S = c.unit ?? 0.24, W = c.wall ?? 0.076 * S, PRESSED = W * THIN * (1 - 0.55 * GRIP) /* one wall once clamped */, face = new THREE.Vector3(0, 0, 1);
   const curve = new THREE.CatmullRomCurve3(LINE.map(([x, y, z]) => new THREE.Vector3(x, y, z).multiplyScalar(S)), false, 'centripetal'); curve.arcLengthDivisions = 4000;
   // share of the length at each point of LINE, then the radius between them without overshoot (monotone cubic)
   const lens = curve.getLengths(), total = lens[lens.length - 1], U = LINE.map((_, i) => lens[Math.round((i / (LINE.length - 1)) * 4000)] / total), Rs = LINE.map((q) => q[3] * S);
@@ -57,16 +58,16 @@ export function giTract(c = {}) {
     sync(t); let u = travelled(b, t); const g = gripOf(b, t); if (g) { if (u > site[g.i].u + 0.02) throw new Error(`"clamp": ${b.a.n} is already past its coil; end its "travel" at "${g.i ? 'clampB' : 'clampA'}"`); u = mix(u, site[g.i].u, smooth(g.k * 2)); }
     const p = curve.getPointAt(u), T = curve.getTangentAt(u), r = getRadiusAt(u), piece = pieceOf(u), f = { u, p }, dir = down.clone().addScaledVector(T, -down.dot(T)).normalize();
     if (g) dir.lerp(into[g.i].clone().negate(), smooth(g.k)).normalize();
-    const wall = parts[piece].moved(p.clone().addScaledVector(dir, r), f), centre = parts[piece].moved(p, f), out = wall.clone().sub(centre), q = 1 - 0.55 * GRIP;
-    // free: resting a little sunk into the wall. Clamped: exactly wall / 2 + its radius from the contact
-    const deep = mix(b.r * (1 - SINK), b.r - (q - 0.5) * W, g ? g.k : 0);
+    const wall = parts[piece].moved(p.clone().addScaledVector(dir, r), f), centre = parts[piece].moved(p, f), out = wall.clone().sub(centre);
+    // free: resting a little sunk into the wall. Clamped: on the lining, so only the two squeezed walls are between the beads
+    const deep = mix(b.r * (1 - SINK), b.r, g ? g.k : 0);
     return { u, pos: wall.addScaledVector(out.normalize(), -deep), piece, dir };
   }
 
   // ── what flies up when a bead lands in the stomach ──
   const fluid = parts[0].group.getObjectByName('fluid'), N = 26, wet = fluid && fluid.material.clone(); let drops, ripples;
   if (fluid) {
-    Object.assign(fluid.material, { color: new THREE.Color('#D98200'), roughness: 0.03, opacity: 0.6, depthWrite: false });
+    Object.assign(fluid.material, { color: new THREE.Color('#D98200'), roughness: 0.03, opacity: 0.36, depthWrite: false });
     wet.opacity = 0.9; drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), wet, N * 2); drops.frustumCulled = false;
     ripples = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.07, 8, 48), wet); m.rotation.x = Math.PI / 2; m.visible = false; group.add(m); return m; }); group.add(drops);
   }
@@ -95,7 +96,7 @@ export function giTract(c = {}) {
     group.updateWorldMatrix(true, false); const t = now ?? 0, on = Object.values(beads).filter((b) => b.keys.length && t >= b.keys[0].t);
     const travellers = on.map((b) => { const q = place(b, t), g = gripOf(b, t), held = g && g.k > 0.98, x = group.worldToLocal(b.a.obj.getWorldPosition(local.clone()));
       const centre = curve.getPointAt(q.u), wall = parts[q.piece].moved(centre.clone().addScaledVector(q.dir, getRadiusAt(q.u)), { u: q.u, p: centre });
-      return { name: b.a.n, u: +q.u.toFixed(4), loop: sectionOf(q.u), contact_dist: +x.distanceTo(held ? contact : wall).toFixed(5), limit: +(held ? W * 0.5 + b.r + 0.001 : b.r * 1.1).toFixed(5) }; });
+      return { name: b.a.n, u: +q.u.toFixed(4), loop: sectionOf(q.u), contact_dist: +x.distanceTo(held ? contact : wall).toFixed(5), limit: +(held ? PRESSED + b.r + 0.001 : b.r * 1.1).toFixed(5) }; });
     return { junctions: seams(), travellers, pulling: clampAt(t) > 0, clamped: clampAt(t) > 0.98 && travellers.length > 1 && travellers.every((q) => q.contact_dist <= q.limit) };
   };
 
@@ -123,7 +124,9 @@ export function giTract(c = {}) {
       a.tr.pos.key(t, d, a.tr.pos.now(t));   // the camera reads from this that it moves
       if (!before) { const own = a.tr.pos.at.bind(a.tr.pos), t0 = t; a.tr.pos.at = (x) => { if (x < t0) return own(x); group.updateWorldMatrix(true, false); return group.localToWorld(place(b, x).pos).toArray(); }; }
     },
-    update(fill, t = 0) { now = null; sync(t); splash(t); sync(t); spots.hole.position.copy(parts[torn].part('hole').position); },
+    update(fill, t = 0) { now = null; sync(t); splash(t); sync(t);
+      const on = Object.values(beads).filter((b) => b.keys.length && t >= b.keys[0].t); for (let i = 0; i < 2; i++) { const p = on[i] && place(on[i], t).pos; parts.forEach((q) => q.uniforms.uBeads.value[i].set(p?.x ?? 0, p?.y ?? 0, p?.z ?? 0, p ? on[i].r : 0)); }
+      spots.hole.position.copy(parts[torn].part('hole').position); },
     prepass: parts[0].prepass && ((r, cam) => parts.forEach((p) => p.prepass(r, cam))),
   };
   group.userData.tract = O; O.update(0, 0);

@@ -634,6 +634,7 @@ def gut_test(three):
           const covered = () => { const p = mesh.geometry.attributes.position.array, c = U.uTearC.value; for (let i = 0; i < p.length; i += 3) if (Math.hypot(p[i] - c.x, p[i + 1] - c.y, p[i + 2] - c.z) < 0.04) return true; return false; };
           const n = mesh.geometry.attributes.position.count;
           for (const v of ['peristalsis', 'ischemia', 'tear']) O.key(v, 1, 1, 1); O.key('pinch', 1, 1, 1, { toward: [0.3, 0, 0] }); O.update(0, 3);
+          assert(U.uBeads.value.every((b) => b.w === 0), 'a tube without beads is shaded as if one lay in it');
           assert(U.uWaveAmp.value > 0 && U.uIschemia.value === 1 && U.uPinchAmt.value === 1 && U.uShift.value > 0 && U.uTearR.value > 0);
           assert(U.uTearC.value.z > 0 && mesh.geometry.attributes.position.count > n && covered(), 'the tear is not on whole wall facing the lens');
           O.update(0, 0); assert(U.uTearR.value === 0 && U.uIschemia.value === 0);
@@ -647,7 +648,7 @@ def gut_test(three):
           const see = (t) => { for (const q of [a, b]) q.obj.position.set(...q.tr.pos.at(t)); G.update(0, t); return G.group.userData.probe(); };
           for (let t = 0; t <= 9; t += 0.1) for (const q of see(t).travellers) assert(q.contact_dist <= q.limit, JSON.stringify([t, q]));
           assert(see(0).junctions.every((q) => q.gap < 1e-4), JSON.stringify(see(0).junctions)); const mid = see(5).travellers; assert(mid[0].loop !== mid[1].loop && !see(8.5).clamped);
-          const end = see(12); assert(end.clamped && Math.abs(end.travellers[0].contact_dist - W / 2 - 0.026) < 1e-3, JSON.stringify(end)); b.obj.position.x += 0.02; assert(!G.group.userData.probe().clamped, 'a bead that drifts must show');
+          const end = see(12); assert(end.clamped && Math.abs(end.travellers[0].contact_dist - W * 0.232 - 0.026) < 1e-3, JSON.stringify(end)); b.obj.position.x += 0.02; assert(!G.group.userData.probe().clamped, 'a bead that drifts must show');
           G.key('tear', 9.5, 0.5, 1); G.update(0, 12); assert(G.part('hole').position.distanceTo(G.parts[0].part('hole').position) < 1e-9 && G.part('hole').position.length() > 0.1, 'a "leak" cannot ride on a tract tear');
           for (const p of G.parts) p.rings.forEach((f, i) => { const g = p.rings[i + 1]; if (g) assert(f.T.angleTo(g.T) / f.p.distanceTo(g.p) * (f.r + W) < 1.02, `the wall folds into itself at ${f.u}`); });""".replace('THREE_URI', three.as_uri())
         subprocess.run(['node', '--input-type=module', '-e', js], cwd=d, check=True)
