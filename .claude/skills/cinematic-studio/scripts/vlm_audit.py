@@ -49,8 +49,17 @@ medical animation on short video; 8 means a viewer would not notice it was made 
 
 def video_of(P, video=None):
     v = Path(video) if video else next((x for x in (P / 'renders/final.mp4', P / 'renders/preview.mp4') if x.exists()), None)
-    if not v or not v.exists(): sys.exit('no render yet')
+    clean = P / 'review/qa_contact_clean.png'   # before the long render the contact sheet is what gets judged
+    if not video and clean.exists() and (not v or clean.stat().st_mtime > v.stat().st_mtime): v = clean
+    if not v or not v.exists(): sys.exit('no render yet: run film.py contact first')
     return v.resolve()
+
+
+def keys_of(P, video):
+    """answers hold for this render, or for a contact sheet made after the last film.json edit"""
+    clean, film = P / 'review/qa_contact_clean.png', P / 'film.json'
+    fresh = clean.exists() and film.exists() and clean.stat().st_mtime >= film.stat().st_mtime
+    return {key_of(video)} | ({key_of(clean)} if fresh else set())
 
 def key_of(video): return hashlib.sha256(video.read_bytes()).hexdigest()[:16]
 
@@ -65,7 +74,7 @@ def frame(video, t):
 def strip(P, video, out):
     """-> what to tell the reader about the picture"""
     clean = P / 'review/qa_contact_clean.png'
-    if clean.exists() and clean.stat().st_mtime >= video.stat().st_mtime:
+    if clean.exists() and (video == clean.resolve() or clean.stat().st_mtime >= video.stat().st_mtime):
         Image.open(clean).convert('RGB').save(out); return ''
     seconds = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(video)], capture_output=True, text=True, check=True).stdout)
     F = [frame(video, seconds * (i + 0.5) / FRAMES) for i in range(FRAMES)]; h = F[0].height
@@ -99,11 +108,11 @@ def prepare(P, video):
 
 def score(P, video):
     """-> (fails, metrics)"""
-    d = P / 'review/vlm'; key = key_of(video); bad, J = [], {}
+    d = P / 'review/vlm'; keys = keys_of(P, video); bad, J = [], {}
     for n in ('questions', 'pass1', 'pass2'):
         try: J[n] = json.loads((d / f'{n}.json').read_text()); assert isinstance(J[n], dict)
         except (OSError, ValueError, AssertionError): bad.append(f'{n}.json missing or not JSON: run vlm_audit.py prepare, then two fresh agents'); continue
-        if J[n].get('video') != key: bad.append(f'{n}.json is stale: it answers another video')
+        if J[n].get('video') not in keys: bad.append(f'{n}.json is stale: it answers another video')
     if bad: return bad, dict(vlm_recall=None, craft=None)
     try:
         Q, A = J['questions']['questions'], J['pass2']['answers']; recall = sum(A.get(q) is True for q in Q) / len(Q)
