@@ -210,12 +210,45 @@ BLUR = '''    const RATE = +(new URLSearchParams(location.search).get('fps') || 
 
 def sync(P):
     for f in [*(SKILL / 'overlay').glob('*.js'), SKILL / 'overlay/ready.json']: shutil.copy(f, P / 'src/core' / f.name)
+    post_chain(P)
     shutil.copy(SKILL / 'template/shots.js', P / 'src/shots.js'); m = P / 'src/main.js'; t = m.read_text()   # motion blur: only where something moves fast, never across a cut, as long as half a picture
     m.write_text(re.sub(r'(    const RATE = .*\n)?    OP\.draw = BLUR < 2.*', lambda _: BLUR, t).replace(' drawCaption(t);', ' drawCaption(window.__capT ?? t);'))   # words stay sharp
     m = P / 'src/core/captions.js'; m.write_text(m.read_text().replace(*CAPEND).replace('ctx.translate(540, CAP.y)', 'ctx.translate(540, window.__capY?.(c.s) ?? CAP.y)'))
-    m = P / 'tools/capture.mjs'; m.write_text(m.read_text().replace(*NOHANG) if NOHANG[1] not in m.read_text() else m.read_text())
+    m = P / 'tools/capture.mjs'; t = capture_patch(m.read_text()); m.write_text(t if NOHANG[1] in t else t.replace(*NOHANG))
     m = P / 'src/core/moods.js'; t = m.read_text()
     if 'MOODS' not in t: m.write_text(t.replace('t * f * 2.7', 't * f * 0.43') + '\nexport { P as MOODS };\n')   # a tremble no picture rate can show only flickers
+
+# the new post chain: the pinned libraries, the import map, and main.js takes its engine from postfx.js
+IMPORTS = ('"three/addons/":"./vendor/addons/"', '"three/addons/":"./vendor/addons/","three/examples/jsm/":"./vendor/addons/","postprocessing":"./vendor/libs/postprocessing.js","n8ao":"./vendor/libs/n8ao.js","three-good-godrays":"./vendor/libs/three-good-godrays.js"')
+ENGINE = ("import { makeEngine, RES, AA } from './core/engine.js';", "import { RES, AA } from './core/engine.js';\nimport { makeEngine } from './core/postfx.js';")
+
+# without a GPU: a real window on a virtual screen with Mesa's llvmpipe, much faster than headless SwiftShader; with GPU=1: Vulkan
+CHROME_RUN = '''const soft = !!process.env.SOFTWARE_GL;   // cinematic-studio
+  const argv = [soft ? '--use-angle=gl' : '--headless=new', ...(process.env.GPU === '1' ? ['--use-angle=vulkan', '--enable-features=Vulkan'] : []), '--remote-debugging-port=0', `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check',
+    '--hide-scrollbars', '--window-size=1080,1920', '--ignore-gpu-blocklist', ...(process.env.ALLOW_SWIFTSHADER === '1' ? ['--enable-unsafe-swiftshader'] : []), ...(process.getuid?.() === 0 ? ['--no-sandbox'] : []), '--disable-background-timer-throttling', '--disable-renderer-backgrounding', 'about:blank'];
+  const chrome = soft ? spawn('xvfb-run', ['-a', '-s', '-screen 0 1920x2160x24', CHROME, ...argv], { stdio: 'ignore', detached: true, env: { ...process.env, LIBGL_ALWAYS_SOFTWARE: '1' } }) : spawn(CHROME, argv, { stdio: 'ignore' });
+  chrome.on('error', (e) => { console.error(`cannot start ${soft ? 'xvfb-run (install xvfb, or set GPU=1)' : CHROME}: ${e.message}`); process.exit(1); });
+  const kill = (sig) => { try { soft ? process.kill(-chrome.pid, sig) : chrome.kill(sig); } catch {} };   // the whole group: xvfb-run, its screen and the browser
+  process.on('exit', () => kill('SIGTERM'));'''
+# the picture must not come from SwiftShader unless asked for
+WHICH_GL = '''const gpu = await ev("(() => { const g = document.createElement('canvas').getContext('webgl2'); return String(g?.getParameter(g.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL)) })()");
+  if (/SwiftShader|^undefined|^null/.test(gpu) && process.env.ALLOW_SWIFTSHADER !== '1') { kill('SIGKILL'); throw new Error(`renderer is "${gpu}", not llvmpipe or a GPU: install xvfb and Mesa, or set ALLOW_SWIFTSHADER=1`); }
+  '''
+
+def capture_patch(t):
+    if '// cinematic-studio' in t: return t
+    t, a = re.subn(r"const chrome = spawn\(CHROME, \['--headless=new'.*?\{ stdio: 'ignore' \}\);", lambda _: CHROME_RUN, t, flags=re.S)
+    t, b = re.subn(r"(const close = \(\) => \{ try \{ ws\.close\(\); \} catch \{\} )chrome\.kill\('SIGKILL'\); setTimeout\(\(\) => \{", lambda m: WHICH_GL + m[1] + "kill('SIGTERM'); setTimeout(() => { kill('SIGKILL');", t)
+    if (a, b) != (1, 1): raise SystemExit('patch failed: capture.mjs (different zip version?)')
+    return t
+
+def post_chain(P):
+    from fetch_libs import fetch
+    shutil.copytree(fetch(STUDIO), P / 'vendor/libs', dirs_exist_ok=True)
+    from setup import patch
+    patch(P / 'index.html', *IMPORTS); patch(P / 'src/main.js', *ENGINE)
+
+def software_gl(e): return e.get('GPU') != '1' and sys.platform == 'linux'
 
 # a browser killed for memory never answers: fail instead of waiting for ever
 NOHANG = ('pend.set(i, { res, rej });', "pend.set(i, { res, rej }); setTimeout(() => pend.has(i) && (console.error('the browser stopped answering (out of memory?): run again with JOBS=1'), process.exit(1)), 300000).unref();")
@@ -225,7 +258,7 @@ CAPEND = ('end = T.lines[c.line].end + 0.1;', 'end = Math.min(T.lines[c.line].en
 def run(cmd, P, **env):
     e = {**os.environ, **env}
     if not e.get('CHROME') and Path('/opt/pw-browsers/chromium').exists(): e['CHROME'] = os.path.realpath('/opt/pw-browsers/chromium')
-    if e.get('GPU') != '1': e['SOFTWARE_GL'] = '1'
+    if software_gl(e): e['SOFTWARE_GL'] = '1'
     r = subprocess.run([str(c) for c in cmd], cwd=P, env=e, text=True, capture_output=True)
     if r.returncode or 'boot failed' in r.stderr: raise SystemExit((r.stdout + r.stderr)[-1800:])
     return r.stdout
@@ -236,7 +269,7 @@ def film_video(P, out, qs, fps, draft, a=0, b=None):
     """render in parallel slices (one browser each), then join them with the sound"""
     dur = json.loads((P / 'data/lines.json').read_text())['duration']; n = max(1, int(os.environ.get('JOBS', 2))); b = min(b or dur, dur); f0, frames = round(a * fps), round((b - a) * fps); cut = [(f0 + round(i * frames / n)) / fps for i in range(n + 1)]
     env = {**os.environ, 'QS': f'{qs}&fps={fps}', 'FPS': str(fps)}; env.setdefault('CHROME', os.path.realpath('/opt/pw-browsers/chromium'))
-    if env.get('GPU') != '1': env['SOFTWARE_GL'] = '1'
+    if software_gl(env): env['SOFTWARE_GL'] = '1'
     tmp = P / f"renders/parts-{Path(out).stem}"; tmp.mkdir(parents=True, exist_ok=True); parts = [tmp / f'p{i}.mp4' for i in range(n)]
     ps = [subprocess.Popen(['node', 'tools/capture.mjs', 'video', str(parts[i]), str(cut[i]), str(cut[i + 1])] + (['--draft'] if draft else []), cwd=P, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) for i in range(n)]
     logs = [p.communicate()[0] for p in ps]
@@ -585,6 +618,8 @@ def watch(P, F):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', V, '-vf', f'fps=2,scale=200:-1,tile=12x{-(-int(L["duration"] * 2 + 1) // 12)}', '-frames:v', '1', P / 'review/watch.jpg'], check=True); print(P / 'review/watch.jpg'); print('\n'.join('- BROKEN ' + x for x in bad) or 'NOTHING BROKEN'); print('\n'.join('- look at: ' + x for x in notes)); return bad
 
 def self_test():
+    old = "const chrome = spawn(CHROME, ['--headless=new'], { stdio: 'ignore' });\n  const close = () => { try { ws.close(); } catch {} chrome.kill('SIGKILL'); setTimeout(() => {}); };"; new = capture_patch(old); assert 'xvfb-run' in new and 'ALLOW_SWIFTSHADER' in new and capture_patch(new) == new
+    assert not software_gl({'GPU': '1'})
     assert 'sink' in action_fields()['fall'] and {'gel-block', 'dummy-head'} <= set(json.loads((SKILL / 'overlay/ready.json').read_text()))
     good = {'remember': 'a squeezed nerve goes quiet', 'object': 'the nerve as a cable', 'before': 'foot glows with feeling', 'after': 'foot goes grey and dead', 'sources': ['a', 'b'],
             'scenes': [{'cast': {'man': {'is': 'person', 'model': 'x'}}, 'beats': [{'say': 'If you cross your legs too long, your foot falls asleep.', 'see': 'a man sits, one foot turns grey', 'cam': {'look': 'man'}, 'sfx': [{'play': 'pop', 'on': 0}], 'do': [{'who': 'man', 'act': 'pose', 'to': 'sit', 'on': 'cross'}, {'who': 'man', 'act': 'face', 'to': 'pain'}, {'who': 'man', 'act': 'face', 'to': 'happy'}]}] +
