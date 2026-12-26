@@ -11,7 +11,7 @@ Story first, pictures second, sound third, and nothing is code: one `film.json` 
 
 **Read only what the step in front of you needs.** Do not load all references: it fills your context before the work is done.
 
-**Upgrade status (2026-12-26):** Lighting/workbench patch applied (PCFShadowMap, tighter shadows, workshop bench with window/softbox). Cutaways now use MeshStandardMaterial caps for solid 3D look. Scene-by-scene + shot templates are the required path. Full stencil caps, PBR canvas generators, and clean GLB swallow are next.
+**Upgrade status (2026-12-26):** shadows are now `PCFShadowMap` with a tighter frustum; cutaway caps are lit (not yet viewed in a render). Still missing: the workshop bench (`lands.js`), wiring the `softbox` light to `workshop_lamp` (`atmosphere.js`), stencil caps, clean swallow. Those first two hunks are in `docs/handoff/wip-look-bench.patch`.
 
 | When | Read |
 |---|---|

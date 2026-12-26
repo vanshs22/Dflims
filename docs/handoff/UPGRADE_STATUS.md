@@ -3,7 +3,7 @@
 Applied on branch `claude/practical-mendel-muh6n3` from handoff plan.
 
 ## Done this pass
-- Applied `wip-look-bench.patch`: workshop bench with window + softbox, PCFShadowMap, tighter shadow frustum, atmosphere softbox support.
+- Applied only part of `wip-look-bench.patch` (`lighting.js`, `postfx.js`): PCFShadowMap and a tighter shadow frustum. **Not applied:** the workshop bench (`lands.js`) and the softbox hookup (`atmosphere.js`), so `softbox` is built but never used. No render has been viewed.
 - Upgraded `overlay/cutaway.js`: MeshStandardMaterial caps (roughness/metalness) so cut faces read as solid 3D instead of flat paper. Full stencil two-pass still pending engine support.
 - Updated `SKILL.md` with upgrade notes and enforced scene-by-scene + template priority.
 - Marked `overlay/swallow.js` as temporary; clean GLB + glass-skin Fresnel path is the next anatomy upgrade.
