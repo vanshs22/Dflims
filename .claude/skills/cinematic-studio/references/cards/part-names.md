@@ -4,7 +4,7 @@
 
 | thing | parts |
 |---|---|
-| `lock` | `body` (housing), `barrel` (turns), `key`, `pin1`-`pin5` (lower), `driver1`-`driver5` (upper), `spring1`-`spring5`, `line` (shear line). Numbered left to right as seen from the front |
+| `lock` | `body` (housing), `barrel` (turns), `key` (waits outside at fill 0), `bolt` (draws back as the barrel turns), `pin1`-`pin5` (lower), `driver1`-`driver5` (upper), `spring1`-`spring5`, `line` (shear line). Numbered left to right as seen from the front |
 | `helmet` | `glass`, `mist`, `ring`, `seal` |
 | `planet` | `globe`, `clouds` (earth only) |
 | `scalpel` | `blade`, `handle` |
