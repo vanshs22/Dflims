@@ -1,15 +1,17 @@
 ---
 name: cinematic-studio
-description: Make a high-quality 3D explainer video (vertical 1080x1920, 35-48 s) from a topic, script or brief, rendered with three.js. Covers research with sources, hook and script, storyboard, camera and character direction, voice, captions, render and quality checks. Use for "make an explainer / science short / Zack D style video", "what happens if...", "how does X work", or any request to turn a topic into an animated video, even if only a topic is given.
+description: Make a high-quality 3D explainer video (vertical 1080x1920, 35-48 s) from a topic, script or brief, rendered with three.js. Covers research with sources, hook and script, storyboard, camera and character direction, voice, captions, render and quality checks. Use for "make an explainer / science short / Zack D style video", "what happens if...", "how does X work", or any request to turn a topic into an animated video, even if only a topic is given. Upgraded 2026-12-26: solid-looking cutaways, better lighting/workbench, scene-by-scene templates priority.
 ---
 
-# Cinematic Studio
+# Cinematic Studio (upgraded)
 
 Story first, pictures second, sound third, and nothing is code: one `film.json` holds the whole film. Never go from topic to pictures without the story sheet.
 
 `SKILL` = this folder. `STUDIO` = `work/studio/zackd` (the built engine). Run engine commands from `STUDIO`: `film.py` means `python SKILL/scripts/film.py`, `<name>` is a project's bare name, `<project>` its folder `projects/<name>`.
 
 **Read only what the step in front of you needs.** Do not load all references: it fills your context before the work is done.
+
+**Upgrade status (2026-12-26):** Lighting/workbench patch applied (PCFShadowMap, tighter shadows, workshop bench with window/softbox). Cutaways now use MeshStandardMaterial caps for solid 3D look. Scene-by-scene + shot templates are the required path. Full stencil caps, PBR canvas generators, and clean GLB swallow are next.
 
 | When | Read |
 |---|---|
@@ -29,3 +31,5 @@ Story first, pictures second, sound third, and nothing is code: one `film.json` 
 6. `film.py final <name>` (needs a `review/critic/QA_APPROVED.json` newer than `film.json`; long render), `vlm_audit.py prepare <project>`, two fresh agents, `qa.py <project>` (references/quality.md).
 
 A failed gate sends you back, not forward. Say what was not checked.
+
+**Next gates:** Finish Proof 1 lock templates with blind score ≥8.5, then remaining templates and magnets4 rebuild.
