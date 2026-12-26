@@ -43,33 +43,73 @@ export function planet({ kind = 'earth' } = {}) {
 }
 
 /**
- * A pin tumbler lock cut open along its middle, about 1.3 wide at size 1, front towards +z.
- * "fill": 0 no key, 1 the key is all the way in, 2 the barrel has turned. "wrong": true gives it a key that does not fit: it only rattles.
+ * A pin tumbler lock cut open along its middle, about 1.3 wide at size 1, front towards +z, cut face at z = 0.12.
+ * "fill": 0 the key waits outside the keyway, 1 it is all the way in (every pin lifted by its teeth), 2 the barrel has turned and the bolt is drawn back.
+ * "wrong": true gives it a key that does not fit: from 1 to 2 the barrel turns a hair, jams on the pins that cross the line (they pulse red) and springs back.
  */
 export function lock({ wrong = false } = {}) {
-  const g = new THREE.Group(), X = [-0.36, -0.2, -0.04, 0.12, 0.28], R = 0.2, metal = (color, roughness = 0.3, metalness = 0.75) => new THREE.MeshPhysicalMaterial({ color, roughness, metalness, clearcoat: 0.3 });
-  const body = metal('#A3B1C2', 0.45, 0.55), plugM = metal('#C9A24A', 0.55, 0.6), hole = metal('#262B33', 0.7, 0.4), keyM = metal('#F1F4F7', 0.3, 0.45), lowM = metal('#FFC93C', 0.25), topM = metal('#E0483A', 0.28), spr = metal('#D5DCE4', 0.25), line = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true });
+  const g = new THREE.Group(), X = [-0.34, -0.2, -0.06, 0.08, 0.22], R = 0.2, RB = R + 0.005, r = 0.043, rb = 0.049, FACE = 0.12, LEFT = -0.5, RIGHT = 0.36, ROOF = 0.66, WAY = 0.07, C = 0.006, LD = 0.15, SLIDE = 0.96, rest = -0.1;
+  const tone = (m, o) => Object.assign(m, o), skin = look('steel', '#66788F'), cut = look('cut_hatch', '#8FA3BC'), edge = look('plain', '#1C2532'), bore = tone(look('machined_steel', '#3A4657'), { metalness: 0.3 }), plugM = look('brushed_brass', '#A9572F'), plugCut = look('cut_hatch', '#C8734A'), keyM = look('satin_neodymium', '#EEF2F6'), boltM = look('machined_steel', '#E6EBF1');
   const add = (geo, m, p, to = g) => { const o = new THREE.Mesh(geo, m); o.position.set(...p); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
-  const body_ = new THREE.Group(); body_.name = 'body'; g.add(body_);
-  const plate = (w, h, d, r = 0.02) => { const s = new THREE.Shape(), a = w / 2, b = h / 2; s.moveTo(-a + r, -b); s.lineTo(a - r, -b); s.quadraticCurveTo(a, -b, a, -b + r); s.lineTo(a, b - r); s.quadraticCurveTo(a, b, a - r, b); s.lineTo(-a + r, b); s.quadraticCurveTo(-a, b, -a, b - r); s.lineTo(-a, -b + r); s.quadraticCurveTo(-a, -b, -a + r, -b); return new THREE.ExtrudeGeometry(s, { depth: d, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 4, curveSegments: 10 }).translate(0, 0, -d); };
-  // the housing: a back wall, and solid metal between the five shafts so they read as shafts
-  add(plate(1.16, 1.16, 0.12), body, [-0.02, 0.18, -0.12], body_); const xs = [-0.6, ...X, 0.56]; for (let i = 0; i < 6; i++) { const a = i ? xs[i] + 0.052 : -0.6, b = i < 5 ? xs[i + 1] - 0.052 : 0.56; add(plate(b - a, 0.5, 0.16, 0.008), body, [(a + b) / 2, R + 0.012 + 0.25, 0.04], body_); }
-  add(plate(1.16, 0.06, 0.16, 0.01), body, [-0.02, 0.735, 0.04], body_); add(plate(1.16, 0.15, 0.16, 0.01), body, [-0.02, -0.325, 0.04], body_); for (const x of X) add(new THREE.PlaneGeometry(0.104, 0.52), hole, [x, 0.46, -0.105], body_);
-  // the barrel: half a cylinder that turns with the key and the lower pins in it
-  const plug = new THREE.Group(); plug.name = 'barrel'; g.add(plug); const half = new THREE.CylinderGeometry(R, R, 1.18, 64, 1, false, Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).rotateX(0); add(half, plugM, [-0.02, 0, 0], plug); add(new THREE.PlaneGeometry(1.18, 2 * R), plugM, [-0.02, 0, -0.012], plug); add(new THREE.PlaneGeometry(1.18, 0.21), hole, [-0.02, -0.05, -0.008], plug); for (const x of X) add(new THREE.PlaneGeometry(0.1, 0.2), hole, [x, 0.1, -0.007], plug);
-  const cuts = [0.02, -0.05, 0.05, -0.02, -0.07], bit = wrong ? [-0.06, 0.05, -0.03, 0.06, 0.03] : cuts, long = cuts.map((c) => R - c), rest = -0.12;   // a lower pin is as long as its own cut is deep: that is the secret of the lock
-  const top = (x) => { if (x < -0.56) return -9; if (x < -0.46) return rest - 0.03 + (x + 0.56) / 0.1 * 0.13; for (let i = 0; i < 5; i++) { const d = Math.abs(x - X[i]); if (d < 0.022) return bit[i]; if (d < 0.08) return bit[i] + (0.085 - bit[i]) * (d - 0.022) / 0.058; } return x < -0.44 ? Math.min(0.085, -0.02 + (x + 0.46) * 5) : 0.085; };   // height of the key's edge
-  const key = new THREE.Group(); key.name = 'key'; plug.add(key); { const s = new THREE.Shape(); s.moveTo(-0.56, -0.145); for (let i = 0; i <= 260; i++) { const x = -0.558 + i / 260 * 1.06; s.lineTo(x, Math.max(-0.14, top(x))); } s.lineTo(0.62, 0.085); s.lineTo(0.62, -0.15); s.lineTo(-0.52, -0.15); const blade = new THREE.ExtrudeGeometry(s, { depth: 0.026, bevelSize: 0.003, bevelThickness: 0.004, bevelSegments: 2 }); add(blade, keyM, [0, 0, 0.0], key);
-    const b = new THREE.Shape(); b.absarc(0, 0, 0.25, 0, Math.PI * 2); const o = new THREE.Path(); o.absarc(0.1, 0, 0.07, 0, Math.PI * 2); b.holes.push(o); add(new THREE.ExtrudeGeometry(b, { depth: 0.035, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 5, curveSegments: 48 }), keyM, [0.84, -0.03, -0.005], key); }
-  const pin = (m, L, r = 0.043) => { const c = 0.014, geo = new THREE.LatheGeometry([[0, 0], [r - c, 0], [r, c], [r, L - c], [r - c, L], [0, L]].map(([x, y]) => new THREE.Vector2(x, y)), 32); return add(geo, m, [0, 0, 0.012]); };
-  const lows = X.map((x, i) => { const p = pin(lowM, long[i]); plug.add(p); return p; }), tops = X.map(() => pin(topM, 0.15)), coil = new THREE.CatmullRomCurve3(Array.from({ length: 97 }, (_, i) => V(0.033 * Math.cos(i / 96 * Math.PI * 14), i / 96, 0.033 * Math.sin(i / 96 * Math.PI * 14)))), springs = X.map((x) => add(new THREE.TubeGeometry(coil, 200, 0.0065, 8), spr, [x, 0, 0.012]));
-  const mark = add(new THREE.BoxGeometry(1.0, 0.007, 0.004), line, [-0.04, R + 0.004, 0.062]); mark.castShadow = false; mark.userData.noAO = true; mark.visible = false; mark.name = 'line';
+  const group = (name, z = 0) => { const o = new THREE.Group(); o.name = name; o.position.z = z; g.add(o); return o; };
+  /** sort a solid's triangles: what lies in the cut plane is cut metal, its small bevel is dark, hollows are darker than the outside */
+  const solid = (geo, mats, to) => {
+    const q = creased(geo.index ? geo.toNonIndexed() : geo, 0.5), p = q.attributes.position, G = [[], [], [], []], a = V(), b = V(), c = V(), n = V();
+    for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1); c.fromBufferAttribute(p, i + 2); const z = Math.max(a.z, b.z, c.z), low = Math.min(a.z, b.z, c.z); n.copy(b).sub(a).cross(c.clone().sub(a)).normalize(); G[low > -1e-4 ? 1 : z > -1e-4 && low > -C - 1e-4 && n.z > 0.3 ? 2 : (n.z > 0.02 || (low > -0.13 && Math.abs(n.x) < 0.99 && n.y > -0.99 && Math.max(Math.abs(a.y), Math.abs(b.y), Math.abs(c.y)) < ROOF - 0.01)) ? 3 : 0].push(i, i + 1, i + 2); }
+    q.setIndex(G.flat()); q.clearGroups(); let at = 0; G.forEach((l, i) => { q.addGroup(at, l.length, i); at += l.length; }); return add(q, mats, [0, 0, 0], to);
+  };
+  const shape = (pts) => new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y))), arc = (cx, rad, a0, a1, n = 28) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return [cx + rad * Math.cos(a), rad * Math.sin(a)]; });
+  // seen from above: a bar with half-round shafts bored into its front, pushed up from y0 to y1. Seen from the side: an outline [z, y], pushed along x
+  const bored = (x0, x1, back, y0, y1) => new THREE.ExtrudeGeometry(shape([[x0, back], [x0, -C], [x0 + C, 0], ...X.flatMap((x) => [[x - rb - C, 0], ...arc(x, rb, Math.PI * 1.04, Math.PI * 1.96), [x + rb + C, 0]]), [x1 - C, 0], [x1, -C], [x1, back]]), { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2).scale(1, 1, -1).translate(0, y0, 0);
+  const flip = (geo) => { const q = geo.toNonIndexed ? (geo.index ? geo.toNonIndexed() : geo) : geo, p = q.attributes.position; for (let i = 0; i < p.count; i += 3) for (let k = 0; k < 3; k++) { const v = p.array[i * 3 + 3 + k]; p.array[i * 3 + 3 + k] = p.array[i * 3 + 6 + k]; p.array[i * 3 + 6 + k] = v; } return q; };
+  const along = (x0, x1, pts) => new THREE.ExtrudeGeometry(shape(pts.map(([z, y]) => [-z, y])), { depth: x1 - x0, bevelEnabled: false }).rotateY(Math.PI / 2).translate(x0, 0, 0);
+  const house = [skin, cut, edge, bore], core = [plugM, plugCut, edge, tone(look('brushed_brass', '#5A3222'), { metalness: 0.3 })];
+
+  // the housing: one solid block with the barrel's bore, the bolt's channel and five round shafts really cut into it
+  const body = group('body', FACE), BACK = -0.26, half = arc(0, RB, Math.PI / 2, Math.PI * 1.5, 48);   // [z, y] round the back of the bore
+  solid(along(LEFT, RIGHT, [[BACK, RB], ...half.slice(1), [-C, -RB - C / 2], [0, -RB - C], [0, -0.235 + C], [-C, -0.235], [-0.12, -0.235], [-0.12, -0.367], [-C, -0.367], [0, -0.367 - C], [0, -0.4 + C], [-C, -0.4], [BACK + 0.03, -0.4], [BACK, -0.37]]), house, body);
+  solid(flip(bored(LEFT, RIGHT, BACK, RB, ROOF)), house, body);
+  solid(along(LEFT, RIGHT, [[BACK, ROOF], [0, ROOF], [0, 0.74 - C], [-C, 0.74], [BACK + 0.03, 0.74], [BACK, 0.71]]), house, body);
+  solid(along(0.22, RIGHT, [[-0.13, -0.368], [0, -0.368], [0, -0.234], [-0.13, -0.234]]), house, body);
+
+  // the barrel: half a round bar with the keyway and the lower shafts cut into it, and a whole round nose with the keyhole
+  const plug = group('barrel', FACE), DEEP = -0.054, zy = (a) => [R * Math.cos(a), R * Math.sin(a)], a0 = Math.acos(DEEP / R);
+  solid(along(LEFT, RIGHT, [...Array.from({ length: 57 }, (_, i) => zy(a0 + (Math.PI * 1.5 - a0) * i / 56)).slice(0, -1), [-C, -R], [0, -R + C], [0, -0.155 - C], [-C, -0.155], [DEEP, -0.155]]), core, plug);
+  { const q = flip(bored(LEFT, RIGHT, DEEP, WAY, R)), p = q.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > R - 1e-4) p.setY(i, Math.sqrt(R * R - p.getZ(i) ** 2)); solid(q, core, plug); }
+  { const s = new THREE.Shape(), h = new THREE.Path(); s.absarc(0, 0, 0.222, 0, Math.PI * 2); h.moveTo(-0.034, -0.158); h.lineTo(-0.034, 0.05); h.absarc(0, 0.05, 0.034, Math.PI, 0, true); h.lineTo(0.034, -0.158); h.closePath(); s.holes.push(h);
+    add(creased(new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 5, curveSegments: 72 }), 0.6).rotateY(Math.PI / 2).translate(RIGHT + 0.012, 0, 0), plugM, [0, 0, 0], plug); }
+
+  // the key: V cuts at the five pin places. A lower pin is as long as its own cut is deep: that is the secret of the lock
+  const cuts = [0.02, -0.05, 0.03, -0.02, -0.065], bit = wrong ? [-0.065, 0.035, -0.06, 0.045, -0.02] : cuts, long = cuts.map((c) => R - c), TIP = -0.42, PEAK = 0.06, LOW = -0.14;
+  const top = (x) => (x < TIP ? -9 : Math.min(PEAK, LOW + 0.012 + (x - TIP) * 2.2, ...X.map((q, i) => bit[i] + Math.max(0, Math.abs(x - q) - 0.013) * 1.15)));   // height of the key's edge
+  const tip = (d) => Math.max(0, Math.abs(d) - 0.012) * 1.2, lift = (x, sl) => { let y = rest; for (let i = -20; i <= 20; i++) { const d = r * i / 20; y = Math.max(y, top(x + d - sl) - tip(d)); } return y; };   // a pin rides on whichever tooth touches its cone first
+  const key = new THREE.Group(); key.name = 'key'; plug.add(key);
+  { const pts = [[TIP, LOW]]; for (let i = 0; i <= 400; i++) { const x = TIP + i / 400 * (0.47 - TIP); pts.push([x, top(x)]); } pts.push([0.52, PEAK], [0.52, LOW]);
+    add(new THREE.ExtrudeGeometry(shape(pts), { depth: 0.044, bevelEnabled: false }).translate(0, 0, -0.022), keyM, [0, 0, 0], key);
+    const b = new THREE.Shape(), o = new THREE.Path(); b.absarc(0, 0, 0.155, 0, Math.PI * 2); o.absarc(0.06, 0, 0.042, 0, Math.PI * 2); b.holes.push(o); add(creased(new THREE.ExtrudeGeometry(b, { depth: 0.036, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 5, curveSegments: 64 }), 0.6), keyM, [0.63, -0.03, -0.018], key);
+    add(new THREE.BoxGeometry(0.03, 0.235, 0.064), keyM, [0.485, -0.035, 0], key); }
+
+  // two-piece pins, coil springs, the bolt
+  const pin = (m, L, cone) => { const c = 0.007, foot = cone ? [[0, 0], [0.012, 0], [r, tip(r)]] : [[0, 0], [r - c, 0], [r, c]]; return creased(new THREE.LatheGeometry([...foot, [r, L - c], [r - c, L], [0, L]].map(([x, y]) => new THREE.Vector2(x, y)), 48), 0.5); };
+  const lows = X.map((x, i) => add(pin(0, long[i], true), look('brushed_brass'), [x, 0, 0], plug)), tops = X.map((x) => add(pin(0, LD), look('machined_steel'), [x, 0, FACE]));
+  const TURNS = 8, coil = new THREE.CatmullRomCurve3(Array.from({ length: TURNS * 14 + 1 }, (_, i) => V(0.034 * Math.cos(i / 7 * Math.PI), i / (TURNS * 14), 0.034 * Math.sin(i / 7 * Math.PI)))), SL = 0.32;
+  const wire = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coil.points.map((p) => V(p.x, p.y * SL, p.z))), 320, 0.0066, 10), springM = look('metal', '#F4F7FA'), springs = X.map((x) => add(wire, springM, [x, 0, FACE]));
+  const bolt = add(creased(new THREE.ExtrudeGeometry(outline(new THREE.Shape(), 0.14, 0.118, 0.014), { depth: 0.66, bevelSize: 0.006, bevelThickness: 0.008, bevelSegments: 4, curveSegments: 8 }), 0.6).rotateY(Math.PI / 2), boltM, [-0.77, -0.301, FACE - 0.035]); bolt.name = 'bolt';
+
+  // the shear line: a thin light that follows the cut face and wraps round each pin, so it never floats in front of them
+  const path = [[LEFT, 0.004], ...X.flatMap((x) => [[x - rb, 0.004], ...arc(x, r + 0.004, Math.PI, 0, 16).map(([a, b]) => [a, Math.max(0.004, b)]), [x + rb, 0.004]]), [RIGHT, 0.004]], strip = (h, z) => { const P = [], I = []; path.forEach(([x, y], i) => { P.push(x, R + 0.002 - h, y + z, x, R + 0.002 + h, y + z); if (i) { const k = i * 2; I.push(k - 2, k, k - 1, k - 1, k, k + 1); } }); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(path.flatMap(() => [0, 0, 0, 1]), 2)); q.setIndex(I); return q; };
+  const line = new THREE.MeshBasicMaterial({ color: '#38E1FF', side: THREE.DoubleSide, toneMapped: false }), haze = new THREE.ShaderMaterial({ uniforms: { c: { value: line.color }, k: { value: 0.5 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float v; void main(){ v = uv.y * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 c; uniform float k; varying float v; void main(){ gl_FragColor = vec4(c * k * pow(1.0 - abs(v), 2.0), 1.0); }' });
+  const mark = add(strip(0.0055, 0), line, [0, 0, FACE]), halo = add(strip(0.034, 0.001), haze, [0, 0, 0], mark); mark.name = 'line'; for (const o of [mark, halo]) { o.castShadow = o.receiveShadow = false; o.userData.noAO = true; } halo.renderOrder = 7;
   for (const [n, L] of [['pin', lows], ['driver', tops], ['spring', springs]]) L.forEach((q, i) => (q.name = n + (i + 1)));
-  const good = new THREE.Color('#4CFF7A'), bad = new THREE.Color('#FF3B30');
-  return { group: g, mats: [keyM], part: (n) => g.getObjectByName(n), update(k, t) {
-    const inn = clamp(k), sl = 1.35 * (1 - inn), want = clamp(k - 1), turn = wrong ? 0.035 * want * Math.sin(t * 38) : want * 1.25; key.position.x = sl; key.visible = inn > 0.001; plug.rotation.x = turn;
-    X.forEach((x, i) => { const y = Math.max(rest, inn > 0 ? top(x - sl) : -9), h = y + long[i]; lows[i].position.set(x, y, 0.012); const b = Math.max(want > 0.02 && !wrong ? R : h, wrong ? h : 0); tops[i].position.set(x, b, 0.012); springs[i].position.y = b + 0.15; springs[i].scale.y = 0.705 - b - 0.15; });
-    mark.visible = inn > 0.97; line.color.copy(wrong ? bad : good); line.opacity = sm(inn, 0.97, 1) * (0.75 + 0.25 * Math.sin(t * 9)) * (1 - 0.6 * want); } };
+
+  const cyan = new THREE.Color('#38E1FF'), good = new THREE.Color('#4CFF7A'), bad = new THREE.Color('#FF3B30');
+  return { group: g, mats: [keyM], part: (n) => g.getObjectByName(n), top, tip, update(k) {
+    const home = clamp(k / 0.97), sl = SLIDE * (1 - home), w = clamp(k - 1), done = k >= 0.97;   // the key is home at 0.97, so the line can answer before the turn starts
+    const jam = w < 0.3 ? 0.06 * sm(w, 0, 0.3) : w < 0.55 ? 0.06 - 0.018 * (1 - (w - 0.3) / 0.25) * (1 - Math.cos((w - 0.3) / 0.25 * Math.PI * 10)) : 0.06 * (1 - sm(w, 0.55, 1)), hot = wrong ? sm(w, 0.15, 0.3) * (1 - 0.7 * sm(w, 0.7, 1)) * (0.75 + 0.25 * Math.cos((w - 0.3) * 50)) : 0;
+    key.position.x = sl; plug.rotation.x = wrong ? jam : 1.25 * w; bolt.position.x = -0.77 + (wrong ? 0 : 0.24 * w);
+    X.forEach((x, i) => { const y = lift(x, sl), h = y + long[i], off = Math.abs(h - R) > 0.004; lows[i].position.y = y; tops[i].position.y = h; springs[i].position.y = h + LD; springs[i].scale.y = (ROOF - h - LD) / SL;
+      const who = h < R ? tops[i] : lows[i]; for (const o of [tops[i], lows[i]]) o.material.emissive.copy(bad).multiplyScalar(off && o === who ? 0.9 * hot : 0); });   // the piece that crosses the line is the one that blocks
+    line.color.copy(!done ? cyan : wrong ? bad : good); haze.uniforms.k.value = done ? 0.75 : 0.45; } };
 }
 
 /** a clear bubble helmet with a metal neck ring; ride it on a head: "stick": "man.head". Radius about 0.19 at size 1. "fill" 1 mists the glass over */
@@ -80,10 +120,11 @@ export function helmet() {
 }
 
 // ── build: any object or machine out of parts, written in film.json ──
-// color (used when the part gives none), roughness, metalness, clearcoat, grain (how uneven the surface is), brushed (fine lines)
+// color (used when the part gives none), roughness, metalness, clearcoat, grain (how uneven the surface is), brushed (fine lines), hatch (slanting saw marks of a cut face)
 const LOOKS = {
   plain: ['#FFFFFF', 0.45, 0, 0.3, 0, 0], paint: ['#D8432F', 0.32, 0, 0.7, 0.25, 0], plastic: ['#2B2F36', 0.42, 0, 0.35, 0.15, 0], rubber: ['#1B1D21', 0.9, 0, 0, 0.5, 0], paper: ['#EFE9DC', 0.95, 0, 0, 0.5, 0], wood: ['#A8703F', 0.7, 0, 0.1, 0.6, 1.6], wet: ['#C8504A', 0.12, 0, 1, 0, 0], ceramic: ['#F3EFE6', 0.2, 0, 1, 0.1, 0], concrete: ['#9A9A96', 0.95, 0, 0, 1.2, 0],
   metal: ['#D3D8DE', 0.3, 0.85, 0.1, 0.35, 0], steel: ['#B9C1CA', 0.34, 0.9, 0, 0.45, 0.6], brushed: ['#C4CAD1', 0.48, 0.75, 0, 0.3, 1.4], iron: ['#5C636B', 0.62, 0.6, 0, 1.3, 0], chrome: ['#EEF1F4', 0.08, 1, 0, 0, 0], copper: ['#D9793F', 0.3, 0.9, 0.2, 0.35, 0], brass: ['#D9AE4C', 0.3, 0.9, 0.1, 0.4, 0.3], gold: ['#F2C14E', 0.22, 0.95, 0, 0.2, 0], rust: ['#8A4A2B', 0.9, 0.25, 0, 1.6, 0],
+  brushed_brass: ['#F2B632', 0.34, 0.75, 0.1, 0.25, 0.7], machined_steel: ['#DCE4EE', 0.3, 0.8, 0.1, 0.2, 0.8], satin_neodymium: ['#C9CDD3', 0.32, 0.85, 0.05, 0.2, 1.1], cut_hatch: ['#AEB9C6', 0.5, 0.35, 0, 0.2, 0, 1],
 };
 const NOISE = `float bh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}float bn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(bh(i),bh(i+vec3(1,0,0)),f.x),mix(bh(i+vec3(0,1,0)),bh(i+vec3(1,1,0)),f.x),f.y),mix(mix(bh(i+vec3(0,0,1)),bh(i+vec3(1,0,1)),f.x),mix(bh(i+vec3(0,1,1)),bh(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 /** "mat": how a surface takes light. glass (see-through), glow (gives light), or one of LOOKS. Real metal is never even: small marks change its shine and its bumps. "flow": beads of light run along a wire */
@@ -91,13 +132,13 @@ export function look(name = 'plain', color, flow = 0) {
   if (name === 'glass') { const m = new THREE.MeshPhysicalMaterial({ color: color || '#DFF2FF', roughness: 0.04, clearcoat: 1, transparent: true, opacity: 0.24, depthWrite: false, envMapIntensity: 1.7, side: THREE.DoubleSide }); m.customProgramCacheKey = () => 'glass-rim'; m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'diffuseColor.a = min(1.0, diffuseColor.a + 0.6 * pow(max(0.0, 1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition)))), 2.0));\n#include <opaque_fragment>'); }; return m; }   // glass is seen by its edges
   if (name === 'glow') return new THREE.MeshPhysicalMaterial({ color: color || '#FFC24A', emissive: color || '#FFC24A', emissiveIntensity: 1.1, roughness: 0.6 });
   const q = LOOKS[name]; if (!q) throw new Error(`mat "${name}"? Use glass, glow, ${Object.keys(LOOKS)}`);
-  const m = new THREE.MeshPhysicalMaterial({ color: color || q[0], roughness: q[1], metalness: q[2], clearcoat: q[3], clearcoatRoughness: 0.22, envMapIntensity: q[2] > 0.5 ? 1.35 : 1 }), U = m.userData.U = { uGrain: { value: q[4] }, uLines: { value: q[5] }, uBeads: { value: flow }, uPhase: { value: 0 }, uFlow: { value: 0 } };
+  const m = new THREE.MeshPhysicalMaterial({ color: color || q[0], roughness: q[1], metalness: q[2], clearcoat: q[3], clearcoatRoughness: 0.22, envMapIntensity: q[2] > 0.5 ? 1.35 : 1 }), U = m.userData.U = { uGrain: { value: q[4] }, uLines: { value: q[5] }, uHatch: { value: q[6] || 0 }, uBeads: { value: flow }, uPhase: { value: 0 }, uFlow: { value: 0 } };
   if (q[2] > 0.55) { const h = m.color.getHSL({}).l; if (h < 0.28) m.metalness *= Math.max(0.3, h / 0.28); }   // dark metal shows only dark reflections: a black hole. Treat it as painted
   if (!q[4] && !q[5] && !flow) return m;
-  m.customProgramCacheKey = () => 'surface-1'; m.onBeforeCompile = (s) => {
+  m.customProgramCacheKey = () => 'surface-2'; m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vObj; varying float vAlong;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj = position; vAlong = uv.x;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vObj; varying float vAlong; uniform float uGrain, uLines, uBeads, uPhase, uFlow; ${NOISE}\nfloat relief(vec3 p){return (bn(p*46.)*.6+bn(p*120.)*.4)*uGrain;}`)
-      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat gA = bn(vObj*9.)*.6+bn(vObj*31.)*.4, gL = bn(vec3(vObj.x*6., vObj.y*420., vObj.z*6.)); diffuseColor.rgb *= 1.0 - 0.22*uGrain*(gA-.35) - 0.16*uLines*(gL-.5);')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vObj; varying float vAlong; uniform float uGrain, uLines, uHatch, uBeads, uPhase, uFlow; ${NOISE}\nfloat relief(vec3 p){return (bn(p*46.)*.6+bn(p*120.)*.4)*uGrain;}`)
+      .replace('#include <color_fragment>', '#include <color_fragment>\nfloat gA = bn(vObj*9.)*.6+bn(vObj*31.)*.4, gL = bn(vec3(vObj.x*6., vObj.y*420., vObj.z*6.)); diffuseColor.rgb *= 1.0 - 0.22*uGrain*(gA-.35) - 0.16*uLines*(gL-.5);\nif (uHatch > 0.0) { float hP = (vObj.x + vObj.y)*62.0; diffuseColor.rgb *= 1.0 - 0.34*uHatch*smoothstep(0.36, 0.5, abs(fract(hP)-.5))*clamp(1.6-2.0*fwidth(hP), 0.0, 1.0); }')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + 0.28*uGrain*(gA-.5) + 0.2*uLines*(gL-.5), 0.05, 1.0);')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ float h0 = relief(vObj); vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition); float hx = relief(vObj + dFdx(vObj)) - h0, hy = relief(vObj + dFdy(vObj)) - h0; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float dt = dot(sx, r1), near = clamp(1.0 - length(fwidth(vObj)) * 90.0, 0.0, 1.0); normal = normalize(abs(dt) * normal - 0.0011 * near * sign(dt) * (hx * r1 + hy * r2)); }')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (uFlow > 0.001) { float b = fract(vAlong * uBeads - uPhase); totalEmissiveRadiance += vec3(1.0, 0.86, 0.32) * uFlow * (0.02 + 1.7 * exp(-pow((b - 0.5) * 9.0, 2.0))); }');
