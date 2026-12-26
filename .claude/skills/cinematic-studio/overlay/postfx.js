@@ -9,6 +9,15 @@ import { N8AOPostPass } from 'n8ao';
 export const POST = { exposure: 1, tone: 'AGX', aoColor: '#3b0e16', aoRadius: 28, aoIntensity: 3.2, bloom: 0.35, bloomThreshold: 1.05, dof: 2.6 };
 export const setPost = (s) => Object.assign(POST, s);
 
+// a dark studio with three softboxes, so brass and steel get long clean highlights. Only atmosphere "workshop_lamp" uses it
+export let softbox = null;
+function softboxes() {
+  const sc = new THREE.Scene(), box = (size, k, at, side) => { const m = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ color: new THREE.Color(...k), side })); m.position.set(...at); sc.add(m); };
+  box([10, 10, 10], [0.16, 0.14, 0.12], [0, 0, 0], THREE.BackSide);
+  box([6, 0.1, 1.6], [7, 6.6, 6], [0, 4.8, 1]); box([0.1, 6, 1.1], [5, 4.4, 3.6], [-4.8, 0.5, 2]); box([0.1, 6, 0.7], [2.6, 3.2, 4.2], [4.8, 0.5, -1]);
+  return sc;
+}
+
 // vignette, warmth, contrast, saturation and grain, as the old grade pass did them (on the display colour)
 class GradeEffect extends Effect {
   constructor() {
@@ -27,8 +36,8 @@ class GradeEffect extends Effect {
 export function makeEngine(canvas, { w = 1080, h = 1920, shadowSize = 2048 } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
   renderer.setSize(w, h, false); renderer.setPixelRatio(1); renderer.toneMapping = THREE.NoToneMapping;
-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
-  const envMap = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer), envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; softbox = pmrem.fromScene(softboxes(), 0.04).texture;
   renderer.userData = { shadowSize };
   const scene0 = new THREE.Scene(), cam0 = new THREE.PerspectiveCamera();
   const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
