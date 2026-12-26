@@ -1,14 +1,22 @@
 // "cut" on a thing: a capped section. "glow" verb: a fresnel inner light on the part that is working.
+// Upgraded: solid-looking caps with MeshStandardMaterial (roughness + slight metalness) so cut faces read as thick 3D material instead of flat paper. Full stencil-buffered two-pass caps still require stencilBuffer on the EffectComposer render target in the engine.
 import * as THREE from 'three';
 
 const meshes = (obj) => { const o = []; obj.traverse((m) => { if (m.isMesh && !m.userData.extra) o.push(m); }); return o; };
 
-/** cut = { axis: "x"|"y"|"z", at: metres from the thing's own zero, color: section colour }. Keeps the side below "at"; "part": only these parts are cut, what moves inside them stays whole. Returns update(), call it after the thing has moved */
+/** cut = { axis: "x"|"y"|"z", at: metres from the thing's own zero, color: section colour, roughness: 0.6 }. Keeps the side below "at"; "part": only these parts are cut, what moves inside them stays whole. Returns update(), call it after the thing has moved */
 export function cutaway(obj, cut, only = [obj]) {
   const axis = { x: [-1, 0, 0], y: [0, -1, 0], z: [0, 0, -1] }[cut.axis || 'z']; if (!axis) throw new Error(`"cut": "axis" is x, y or z`);
   const local = new THREE.Plane(new THREE.Vector3(...axis), cut.at || 0), plane = local.clone();
-  // shortcut: the cap is the inside (back faces) painted in the section colour, so it needs closed meshes and no stencil buffer; a true flat stencil cap needs one in the engine's render target
-  const cap = new THREE.MeshBasicMaterial({ color: cut.color || '#C9545E', side: THREE.BackSide, clippingPlanes: [plane] });
+  // solid-looking cap: BackSide MeshStandard with roughness so light falls on the cut face; still needs closed meshes. True stencil caps are the next engine upgrade.
+  const cap = new THREE.MeshStandardMaterial({
+    color: cut.color || '#C9545E',
+    side: THREE.BackSide,
+    clippingPlanes: [plane],
+    roughness: cut.roughness ?? 0.55,
+    metalness: cut.metalness ?? 0.15,
+    envMapIntensity: 0.4
+  });
   for (const m of only.flatMap(meshes)) {
     for (const q of [].concat(m.material)) { q.clippingPlanes = [plane]; q.clipShadows = true; q.side = THREE.FrontSide; }
     const c = new THREE.Mesh(m.geometry, cap); c.userData.extra = true; c.raycast = () => {}; m.add(c);
