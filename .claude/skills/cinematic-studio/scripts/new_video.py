@@ -8,5 +8,7 @@ studio = Path(a.studio).resolve(); dest = studio / 'projects' / a.name
 if not (studio / 'engine').is_dir(): raise SystemExit('engine missing: run scripts/setup.py first')
 if (dest / 'tools').exists(): raise SystemExit(f'{dest} already exists')
 shutil.copytree(studio / 'engine', dest, dirs_exist_ok=True, ignore=shutil.ignore_patterns('assets', '*.wav', 'lines.json', 'words.*', 'cues.json'))
-(dest / 'assets').symlink_to(studio / 'assets/shared'); (dest / 'data').mkdir(exist_ok=True)
+try: (dest / 'assets').symlink_to(studio / 'assets/shared')
+except OSError: shutil.copytree(studio / 'assets/shared', dest / 'assets', dirs_exist_ok=True)  # shortcut: no symlinks here, so later shared assets need a new copy
+(dest / 'data').mkdir(exist_ok=True)
 print(dest)

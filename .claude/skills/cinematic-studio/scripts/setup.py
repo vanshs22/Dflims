@@ -113,7 +113,9 @@ def main():
     z = dest / 'zackd'
     for p in [z / 'engine', *(z / 'demo').iterdir()]:
         link = p / 'assets'
-        if not link.exists(): link.symlink_to(z / 'assets/shared')
+        if not link.exists():
+            try: link.symlink_to(z / 'assets/shared')
+            except OSError: shutil.copytree(z / 'assets/shared', link)  # sandboxes that refuse symlinks
         apply_overlay(p)
     print('READY', z)
 

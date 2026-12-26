@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The lock does what it shows: python3 scripts/lock_test.py (needs node and one built project for three.js)"""
-import subprocess, tempfile
+import shutil, subprocess, tempfile
 from pathlib import Path
 from film import SKILL, STUDIO
 
@@ -30,7 +30,7 @@ def lock_test():
         t = (SKILL / 'overlay/objects.js').read_text()
         (Path(d) / 'node_modules').mkdir(); pkg = Path(d) / 'node_modules/three'; pkg.mkdir()
         (pkg / 'package.json').write_text('{"name": "three", "type": "module", "exports": {".": "./three.module.js", "./addons/*": "./addons/*"}}')
-        for n in ('three.module.js', 'addons'): (pkg / n).symlink_to(three.parent / n)
+        shutil.copy(three, pkg / 'three.module.js'); shutil.copytree(three.parent / 'addons', pkg / 'addons')
         (Path(d) / 'objects.mjs').write_text(t); (Path(d) / 't.mjs').write_text(JS)
         subprocess.run(['node', '--preserve-symlinks', 't.mjs'], cwd=d, check=True)
     print('LOCK TEST OK')
