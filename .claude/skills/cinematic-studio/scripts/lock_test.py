@@ -15,7 +15,7 @@ at(ok, 1); for (let i = 1; i <= 5; i++) { near(top(P(ok, 'pin' + i)), 0.2, 0.003
 const b0 = P(ok, 'bolt').position.x; at(ok, 2); near(P(ok, 'barrel').rotation.x, 1.25, 1e-6, 'turned'); assert(P(ok, 'bolt').position.x - b0 >= 0.2, 'the bolt draws back'); at(ok, 0.96); assert.equal(hex(ok), '#38E1FF');
 // a wrong key: contact, shudder, back to nothing; the bolt never moves; what blocks turns red
 at(bad, 1); assert.equal(hex(bad), '#FF3B30'); const off = [1, 2, 3, 4, 5].filter((i) => Math.abs(top(P(bad, 'pin' + i)) - 0.2) > 0.01), low = [1, 2, 3, 4, 5].filter((i) => top(P(bad, 'pin' + i)) < 0.19); assert(off.length >= 3 && low.length >= 2, 'pins miss the line');
-at(bad, 1.3); near(P(bad, 'barrel').rotation.x, 0.06, 1e-6, 'contact'); for (const i of low) assert(P(bad, 'driver' + i).material.emissive.r > 0.3, 'driver goes red'); const R = Array.from({ length: 101 }, (_, i) => { at(bad, 1 + i / 100); assert.equal(P(bad, 'bolt').position.x, b0); return P(bad, 'barrel').rotation.x; });
+at(bad, 1.3); near(P(bad, 'barrel').rotation.x, 0.06, 1e-6, 'contact'); for (const i of low) assert(P(bad, 'driver' + i).material.emissive.r > 0.2, 'driver goes red'); const R = Array.from({ length: 101 }, (_, i) => { at(bad, 1 + i / 100); assert.equal(P(bad, 'bolt').position.x, b0); return P(bad, 'barrel').rotation.x; });
 assert(Math.max(...R) <= 0.0601 && Math.min(...R) >= -1e-9 && Math.abs(R[100]) < 1e-6, 'never past the contact'); const swing = (a, b) => { const q = R.slice(a, b); return Math.max(...q) - Math.min(...q); }; assert(swing(30, 42) > 0.02 && swing(48, 56) < swing(30, 42) / 2, 'the shudder dies away');
 // the blade never enters a pin: heights of both real meshes, column by column
 const blade = (L) => P(L, 'key').children[0].geometry.attributes.position;

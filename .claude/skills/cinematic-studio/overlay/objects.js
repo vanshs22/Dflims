@@ -49,7 +49,7 @@ export function planet({ kind = 'earth' } = {}) {
  */
 export function lock({ wrong = false } = {}) {
   const g = new THREE.Group(), X = [-0.34, -0.2, -0.06, 0.08, 0.22], R = 0.2, RB = R + 0.005, r = 0.043, rb = 0.049, FACE = 0.12, LEFT = -0.5, RIGHT = 0.36, ROOF = 0.66, WAY = 0.07, C = 0.006, LD = 0.15, SLIDE = 0.96, rest = -0.1;
-  const tone = (m, o) => Object.assign(m, o), skin = look('steel', '#66788F'), cut = look('cut_hatch', '#8FA3BC'), edge = look('plain', '#1C2532'), bore = tone(look('machined_steel', '#3A4657'), { metalness: 0.3 }), plugM = look('brushed_brass', '#A9572F'), plugCut = look('cut_hatch', '#C8734A'), keyM = look('satin_neodymium', '#EEF2F6'), boltM = look('machined_steel', '#E6EBF1');
+  const tone = (m, o) => Object.assign(m, o), skin = look('steel', '#66788F'), cut = look('cut_hatch', '#8FA3BC'), edge = look('plain', '#1C2532'), bore = tone(look('machined_steel', '#3A4657'), { metalness: 0.3 }), plugM = look('brushed_brass', '#A9572F'), plugCut = look('cut_hatch', '#C8734A'), keyM = tone(look('satin_neodymium', '#F4F8FF'), { metalness: 0.4 }), boltM = look('machined_steel', '#E6EBF1');
   const add = (geo, m, p, to = g) => { const o = new THREE.Mesh(geo, m); o.position.set(...p); o.castShadow = o.receiveShadow = true; to.add(o); return o; };
   const group = (name, z = 0) => { const o = new THREE.Group(); o.name = name; o.position.z = z; g.add(o); return o; };
   /** sort a solid's triangles: what lies in the cut plane is cut metal, its small bevel is dark, hollows are darker than the outside */
@@ -87,6 +87,7 @@ export function lock({ wrong = false } = {}) {
   { const pts = [[TIP, LOW]]; for (let i = 0; i <= 400; i++) { const x = TIP + i / 400 * (0.47 - TIP); pts.push([x, top(x)]); } pts.push([0.52, PEAK], [0.52, LOW]);
     add(new THREE.ExtrudeGeometry(shape(pts), { depth: 0.044, bevelEnabled: false }).translate(0, 0, -0.022), keyM, [0, 0, 0], key);
     const b = new THREE.Shape(), o = new THREE.Path(); b.absarc(0, 0, 0.155, 0, Math.PI * 2); o.absarc(0.06, 0, 0.042, 0, Math.PI * 2); b.holes.push(o); add(creased(new THREE.ExtrudeGeometry(b, { depth: 0.036, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 5, curveSegments: 64 }), 0.6), keyM, [0.63, -0.03, -0.018], key);
+    for (const z of [-0.0222, 0.0222]) add(new THREE.BoxGeometry(0.8, 0.016, 0.0006), look('machined_steel', '#6F7B8A'), [0.06, -0.108, z], key);   // the milled groove along a real blade
     add(new THREE.BoxGeometry(0.03, 0.235, 0.064), keyM, [0.485, -0.035, 0], key); }
 
   // two-piece pins, coil springs, the bolt
@@ -99,17 +100,17 @@ export function lock({ wrong = false } = {}) {
   // the shear line: a thin light that follows the cut face and wraps round each pin, so it never floats in front of them
   const path = [[LEFT, 0.004], ...X.flatMap((x) => [[x - rb, 0.004], ...arc(x, r + 0.004, Math.PI, 0, 16).map(([a, b]) => [a, Math.max(0.004, b)]), [x + rb, 0.004]]), [RIGHT, 0.004]], strip = (h, z) => { const P = [], I = []; path.forEach(([x, y], i) => { P.push(x, R + 0.002 - h, y + z, x, R + 0.002 + h, y + z); if (i) { const k = i * 2; I.push(k - 2, k, k - 1, k - 1, k, k + 1); } }); const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(path.flatMap(() => [0, 0, 0, 1]), 2)); q.setIndex(I); return q; };
   const line = new THREE.MeshBasicMaterial({ color: '#38E1FF', side: THREE.DoubleSide, toneMapped: false }), haze = new THREE.ShaderMaterial({ uniforms: { c: { value: line.color }, k: { value: 0.5 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float v; void main(){ v = uv.y * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 c; uniform float k; varying float v; void main(){ gl_FragColor = vec4(c * k * pow(1.0 - abs(v), 2.0), 1.0); }' });
-  const mark = add(strip(0.0055, 0), line, [0, 0, FACE]), halo = add(strip(0.034, 0.001), haze, [0, 0, 0], mark); mark.name = 'line'; for (const o of [mark, halo]) { o.castShadow = o.receiveShadow = false; o.userData.noAO = true; } halo.renderOrder = 7;
+  const mark = add(strip(0.0065, 0), line, [0, 0, FACE]), halo = add(strip(0.034, 0.001), haze, [0, 0, 0], mark); mark.name = 'line'; for (const o of [mark, halo]) { o.castShadow = o.receiveShadow = false; o.userData.noAO = true; } halo.renderOrder = 7;
   for (const [n, L] of [['pin', lows], ['driver', tops], ['spring', springs]]) L.forEach((q, i) => (q.name = n + (i + 1)));
 
-  const cyan = new THREE.Color('#38E1FF'), good = new THREE.Color('#4CFF7A'), bad = new THREE.Color('#FF3B30');
+  const cyan = new THREE.Color('#38E1FF'), good = new THREE.Color('#4CFF7A'), bad = new THREE.Color('#FF3B30'), brass = lows[0].material.color.clone(), steel = tops[0].material.color.clone();
   return { group: g, mats: [keyM], part: (n) => g.getObjectByName(n), top, tip, update(k) {
     const home = clamp(k / 0.97), sl = SLIDE * (1 - home), w = clamp(k - 1), done = k >= 0.97;   // the key is home at 0.97, so the line can answer before the turn starts
     const jam = w < 0.3 ? 0.06 * sm(w, 0, 0.3) : w < 0.55 ? 0.06 - 0.018 * (1 - (w - 0.3) / 0.25) * (1 - Math.cos((w - 0.3) / 0.25 * Math.PI * 10)) : 0.06 * (1 - sm(w, 0.55, 1)), hot = wrong ? sm(w, 0.15, 0.3) * (1 - 0.7 * sm(w, 0.7, 1)) * (0.75 + 0.25 * Math.cos((w - 0.3) * 50)) : 0;
-    key.position.x = sl; plug.rotation.x = wrong ? jam : 1.25 * w; bolt.position.x = -0.77 + (wrong ? 0 : 0.24 * w);
+    key.position.x = sl; plug.rotation.x = wrong ? jam : 1.25 * w; bolt.position.x = -0.77 + (wrong ? 0 : 0.26 * w);
     X.forEach((x, i) => { const y = lift(x, sl), h = y + long[i], off = Math.abs(h - R) > 0.004; lows[i].position.y = y; tops[i].position.y = h; springs[i].position.y = h + LD; springs[i].scale.y = (ROOF - h - LD) / SL;
-      const who = h < R ? tops[i] : lows[i]; for (const o of [tops[i], lows[i]]) o.material.emissive.copy(bad).multiplyScalar(off && o === who ? 0.9 * hot : 0); });   // the piece that crosses the line is the one that blocks
-    line.color.copy(!done ? cyan : wrong ? bad : good); haze.uniforms.k.value = done ? 0.75 : 0.45; } };
+      const who = h < R ? tops[i] : lows[i]; for (const o of [tops[i], lows[i]]) { const q = off && o === who ? hot : 0; o.material.emissive.copy(bad).multiplyScalar(0.45 * q); o.material.color.copy(o === lows[i] ? brass : steel).lerp(bad, 0.9 * q); } });   // the piece that crosses the line is the one that blocks
+    line.color.copy(!done ? cyan : wrong ? bad : good); haze.uniforms.k.value = done ? 0.4 : 0.28; } };
 }
 
 /** a clear bubble helmet with a metal neck ring; ride it on a head: "stick": "man.head". Radius about 0.19 at size 1. "fill" 1 mists the glass over */
