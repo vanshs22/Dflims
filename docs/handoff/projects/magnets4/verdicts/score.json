@@ -1,0 +1,19 @@
+{
+ "ok": false,
+ "fails": [
+  "recall 50%, want 85%; missed: q1, q3, q4, q8, q11, q12",
+  "CONSECUTIVE_IDENTICAL_CAMERA 6 frames",
+  "CARTOON_HOLE",
+  "FLAT_WASHED_OUT",
+  "FLOATING_OUTSIDE_ORGAN",
+  "craft 3/10, want 8"
+ ],
+ "vlm_recall": 0.5,
+ "craft": 3.0,
+ "consecutive_identical_camera": 6,
+ "flags": [
+  "CARTOON_HOLE",
+  "FLAT_WASHED_OUT",
+  "FLOATING_OUTSIDE_ORGAN"
+ ]
+}

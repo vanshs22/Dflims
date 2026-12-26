@@ -1,0 +1,241 @@
+{
+ "video": "4818851d5d4dc2e2",
+ "answers": {
+  "q1": false,
+  "q2": false,
+  "q3": false,
+  "q4": true,
+  "q5": false,
+  "q6": false,
+  "q7": true,
+  "q8": false,
+  "q9": true,
+  "q10": true
+ },
+ "flags": [
+  "FLOATING_OUTSIDE_ORGAN",
+  "FLAT_WASHED_OUT"
+ ],
+ "consecutive_identical_camera": 5,
+ "craft": 3,
+ "overall_score": 4,
+ "defects": [
+  {
+   "frame_idx": 1,
+   "severity": "critical",
+   "category": "causality",
+   "exact_issue": "The key is never shown trying to turn and being stopped, so 'it can't turn right away' does not come across.",
+   "target_file": "film.json",
+   "concrete_fix_instruction": "After insertion, give the key a short turn attempt that stops hard against the crossing pins, with the blocking pin highlighted."
+  },
+  {
+   "frame_idx": "8b",
+   "severity": "critical",
+   "category": "causality",
+   "exact_issue": "With the red key in, nothing tries to turn and the camera only moves closer; 'even one pin would jam it' is never shown.",
+   "target_file": "film.json",
+   "concrete_fix_instruction": "Try to turn the red key: a small rotation that jolts to a stop, with one crossing pin lit at the shear line while the others dim."
+  },
+  {
+   "frame_idx": "3b",
+   "severity": "critical",
+   "category": "causality",
+   "exact_issue": "The grey key, half inserted in 3a, is simply gone (teleport).",
+   "target_file": "film.json",
+   "concrete_fix_instruction": "Animate the key withdrawing along the keyway, pins dropping as it leaves, or keep it in place."
+  },
+  {
+   "frame_idx": "7b",
+   "severity": "critical",
+   "category": "causality",
+   "exact_issue": "The red key is absent in 7a and fully seated in 7b (teleport).",
+   "target_file": "film.json",
+   "concrete_fix_instruction": "Animate the red key sliding in from the right, with pins riding up its cuts."
+  },
+  {
+   "frame_idx": "9b",
+   "severity": "critical",
+   "category": "causality",
+   "exact_issue": "The grey key is absent in 9a and fully seated in 9b (teleport).",
+   "target_file": "film.json",
+   "concrete_fix_instruction": "Animate the grey key sliding in until all joints reach the line together."
+  },
+  {
+   "frame_idx": 6,
+   "severity": "critical",
+   "category": "clipping",
+   "exact_issue": "Brass pins are drawn over the key blade and sink into its body instead of resting on its cut edge (also 7, 9, 11-14).",
+   "target_file": "things/key.js",
+   "concrete_fix_instruction": "Set each pin's bottom height from the key profile at that pin's x position so the tip rests on the edge; keep pins from intersecting the blade."
+  },
+  {
+   "frame_idx": "6b",
+   "severity": "major",
+   "category": "causality",
+   "exact_issue": "While bumps and dips should lift pins by different amounts, the viewer sees the grey key enter and level them.",
+   "target_file": "film.json",
+   "concrete_fix_instruction": "Use a key with clearly different cut depths, slide it in slowly and show each pin riding its own bump to a different height before any level result."
+  },
+  {
+   "frame_idx": 3,
+   "severity": "major",
+   "category": "anatomy",
+   "exact_issue": "Pins look stuck on the front of a flat cut face with drop shadows; the core has no drilled chambers.",
+   "target_file": "things/lock.js",
+   "concrete_fix_instruction": "Cut real bores into the core and housing and seat pins and springs inside them, with visible bore walls and depth."
+  },
+  {
+   "frame_idx": 3,
+   "severity": "major",
+   "category": "anatomy",
+   "exact_issue": "The core is flat painted stripes with stencil-like blocks; no depth, no keyway, and no readable cylinder inside a housing.",
+   "target_file": "things/lock.js",
+   "concrete_fix_instruction": "Model a round core with a keyway inside a separate solid housing, and show the curved boundary between them in three-quarter view."
+  },
+  {
+   "frame_idx": 3,
+   "severity": "major",
+   "category": "anatomy",
+   "exact_issue": "Brass pins end in a dark band with a gap above the brass floor; nothing is seen holding them.",
+   "target_file": "things/lock.js",
+   "concrete_fix_instruction": "Continue each bore down to the keyway so pins rest on the keyway floor or bore end."
+  },
+  {
+   "frame_idx": 15,
+   "severity": "major",
+   "category": "anatomy",
+   "exact_issue": "Tilted brass pins fan out in front of the cut core and key, outside any bore.",
+   "target_file": "things/lock.js",
+   "concrete_fix_instruction": "Parent the lower pins to the core and rotate them about the core's axis, contained in its bores."
+  },
+  {
+   "frame_idx": 16,
+   "severity": "major",
+   "category": "anatomy",
+   "exact_issue": "Pin ends stick out of the side of the turned core as loose stubs.",
+   "target_file": "things/lock.js",
+   "concrete_fix_instruction": "Clip or shorten lower pins to the core radius so nothing protrudes."
+  },
+  {
+   "frame_idx": 16,
+   "severity": "major",
+   "category": "anatomy",
+   "exact_issue": "The turned core sits in front of the lock body with open space under it; no surrounding cylinder holds it.",
+   "target_file": "things/lock.js",
+   "concrete_fix_instruction": "Enclose the core in a housing bore that stays visible around it during the turn."
+  },
+  {
+   "frame_idx": 1,
+   "severity": "major",
+   "category": "anatomy",
+   "exact_issue": "The grey key is a thin blade in front of the lock with no visible handle or keyway entrance; it looks pasted over the cutaway.",
+   "target_file": "things/key.js",
+   "concrete_fix_instruction": "Give the key a visible bow and thickness, and run it through a modelled keyway opening in the core face."
+  },
+  {
+   "frame_idx": 7,
+   "severity": "major",
+   "category": "lighting",
+   "exact_issue": "The key is a flat paper-like silhouette with no thickness or metal shading.",
+   "target_file": "things/key.js",
+   "concrete_fix_instruction": "Extrude the blade with bevels and use a metallic material with a key light and reflections."
+  },
+  {
+   "frame_idx": 11,
+   "severity": "major",
+   "category": "lighting",
+   "exact_issue": "The red key is a solid flat red cutout, its handle a disc sliced by the frame edge.",
+   "target_file": "things/key.js",
+   "concrete_fix_instruction": "Use a shaded red-tinted metal with thickness, and frame so the whole bow is visible."
+  },
+  {
+   "frame_idx": 3,
+   "severity": "major",
+   "category": "label",
+   "exact_issue": "The cyan shear line is a flat ruled strip laid over the picture, stopping short of the body edges.",
+   "target_file": "overlay/shearline.js",
+   "concrete_fix_instruction": "Draw the shear line in the 3D scene along the full core-housing boundary."
+  },
+  {
+   "frame_idx": 11,
+   "severity": "major",
+   "category": "label",
+   "exact_issue": "The line fades to faint grey-pink in the red-key shots (11-13), so the misalignment is hard to read.",
+   "target_file": "overlay/shearline.js",
+   "concrete_fix_instruction": "Keep the line at full brightness and mark each joint above or below it."
+  },
+  {
+   "frame_idx": "2c",
+   "severity": "major",
+   "category": "lighting",
+   "exact_issue": "The lock body turns into a ghostly pale blue see-through block; edges and depth are lost.",
+   "target_file": "things/lock.js",
+   "concrete_fix_instruction": "Cut away the front of the housing instead of fading it, or keep strong edge contrast on the ghosted shell."
+  },
+  {
+   "frame_idx": 1,
+   "severity": "major",
+   "category": "lighting",
+   "exact_issue": "Milky haze over the image: grey metal, grey wall and off-white block merge, with no real darks (most frames).",
+   "target_file": "film.json",
+   "concrete_fix_instruction": "Remove the haze or bloom, lower ambient fill, add a darker background and a contrasting key light."
+  },
+  {
+   "frame_idx": "4c",
+   "severity": "minor",
+   "category": "causality",
+   "exact_issue": "Nothing moves; the two-part pins are only lit brighter.",
+   "target_file": "film.json",
+   "concrete_fix_instruction": "Separate the red and brass halves of one pin briefly, then close them."
+  },
+  {
+   "frame_idx": 4,
+   "severity": "minor",
+   "category": "lighting",
+   "exact_issue": "Pins are glossy identical capsules that read as plastic toy pegs or pills.",
+   "target_file": "things/lock.js",
+   "concrete_fix_instruction": "Use flat-ended machined cylinders with metallic roughness and a chamfer."
+  },
+  {
+   "frame_idx": 3,
+   "severity": "minor",
+   "category": "lighting",
+   "exact_issue": "Springs are thin uniform zigzags on flat slots; chambers have almost no depth.",
+   "target_file": "things/lock.js",
+   "concrete_fix_instruction": "Use helical tube springs that compress, inside deeper bores."
+  },
+  {
+   "frame_idx": 10,
+   "severity": "minor",
+   "category": "other",
+   "exact_issue": "Bare grey wall, floor and plain block give no context for the lock, and the lock is small in frame.",
+   "target_file": "film.json",
+   "concrete_fix_instruction": "Frame the lock larger and set it in a recognisable door or lock-face context."
+  },
+  {
+   "frame_idx": 5,
+   "severity": "minor",
+   "category": "camera",
+   "exact_issue": "Framing cuts off the springs and both sides of the lock.",
+   "target_file": "film.json",
+   "concrete_fix_instruction": "Pull back so springs and housing edges stay inside the safe area."
+  },
+  {
+   "frame_idx": 4,
+   "severity": "minor",
+   "category": "camera",
+   "exact_issue": "Near-identical repeat of frame 3 with almost no action; the front view is overused (3-7, 10-14).",
+   "target_file": "film.json",
+   "concrete_fix_instruction": "Vary the angle between lines and tie each shot to a visible action."
+  },
+  {
+   "frame_idx": 1,
+   "severity": "minor",
+   "category": "other",
+   "exact_issue": "White specks float over the picture and read as dirt or noise.",
+   "target_file": "film.json",
+   "concrete_fix_instruction": "Remove the particle or grain layer."
+  }
+ ],
+ "pass": false
+}

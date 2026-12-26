@@ -1,0 +1,971 @@
+{
+ "beats": [
+  {
+   "say": "If your child swallows two tiny magnets,",
+   "shot_kind": "organic",
+   "parts": [
+    "mag1",
+    "mag2",
+    "head.mouth",
+    "head.throat"
+   ],
+   "links": [
+    [
+     "mag1",
+     "head.mouth",
+     "lies inside it"
+    ],
+    [
+     "mag1",
+     "head.throat",
+     "squeezed down it"
+    ],
+    [
+     "mag2",
+     "head.mouth",
+     "follows the first into it"
+    ]
+   ],
+   "state_changes": [
+    [
+     "mag1",
+     "on the fingers",
+     "gone down the gullet"
+    ],
+    [
+     "mag2",
+     "out of sight",
+     "in the mouth"
+    ],
+    [
+     "head.mouth",
+     "open",
+     "shut"
+    ]
+   ],
+   "rules": [
+    {
+     "follows": [
+      "mag1",
+      [
+       "head.mouth",
+       "head.throat"
+      ]
+     ]
+    },
+    {
+     "inside": [
+      "mag2",
+      "head.mouth"
+     ]
+    },
+    {
+     "continuous": [
+      "mag1",
+      "mag2"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "beads between finger and thumb at the lips",
+    "moved_by": "fingers, tongue, throat muscles",
+    "contained_by": "lips, then gullet wall",
+    "ends_at": "first bead low in the gullet"
+   },
+   "motion_triplet": {
+    "t_start": "lips open, two beads at the mouth",
+    "t_mid": "first bead going down the gullet",
+    "t_end": "second bead in the mouth, lips shut"
+   },
+   "three_layer_depth": {
+    "foreground": "fingers",
+    "midground": "cutaway head and throat",
+    "background": "kitchen table and wall",
+    "camera_azimuth_deg": 30
+   },
+   "cutaway_containment_rule": "bead one radius behind the cut face",
+   "asset_sourcing": "ready `head` rig, child-sized; h3 body is an adult model, a child model still has to be made",
+   "atmosphere_and_lighting": {
+    "look": "exterior_daylight_haze",
+    "target_luma": 0.5
+   },
+   "foley_sync_anchor": {
+    "event": "gulp",
+    "t": 1.6
+   }
+  },
+  {
+   "say": "you might see nothing wrong.",
+   "shot_kind": "organic",
+   "parts": [
+    "child"
+   ],
+   "links": [],
+   "physical_logic_check": {
+    "starts_at": "beads between finger and thumb at the lips",
+    "moved_by": "fingers, tongue, throat muscles",
+    "contained_by": "lips, then gullet wall",
+    "ends_at": "first bead low in the gullet"
+   },
+   "three_layer_depth": {
+    "foreground": "fingers",
+    "midground": "cutaway head and throat",
+    "background": "kitchen table and wall",
+    "camera_azimuth_deg": 30
+   },
+   "cutaway_containment_rule": "bead one radius behind the cut face",
+   "asset_sourcing": "ready `head` rig, child-sized; h3 body is an adult model, a child model still has to be made",
+   "atmosphere_and_lighting": {
+    "look": "exterior_daylight_haze",
+    "target_luma": 0.5
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": 0
+   },
+   "still": true
+  },
+  {
+   "say": "Each one slides down the throat and lands in the stomach.",
+   "shot_kind": "organic",
+   "parts": [
+    "mag1",
+    "mag2",
+    "tract"
+   ],
+   "links": [
+    [
+     "mag1",
+     "tract",
+     "inside it, against its wall"
+    ],
+    [
+     "mag2",
+     "tract",
+     "inside it, against its wall"
+    ]
+   ],
+   "state_changes": [
+    [
+     "mag1",
+     "in the gullet",
+     "in the stomach fluid"
+    ],
+    [
+     "mag2",
+     "in the gullet",
+     "in the stomach fluid"
+    ]
+   ],
+   "rules": [
+    {
+     "inside": [
+      "mag1",
+      "tract"
+     ]
+    },
+    {
+     "inside": [
+      "mag2",
+      "tract"
+     ]
+    },
+    {
+     "follows": [
+      "mag1",
+      [
+       [
+        0.01,
+        2.36,
+        -0.02
+       ],
+       [
+        0.09,
+        1.66,
+        -0.03
+       ]
+      ]
+     ],
+     "within": 0.12
+    },
+    {
+     "follows": [
+      "mag2",
+      [
+       [
+        0.01,
+        2.36,
+        -0.02
+       ],
+       [
+        0.09,
+        1.66,
+        -0.03
+       ]
+      ]
+     ],
+     "within": 0.12
+    },
+    {
+     "apart": [
+      "mag1",
+      "mag2",
+      0.005
+     ]
+    },
+    {
+     "continuous": [
+      "mag1",
+      "mag2"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "top of the gullet",
+    "moved_by": "swallowing and gravity",
+    "contained_by": "gullet, then stomach",
+    "ends_at": "floor of the stomach"
+   },
+   "motion_triplet": {
+    "t_start": "bead one in the gullet",
+    "t_mid": "bead one drops to the fluid, bead two behind",
+    "t_end": "both beads rest apart in the amber fluid"
+   },
+   "three_layer_depth": {
+    "foreground": "window rim",
+    "midground": "gullet and stomach, cut open",
+    "background": "dim loops",
+    "camera_azimuth_deg": 25
+   },
+   "cutaway_containment_rule": "beads 0.026 m behind the flat window",
+   "asset_sourcing": "ready `tract`, sculpted of many parts",
+   "atmosphere_and_lighting": {
+    "look": "internal_medical_clean",
+    "target_luma": 0.48
+   },
+   "foley_sync_anchor": {
+    "event": "splash",
+    "t": 1.0
+   }
+  },
+  {
+   "say": "A single magnet often just passes through.",
+   "shot_kind": "organic",
+   "parts": [
+    "mag1",
+    "tract"
+   ],
+   "links": [
+    [
+     "mag1",
+     "tract",
+     "inside it, against its wall"
+    ]
+   ],
+   "state_changes": [
+    [
+     "mag1",
+     "in the stomach",
+     "deep in the coils"
+    ]
+   ],
+   "rules": [
+    {
+     "inside": [
+      "mag1",
+      "tract"
+     ]
+    },
+    {
+     "follows": [
+      "mag1",
+      [
+       [
+        0.09,
+        1.66,
+        -0.03
+       ],
+       [
+        0.0,
+        0.92,
+        0.1
+       ]
+      ]
+     ],
+     "within": 0.12
+    },
+    {
+     "continuous": [
+      "mag1"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "stomach",
+    "moved_by": "peristalsis",
+    "contained_by": "tract wall",
+    "ends_at": "third coil"
+   },
+   "motion_triplet": {
+    "t_start": "bead at the pylorus",
+    "t_mid": "bead rounding the first coil",
+    "t_end": "bead in the second coil"
+   },
+   "three_layer_depth": {
+    "foreground": "near loop edge",
+    "midground": "coils with folds",
+    "background": "dim loops",
+    "camera_azimuth_deg": 25
+   },
+   "cutaway_containment_rule": "bead deep in the half-pipe behind the window",
+   "asset_sourcing": "ready `tract`",
+   "atmosphere_and_lighting": {
+    "look": "internal_medical_clean",
+    "target_luma": 0.48
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": 0
+   }
+  },
+  {
+   "say": "But two can find each other.",
+   "shot_kind": "organic",
+   "parts": [
+    "mag1",
+    "mag2",
+    "tract"
+   ],
+   "links": [
+    [
+     "mag1",
+     "tract",
+     "inside it, against its wall"
+    ],
+    [
+     "mag2",
+     "tract",
+     "inside it, against its wall"
+    ]
+   ],
+   "state_changes": [
+    [
+     "mag1",
+     "in the second coil",
+     "in its own loop, far side"
+    ],
+    [
+     "mag2",
+     "far behind",
+     "level with mag1, one loop over"
+    ]
+   ],
+   "rules": [
+    {
+     "inside": [
+      "mag1",
+      "tract"
+     ]
+    },
+    {
+     "inside": [
+      "mag2",
+      "tract"
+     ]
+    },
+    {
+     "follows": [
+      "mag1",
+      [
+       [
+        0.0,
+        0.92,
+        0.1
+       ],
+       [
+        0.015,
+        0.578,
+        0.01
+       ]
+      ]
+     ],
+     "within": 0.12
+    },
+    {
+     "follows": [
+      "mag2",
+      [
+       [
+        0.02,
+        1.66,
+        -0.03
+       ],
+       [
+        0.016,
+        0.64,
+        0.01
+       ]
+      ]
+     ],
+     "within": 0.12
+    },
+    {
+     "apart": [
+      "mag1",
+      "mag2",
+      0.005
+     ]
+    },
+    {
+     "continuous": [
+      "mag1",
+      "mag2"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "bead one in coil three, bead two behind",
+    "moved_by": "peristalsis, then magnetic pull",
+    "contained_by": "each bead in its own loop",
+    "ends_at": "facing each other across two walls"
+   },
+   "motion_triplet": {
+    "t_start": "beads in two loops, wide gap",
+    "t_mid": "second bead arrives level",
+    "t_end": "both walls lean toward each other"
+   },
+   "three_layer_depth": {
+    "foreground": "near loop edge",
+    "midground": "two coils",
+    "background": "dim loops",
+    "camera_azimuth_deg": 20
+   },
+   "cutaway_containment_rule": "beads behind the window face",
+   "asset_sourcing": "ready `tract`",
+   "atmosphere_and_lighting": {
+    "look": "internal_medical_clean",
+    "target_luma": 0.47
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": 0
+   }
+  },
+  {
+   "say": "Through the walls of your child's gut, they snap together.",
+   "shot_kind": "organic",
+   "parts": [
+    "mag1",
+    "mag2",
+    "tract"
+   ],
+   "links": [
+    [
+     "mag1",
+     "tract",
+     "inside it, against its wall"
+    ],
+    [
+     "mag2",
+     "tract",
+     "inside it, against its wall"
+    ]
+   ],
+   "state_changes": [
+    [
+     "tract",
+     "open gap between loops",
+     "walls bent and touching"
+    ]
+   ],
+   "rules": [
+    {
+     "inside": [
+      "mag1",
+      "tract"
+     ]
+    },
+    {
+     "inside": [
+      "mag2",
+      "tract"
+     ]
+    },
+    {
+     "apart": [
+      "mag1",
+      "mag2",
+      0.005
+     ]
+    },
+    {
+     "continuous": [
+      "mag1",
+      "mag2"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "two loops, a gap between",
+    "moved_by": "magnetic attraction",
+    "contained_by": "each loop wall",
+    "ends_at": "walls pinched between beads"
+   },
+   "motion_triplet": {
+    "t_start": "loops a gap apart",
+    "t_mid": "loops bending in",
+    "t_end": "beads locked, one wall on each side"
+   },
+   "three_layer_depth": {
+    "foreground": "blurred fold",
+    "midground": "the clamp",
+    "background": "dim loops",
+    "camera_azimuth_deg": 30
+   },
+   "cutaway_containment_rule": "each bead stays on its own side of both walls",
+   "asset_sourcing": "ready `tract` clamp",
+   "atmosphere_and_lighting": {
+    "look": "internal_medical_trauma",
+    "target_luma": 0.47
+   },
+   "foley_sync_anchor": {
+    "event": "clack",
+    "t": 1.9
+   }
+  },
+  {
+   "say": "Two loops of bowel are now clamped between them.",
+   "shot_kind": "organic",
+   "parts": [
+    "mag1",
+    "mag2",
+    "tract"
+   ],
+   "links": [
+    [
+     "mag1",
+     "tract",
+     "inside it, against its wall"
+    ],
+    [
+     "mag2",
+     "tract",
+     "inside it, against its wall"
+    ]
+   ],
+   "state_changes": [
+    [
+     "tract",
+     "round walls",
+     "walls flat"
+    ]
+   ],
+   "rules": [
+    {
+     "apart": [
+      "mag1",
+      "mag2",
+      0.005
+     ]
+    },
+    {
+     "continuous": [
+      "mag1",
+      "mag2"
+     ]
+    },
+    {
+     "inside": [
+      "mag1",
+      "tract"
+     ]
+    },
+    {
+     "inside": [
+      "mag2",
+      "tract"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "beads just locked",
+    "moved_by": "magnetic force holds",
+    "contained_by": "two walls",
+    "ends_at": "walls flattened"
+   },
+   "motion_triplet": {
+    "t_start": "close view of the two walls",
+    "t_mid": "walls thinning under the beads",
+    "t_end": "two walls flat as one band between beads"
+   },
+   "three_layer_depth": {
+    "foreground": "fold edge",
+    "midground": "clamp close up",
+    "background": "dim coils",
+    "camera_azimuth_deg": 40
+   },
+   "cutaway_containment_rule": "beads behind the window face",
+   "asset_sourcing": "ready `tract` clamp",
+   "atmosphere_and_lighting": {
+    "look": "internal_medical_trauma",
+    "target_luma": 0.46
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": 0
+   }
+  },
+  {
+   "say": "The squeeze cuts off the blood, so the trapped wall begins to die.",
+   "shot_kind": "organic",
+   "parts": [
+    "mag1",
+    "mag2",
+    "tract"
+   ],
+   "links": [
+    [
+     "mag1",
+     "tract",
+     "inside it, against its wall"
+    ],
+    [
+     "mag2",
+     "tract",
+     "inside it, against its wall"
+    ]
+   ],
+   "state_changes": [
+    [
+     "tract",
+     "pink",
+     "dark plum"
+    ]
+   ],
+   "rules": [
+    {
+     "becomes": [
+      "tract",
+      "darker"
+     ]
+    },
+    {
+     "inside": [
+      "mag1",
+      "tract"
+     ]
+    },
+    {
+     "inside": [
+      "mag2",
+      "tract"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "pink pinched wall",
+    "moved_by": "blood flow stops under pressure",
+    "contained_by": "two walls",
+    "ends_at": "dark dead patch"
+   },
+   "motion_triplet": {
+    "t_start": "pink wall, pulse in small vessels",
+    "t_mid": "pale ring round the contact",
+    "t_end": "dark plum patch, pulse stopped"
+   },
+   "three_layer_depth": {
+    "foreground": "fold edge",
+    "midground": "clamp very close",
+    "background": "dim coils",
+    "camera_azimuth_deg": 25
+   },
+   "cutaway_containment_rule": "beads behind the window face",
+   "asset_sourcing": "ready `tract` ischemia",
+   "atmosphere_and_lighting": {
+    "look": "internal_medical_trauma",
+    "target_luma": 0.45
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": 0
+   }
+  },
+  {
+   "say": "Within hours, it can tear open.",
+   "shot_kind": "organic",
+   "parts": [
+    "mag1",
+    "mag2",
+    "tract"
+   ],
+   "links": [
+    [
+     "mag1",
+     "tract",
+     "inside it, against its wall"
+    ],
+    [
+     "mag2",
+     "tract",
+     "inside it, against its wall"
+    ]
+   ],
+   "state_changes": [
+    [
+     "tract",
+     "whole dark wall",
+     "ragged open hole"
+    ]
+   ],
+   "rules": [
+    {
+     "becomes": [
+      "tract",
+      "darker"
+     ]
+    },
+    {
+     "inside": [
+      "mag1",
+      "tract"
+     ]
+    },
+    {
+     "inside": [
+      "mag2",
+      "tract"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "dead patch",
+    "moved_by": "pressure of the two beads",
+    "contained_by": "two walls",
+    "ends_at": "hole through both walls"
+   },
+   "motion_triplet": {
+    "t_start": "dead dark centre",
+    "t_mid": "centre goes soft and sags",
+    "t_end": "ragged hole with red lips"
+   },
+   "three_layer_depth": {
+    "foreground": "fold edge",
+    "midground": "the hole",
+    "background": "dim coils",
+    "camera_azimuth_deg": 30
+   },
+   "cutaway_containment_rule": "beads either side of the hole",
+   "asset_sourcing": "ready `tract` tear",
+   "atmosphere_and_lighting": {
+    "look": "internal_medical_trauma",
+    "target_luma": 0.45
+   },
+   "foley_sync_anchor": {
+    "event": "tear",
+    "t": 0.9
+   }
+  },
+  {
+   "say": "Then what is inside the gut can leak into your child's belly.",
+   "shot_kind": "organic",
+   "parts": [
+    "spill"
+   ],
+   "links": [],
+   "state_changes": [
+    [
+     "spill",
+     "nothing outside the wall",
+     "amber drops hanging and falling"
+    ]
+   ],
+   "rules": [
+    {
+     "becomes": [
+      "spill",
+      "visible"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "open hole",
+    "moved_by": "gravity pulls contents out",
+    "contained_by": "bowel wall, now breached",
+    "ends_at": "drops in the belly space"
+   },
+   "motion_triplet": {
+    "t_start": "open hole",
+    "t_mid": "first amber drop sags on a strand",
+    "t_end": "drops fall into the dark space outside the loops"
+   },
+   "three_layer_depth": {
+    "foreground": "a loop edge",
+    "midground": "hole and leak",
+    "background": "belly space in shadow",
+    "camera_azimuth_deg": 35
+   },
+   "cutaway_containment_rule": "leak starts at the hole, outside the wall",
+   "asset_sourcing": "ready `leak`",
+   "atmosphere_and_lighting": {
+    "look": "internal_medical_trauma",
+    "target_luma": 0.45
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": 0
+   }
+  },
+  {
+   "say": "An X-ray finds them, but getting them out can take surgery.",
+   "shot_kind": "xray",
+   "parts": [
+    "grab",
+    "grab.jaw1",
+    "film"
+   ],
+   "links": [
+    [
+     "grab",
+     "film",
+     "reaches in front of it, never through it"
+    ]
+   ],
+   "state_changes": [
+    [
+     "grab.jaw1",
+     "at the edge of the film",
+     "at the two beads"
+    ]
+   ],
+   "rules": [
+    {
+     "follows": [
+      "grab.jaw1",
+      [
+       [
+        0.2,
+        1.07,
+        0.12
+       ],
+       [
+        0.05,
+        1.14,
+        0.1
+       ]
+      ]
+     ],
+     "within": 0.1
+    },
+    {
+     "apart": [
+      "grab",
+      "film",
+      0.01
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "dark film",
+    "moved_by": "x-rays pass through the trunk",
+    "contained_by": "the body",
+    "ends_at": "two beads shown"
+   },
+   "motion_triplet": {
+    "t_start": "X-ray with two white beads, grasper at the edge",
+    "t_mid": "grasper coming in",
+    "t_end": "jaws open at the beads"
+   },
+   "three_layer_depth": {
+    "foreground": "film edge",
+    "midground": "pelvis, spine, beads",
+    "background": "black",
+    "camera_azimuth_deg": 0
+   },
+   "cutaway_containment_rule": "n/a",
+   "asset_sourcing": "ready `xray` (adult BodyParts3D trunk) and ready `grasper`",
+   "atmosphere_and_lighting": {
+    "look": "clinical_xray_or",
+    "target_luma": 0.46
+   },
+   "foley_sync_anchor": {
+    "event": "xray",
+    "t": 0.5
+   }
+  },
+  {
+   "say": "So even without pain, this is an emergency.",
+   "shot_kind": "external_human",
+   "parts": [
+    "dot1",
+    "dot2"
+   ],
+   "links": [
+    [
+     "dot1",
+     "dot2",
+     "side by side, never one"
+    ]
+   ],
+   "state_changes": [
+    [
+     "dot1",
+     "nothing to see on a calm child",
+     "bright bead over the belly window"
+    ],
+    [
+     "dot2",
+     "nothing to see",
+     "second bright bead beside it"
+    ]
+   ],
+   "rules": [
+    {
+     "becomes": [
+      "dot1",
+      "visible"
+     ]
+    },
+    {
+     "becomes": [
+      "dot2",
+      "visible"
+     ]
+    },
+    {
+     "apart": [
+      "dot1",
+      "dot2",
+      0.002
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "child beside the film",
+    "moved_by": "child turns their head",
+    "contained_by": "clinic room",
+    "ends_at": "child looks at the film"
+   },
+   "motion_triplet": {
+    "t_start": "child stands calm, no sign of harm",
+    "t_mid": "a window fades open on the belly",
+    "t_end": "pinched gut glowing inside the calm child"
+   },
+   "three_layer_depth": {
+    "foreground": "bed rail",
+    "midground": "child and lit film",
+    "background": "clinic wall",
+    "camera_azimuth_deg": 30
+   },
+   "cutaway_containment_rule": "n/a",
+   "asset_sourcing": "child person from make_character, `reveal` window with ready gut",
+   "atmosphere_and_lighting": {
+    "look": "clinical_xray_or",
+    "target_luma": 0.5
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": 0
+   }
+  }
+ ]
+}

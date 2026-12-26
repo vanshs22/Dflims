@@ -1,0 +1,911 @@
+{
+ "beats": [
+  {
+   "say": "When you slide your key in, it can't turn right away.",
+   "shot_kind": "object",
+   "parts": [
+    "lock.key",
+    "lock.barrel",
+    "lock.pin1",
+    "lock.pin5"
+   ],
+   "links": [
+    [
+     "lock.key",
+     "lock.pin5",
+     "lifts as it slides in"
+    ],
+    [
+     "lock.barrel",
+     "lock.key",
+     "holds in the keyway"
+    ]
+   ],
+   "state_changes": [
+    [
+     "lock.key",
+     "outside the lock",
+     "partway in"
+    ]
+   ],
+   "rules": [
+    {
+     "moves_only_with": [
+      "lock.pin5",
+      "lock.key"
+     ]
+    },
+    {
+     "still": [
+      "lock.pin1"
+     ]
+    },
+    {
+     "inside": [
+      "lock.pin1",
+      "lock.barrel"
+     ]
+    },
+    {
+     "touches": [
+      "lock.key",
+      "lock.barrel"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "key right of the keyway",
+    "moved_by": "slides left by hand",
+    "contained_by": "barrel and housing",
+    "ends_at": "key partway, barrel unturned"
+   },
+   "motion_triplet": {
+    "t_start": "key outside",
+    "t_mid": "key sliding, pins hopping",
+    "t_end": "key partway, barrel still"
+   },
+   "three_layer_depth": {
+    "foreground": "the lock cut face",
+    "midground": "pins and springs",
+    "background": "dim workshop bench and lamp",
+    "camera_azimuth_deg": 20
+   },
+   "cutaway_containment_rule": "pins, springs and key sit in the cut face of the half barrel and housing",
+   "asset_sourcing": "the ready cut-open `lock` object with named parts (body, barrel, key, pin1-5, driver1-5, spring1-5, line), on a wooden bench box",
+   "atmosphere_and_lighting": {
+    "look": "workshop_lamp, one warm key light",
+    "target_luma": 0.48
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": null
+   }
+  },
+  {
+   "say": "It sits in a metal cylinder, inside a solid metal housing.",
+   "shot_kind": "object",
+   "parts": [
+    "lock.barrel",
+    "lock.body"
+   ],
+   "links": [
+    [
+     "lock.body",
+     "lock.barrel",
+     "holds the cylinder that turns inside it"
+    ]
+   ],
+   "state_changes": [
+    [
+     "lock.barrel",
+     "plain",
+     "lit"
+    ]
+   ],
+   "rules": [
+    {
+     "becomes": [
+      "lock.barrel",
+      "brighter"
+     ],
+     "to": "inside"
+    },
+    {
+     "touches": [
+      "lock.body",
+      "lock.barrel"
+     ],
+     "within": 0.03
+    },
+    {
+     "still": [
+      "lock.barrel",
+      "lock.body"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "barrel in housing",
+    "moved_by": "nothing moves",
+    "contained_by": "housing",
+    "ends_at": "same place"
+   },
+   "motion_triplet": {
+    "t_start": "barrel plain",
+    "t_mid": "barrel lit",
+    "t_end": "housing lit"
+   },
+   "three_layer_depth": {
+    "foreground": "the lock cut face",
+    "midground": "pins and springs",
+    "background": "dim workshop bench and lamp",
+    "camera_azimuth_deg": 42
+   },
+   "cutaway_containment_rule": "pins, springs and key sit in the cut face of the half barrel and housing",
+   "asset_sourcing": "the ready cut-open `lock` object with named parts (body, barrel, key, pin1-5, driver1-5, spring1-5, line), on a wooden bench box",
+   "atmosphere_and_lighting": {
+    "look": "workshop_lamp, one warm key light",
+    "target_luma": 0.48
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": null
+   }
+  },
+  {
+   "say": "Spring-loaded pins poke across both, holding them together.",
+   "shot_kind": "object",
+   "parts": [
+    "lock.spring1",
+    "lock.driver1",
+    "lock.body",
+    "lock.barrel",
+    "lock.key",
+    "lock.pin1"
+   ],
+   "links": [
+    [
+     "lock.spring1",
+     "lock.driver1",
+     "pushes down"
+    ],
+    [
+     "lock.driver1",
+     "lock.barrel",
+     "pokes into"
+    ],
+    [
+     "lock.body",
+     "lock.driver1",
+     "holds the upper end of"
+    ]
+   ],
+   "state_changes": [
+    [
+     "lock.driver1",
+     "held up by the key",
+     "down across the edge"
+    ],
+    [
+     "lock.key",
+     "partway in",
+     "out"
+    ]
+   ],
+   "rules": [
+    {
+     "touches": [
+      "lock.spring1",
+      "lock.driver1"
+     ]
+    },
+    {
+     "touches": [
+      "lock.driver1",
+      "lock.body"
+     ],
+     "within": 0.015
+    },
+    {
+     "touches": [
+      "lock.driver1",
+      "lock.barrel"
+     ],
+     "from": "together"
+    },
+    {
+     "continuous": [
+      "lock.driver1",
+      "lock.key"
+     ]
+    },
+    {
+     "becomes": [
+      "lock.key",
+      "hidden"
+     ]
+    },
+    {
+     "touches": [
+      "lock.driver1",
+      "lock.pin1"
+     ],
+     "from": "together"
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "key partway",
+    "moved_by": "key pulled out, springs push",
+    "contained_by": "shafts in housing and barrel",
+    "ends_at": "drivers across the edge"
+   },
+   "motion_triplet": {
+    "t_start": "key partway",
+    "t_mid": "key leaving, pins dropping",
+    "t_end": "key out, pins across the edge"
+   },
+   "three_layer_depth": {
+    "foreground": "the lock cut face",
+    "midground": "pins and springs",
+    "background": "dim workshop bench and lamp",
+    "camera_azimuth_deg": 8
+   },
+   "cutaway_containment_rule": "pins, springs and key sit in the cut face of the half barrel and housing",
+   "asset_sourcing": "the ready cut-open `lock` object with named parts (body, barrel, key, pin1-5, driver1-5, spring1-5, line), on a wooden bench box",
+   "atmosphere_and_lighting": {
+    "look": "workshop_lamp, one warm key light",
+    "target_luma": 0.48
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": null
+   }
+  },
+  {
+   "say": "But each pin is secretly cut in two.",
+   "shot_kind": "object",
+   "parts": [
+    "lock.pin2",
+    "lock.driver2"
+   ],
+   "links": [
+    [
+     "lock.driver2",
+     "lock.pin2",
+     "rests on top of"
+    ]
+   ],
+   "state_changes": [
+    [
+     "lock.pin2",
+     "plain",
+     "lit as its own piece"
+    ],
+    [
+     "lock.driver2",
+     "plain",
+     "lit as its own piece"
+    ]
+   ],
+   "rules": [
+    {
+     "touches": [
+      "lock.pin2",
+      "lock.driver2"
+     ]
+    },
+    {
+     "becomes": [
+      "lock.pin2",
+      "brighter"
+     ]
+    },
+    {
+     "becomes": [
+      "lock.driver2",
+      "brighter"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "pins at rest",
+    "moved_by": "nothing moves",
+    "contained_by": "pin shafts",
+    "ends_at": "same place"
+   },
+   "motion_triplet": {
+    "t_start": "pins plain",
+    "t_mid": "one piece lit",
+    "t_end": "both pieces lit"
+   },
+   "three_layer_depth": {
+    "foreground": "the lock cut face",
+    "midground": "pins and springs",
+    "background": "dim workshop bench and lamp",
+    "camera_azimuth_deg": 0
+   },
+   "cutaway_containment_rule": "pins, springs and key sit in the cut face of the half barrel and housing",
+   "asset_sourcing": "the ready cut-open `lock` object with named parts (body, barrel, key, pin1-5, driver1-5, spring1-5, line), on a wooden bench box",
+   "atmosphere_and_lighting": {
+    "look": "workshop_lamp, one warm key light",
+    "target_luma": 0.48
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": null
+   }
+  },
+  {
+   "say": "The cylinder only turns when every cut sits exactly on its edge.",
+   "shot_kind": "object",
+   "parts": [
+    "lock.key",
+    "lock.pin1",
+    "lock.pin2",
+    "lock.pin5",
+    "edge",
+    "lock.driver1"
+   ],
+   "links": [
+    [
+     "lock.key",
+     "lock.pin1",
+     "lifts to the edge"
+    ],
+    [
+     "lock.pin1",
+     "edge",
+     "ends level with"
+    ],
+    [
+     "lock.driver1",
+     "lock.pin1",
+     "rides on"
+    ]
+   ],
+   "state_changes": [
+    [
+     "lock.pin1",
+     "split under the edge",
+     "split level with the edge"
+    ]
+   ],
+   "rules": [
+    {
+     "level": [
+      "lock.pin1",
+      "edge"
+     ],
+     "face": "+y",
+     "within": 0.012,
+     "from": "exactly"
+    },
+    {
+     "level": [
+      "lock.pin2",
+      "edge"
+     ],
+     "face": "+y",
+     "within": 0.012,
+     "from": "exactly"
+    },
+    {
+     "level": [
+      "lock.pin5",
+      "edge"
+     ],
+     "face": "+y",
+     "within": 0.012,
+     "from": "exactly"
+    },
+    {
+     "touches": [
+      "lock.driver1",
+      "lock.pin1"
+     ]
+    },
+    {
+     "moves_only_with": [
+      "lock.pin1",
+      "lock.key"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "key nearly home",
+    "moved_by": "key slides left",
+    "contained_by": "keyway",
+    "ends_at": "splits level with edge"
+   },
+   "motion_triplet": {
+    "t_start": "splits uneven",
+    "t_mid": "key sliding home",
+    "t_end": "splits on the white line"
+   },
+   "three_layer_depth": {
+    "foreground": "the lock cut face",
+    "midground": "pins and springs",
+    "background": "dim workshop bench and lamp",
+    "camera_azimuth_deg": 0
+   },
+   "cutaway_containment_rule": "pins, springs and key sit in the cut face of the half barrel and housing",
+   "asset_sourcing": "the ready cut-open `lock` object with named parts (body, barrel, key, pin1-5, driver1-5, spring1-5, line), on a wooden bench box",
+   "atmosphere_and_lighting": {
+    "look": "workshop_lamp, one warm key light",
+    "target_luma": 0.48
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": null
+   }
+  },
+  {
+   "say": "Your key's bumps and dips lift each pin by a different amount.",
+   "shot_kind": "object",
+   "parts": [
+    "lock.key",
+    "lock.pin1",
+    "lock.pin2",
+    "lock.driver1"
+   ],
+   "links": [
+    [
+     "lock.key",
+     "lock.pin1",
+     "lifts"
+    ],
+    [
+     "lock.pin1",
+     "lock.driver1",
+     "lifts"
+    ]
+   ],
+   "state_changes": [
+    [
+     "lock.pin1",
+     "resting low",
+     "riding at its cut height"
+    ],
+    [
+     "lock.key",
+     "out",
+     "home"
+    ]
+   ],
+   "rules": [
+    {
+     "moves_only_with": [
+      "lock.pin1",
+      "lock.key"
+     ]
+    },
+    {
+     "moves_only_with": [
+      "lock.pin2",
+      "lock.key"
+     ]
+    },
+    {
+     "moves_only_with": [
+      "lock.driver1",
+      "lock.pin1"
+     ]
+    },
+    {
+     "continuous": [
+      "lock.pin1",
+      "lock.pin2",
+      "lock.key"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "key out",
+    "moved_by": "key slides in",
+    "contained_by": "keyway",
+    "ends_at": "each pin at its cut height"
+   },
+   "motion_triplet": {
+    "t_start": "key out, pins low",
+    "t_mid": "key halfway, pins at other heights",
+    "t_end": "key home"
+   },
+   "three_layer_depth": {
+    "foreground": "the key blade",
+    "midground": "pins and springs",
+    "background": "dim workshop bench and lamp",
+    "camera_azimuth_deg": 22
+   },
+   "cutaway_containment_rule": "pins, springs and key sit in the cut face of the half barrel and housing",
+   "asset_sourcing": "the ready cut-open `lock` object with named parts (body, barrel, key, pin1-5, driver1-5, spring1-5, line), on a wooden bench box",
+   "atmosphere_and_lighting": {
+    "look": "workshop_lamp, one warm key light",
+    "target_luma": 0.48
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": null
+   }
+  },
+  {
+   "say": "The wrong key lifts some too high, and others not enough.",
+   "shot_kind": "object",
+   "parts": [
+    "bad.key",
+    "bad.pin1",
+    "bad.pin2",
+    "bad.driver2",
+    "edge"
+   ],
+   "links": [
+    [
+     "bad.key",
+     "bad.pin2",
+     "lifts too high"
+    ],
+    [
+     "bad.driver2",
+     "bad.pin2",
+     "rides on"
+    ],
+    [
+     "bad.pin1",
+     "edge",
+     "ends below"
+    ]
+   ],
+   "state_changes": [
+    [
+     "bad.pin2",
+     "resting",
+     "pushed up past the edge"
+    ],
+    [
+     "bad.key",
+     "out",
+     "home"
+    ]
+   ],
+   "rules": [
+    {
+     "moves_only_with": [
+      "bad.pin2",
+      "bad.key"
+     ]
+    },
+    {
+     "moves_only_with": [
+      "bad.pin1",
+      "bad.key"
+     ]
+    },
+    {
+     "touches": [
+      "bad.pin2",
+      "bad.driver2"
+     ]
+    },
+    {
+     "apart": [
+      "bad.pin1",
+      "edge",
+      0.02
+     ],
+     "from": "enough"
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "red key out",
+    "moved_by": "key slides in",
+    "contained_by": "keyway",
+    "ends_at": "splits off the line"
+   },
+   "motion_triplet": {
+    "t_start": "red key out",
+    "t_mid": "red key halfway",
+    "t_end": "splits above and below the red line"
+   },
+   "three_layer_depth": {
+    "foreground": "the red key",
+    "midground": "pins and springs",
+    "background": "dim workshop bench and lamp",
+    "camera_azimuth_deg": 14
+   },
+   "cutaway_containment_rule": "pins, springs and key sit in the cut face of the half barrel and housing",
+   "asset_sourcing": "the ready cut-open `lock` object with named parts (body, barrel, key, pin1-5, driver1-5, spring1-5, line), on a wooden bench box",
+   "atmosphere_and_lighting": {
+    "look": "workshop_lamp, one warm key light",
+    "target_luma": 0.48
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": null
+   }
+  },
+  {
+   "say": "Now pins still cross the edge. Even just one would jam it.",
+   "shot_kind": "object",
+   "parts": [
+    "bad.barrel",
+    "bad.pin2",
+    "bad.body",
+    "bad.key"
+   ],
+   "links": [
+    [
+     "bad.pin2",
+     "bad.barrel",
+     "blocks"
+    ],
+    [
+     "bad.body",
+     "bad.pin2",
+     "holds the top end of"
+    ],
+    [
+     "bad.barrel",
+     "bad.key",
+     "holds"
+    ]
+   ],
+   "state_changes": [
+    [
+     "bad.key",
+     "home",
+     "rattled and stuck"
+    ]
+   ],
+   "rules": [
+    {
+     "still": [
+      "bad.barrel",
+      "bad.pin2"
+     ],
+     "within": 0.04
+    },
+    {
+     "touches": [
+      "bad.pin2",
+      "bad.body"
+     ],
+     "within": 0.02
+    },
+    {
+     "touches": [
+      "bad.pin2",
+      "bad.barrel"
+     ]
+    },
+    {
+     "moves_only_with": [
+      "bad.key",
+      "bad.barrel"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "key home",
+    "moved_by": "hand tries to turn",
+    "contained_by": "pins across the edge",
+    "ends_at": "unturned"
+   },
+   "motion_triplet": {
+    "t_start": "lock still",
+    "t_mid": "lock jolts",
+    "t_end": "barrel where it was"
+   },
+   "three_layer_depth": {
+    "foreground": "the lock cut face",
+    "midground": "pins and springs",
+    "background": "dim workshop bench and lamp",
+    "camera_azimuth_deg": -16
+   },
+   "cutaway_containment_rule": "pins, springs and key sit in the cut face of the half barrel and housing",
+   "asset_sourcing": "the ready cut-open `lock` object with named parts (body, barrel, key, pin1-5, driver1-5, spring1-5, line), on a wooden bench box",
+   "atmosphere_and_lighting": {
+    "look": "workshop_lamp, one warm key light",
+    "target_luma": 0.48
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": null
+   }
+  },
+  {
+   "say": "The right key lines up every cut at once.",
+   "shot_kind": "object",
+   "parts": [
+    "lock.key",
+    "lock.pin1",
+    "lock.pin3",
+    "lock.driver1",
+    "edge"
+   ],
+   "links": [
+    [
+     "lock.key",
+     "lock.pin1",
+     "lifts"
+    ],
+    [
+     "lock.pin1",
+     "edge",
+     "ends level with"
+    ],
+    [
+     "lock.driver1",
+     "lock.pin1",
+     "rides on"
+    ]
+   ],
+   "state_changes": [
+    [
+     "lock.pin1",
+     "split off the line",
+     "split on the line"
+    ],
+    [
+     "lock.key",
+     "out",
+     "home"
+    ]
+   ],
+   "rules": [
+    {
+     "moves_only_with": [
+      "lock.pin1",
+      "lock.key"
+     ]
+    },
+    {
+     "level": [
+      "lock.pin1",
+      "edge"
+     ],
+     "face": "+y",
+     "within": 0.012,
+     "from": "once"
+    },
+    {
+     "level": [
+      "lock.pin3",
+      "edge"
+     ],
+     "face": "+y",
+     "within": 0.012,
+     "from": "once"
+    },
+    {
+     "touches": [
+      "lock.driver1",
+      "lock.pin1"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "key out",
+    "moved_by": "key slides in",
+    "contained_by": "keyway",
+    "ends_at": "all splits on the edge"
+   },
+   "motion_triplet": {
+    "t_start": "key out",
+    "t_mid": "key halfway",
+    "t_end": "splits on the green line"
+   },
+   "three_layer_depth": {
+    "foreground": "the lock cut face",
+    "midground": "pins and springs",
+    "background": "dim workshop bench and lamp",
+    "camera_azimuth_deg": -10
+   },
+   "cutaway_containment_rule": "pins, springs and key sit in the cut face of the half barrel and housing",
+   "asset_sourcing": "the ready cut-open `lock` object with named parts (body, barrel, key, pin1-5, driver1-5, spring1-5, line), on a wooden bench box",
+   "atmosphere_and_lighting": {
+    "look": "workshop_lamp, one warm key light",
+    "target_luma": 0.48
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": null
+   }
+  },
+  {
+   "say": "Suddenly, nothing is in the way, and the cylinder turns.",
+   "shot_kind": "object",
+   "parts": [
+    "lock.key",
+    "lock.barrel",
+    "lock.pin1",
+    "lock.driver1",
+    "lock.body"
+   ],
+   "links": [
+    [
+     "lock.key",
+     "lock.barrel",
+     "turns"
+    ],
+    [
+     "lock.barrel",
+     "lock.pin1",
+     "carries round"
+    ],
+    [
+     "lock.body",
+     "lock.driver1",
+     "keeps"
+    ]
+   ],
+   "state_changes": [
+    [
+     "lock.barrel",
+     "upright",
+     "rolled round"
+    ],
+    [
+     "lock.driver1",
+     "resting on the lower pin",
+     "left behind in the housing"
+    ]
+   ],
+   "rules": [
+    {
+     "moves_only_with": [
+      "lock.barrel",
+      "lock.key"
+     ]
+    },
+    {
+     "still": [
+      "lock.body",
+      "lock.driver1"
+     ],
+     "from": "turns"
+    },
+    {
+     "apart": [
+      "lock.pin1",
+      "lock.driver1",
+      0.02
+     ],
+     "from": "turns"
+    },
+    {
+     "inside": [
+      "lock.pin1",
+      "lock.barrel"
+     ]
+    }
+   ],
+   "physical_logic_check": {
+    "starts_at": "key home",
+    "moved_by": "key turns",
+    "contained_by": "housing",
+    "ends_at": "barrel rolled, drivers stay"
+   },
+   "motion_triplet": {
+    "t_start": "barrel upright",
+    "t_mid": "barrel rolling",
+    "t_end": "barrel rolled, red pins left"
+   },
+   "three_layer_depth": {
+    "foreground": "the lock cut face",
+    "midground": "pins and springs",
+    "background": "dim workshop bench and lamp",
+    "camera_azimuth_deg": 55
+   },
+   "cutaway_containment_rule": "pins, springs and key sit in the cut face of the half barrel and housing",
+   "asset_sourcing": "the ready cut-open `lock` object with named parts (body, barrel, key, pin1-5, driver1-5, spring1-5, line), on a wooden bench box",
+   "atmosphere_and_lighting": {
+    "look": "workshop_lamp, one warm key light",
+    "target_luma": 0.48
+   },
+   "foley_sync_anchor": {
+    "event": null,
+    "t": null
+   }
+  }
+ ],
+ "rules": []
+}

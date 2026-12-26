@@ -1,0 +1,394 @@
+{
+ "video": "66652591a2eafe86",
+ "frames": [
+  {
+   "n": 1,
+   "seen": "Cutaway of a head and neck in side view; a small metal ball sits in a tube low in the neck",
+   "setting": "head and neck section",
+   "camera": "side, medium",
+   "camera_same_as_previous": false
+  },
+  {
+   "n": 2,
+   "seen": "A boy in blue T-shirt and jeans stands still",
+   "setting": "bare beige room",
+   "camera": "front three-quarter, full body",
+   "camera_same_as_previous": false
+  },
+  {
+   "n": 3,
+   "seen": "Cut-open stomach with orange liquid; a small ball sits above the liquid surface; intestine below",
+   "setting": "stomach section",
+   "camera": "front, medium",
+   "camera_same_as_previous": false
+  },
+  {
+   "n": 4,
+   "seen": "Stomach outlet with orange liquid leading into a U-shaped loop; no ball",
+   "setting": "duodenum section",
+   "camera": "front, medium close",
+   "camera_same_as_previous": false
+  },
+  {
+   "n": 5,
+   "seen": "Three horizontal cut-open lengths of intestine; no ball",
+   "setting": "small intestine section",
+   "camera": "front, medium close",
+   "camera_same_as_previous": false
+  },
+  {
+   "n": 6,
+   "seen": "Two metal balls in two neighbouring loops, joined by thin drawn magnetic field lines",
+   "setting": "two intestine loops",
+   "camera": "front, close",
+   "camera_same_as_previous": false
+  },
+  {
+   "n": 7,
+   "seen": "The two balls are closer, the two walls pressed together",
+   "setting": "pinched intestine walls",
+   "camera": "front, very close",
+   "camera_same_as_previous": false
+  },
+  {
+   "n": 8,
+   "seen": "Same pinch, balls slightly smaller in frame",
+   "setting": "pinched intestine walls",
+   "camera": "front, close",
+   "camera_same_as_previous": true
+  },
+  {
+   "n": 9,
+   "seen": "Same pinch, the tissue around the balls has turned purple",
+   "setting": "pinched intestine walls, discoloured",
+   "camera": "front, close",
+   "camera_same_as_previous": true
+  },
+  {
+   "n": 10,
+   "seen": "Same pinch, closer, tissue purple",
+   "setting": "pinched intestine walls, discoloured",
+   "camera": "front, very close",
+   "camera_same_as_previous": true
+  },
+  {
+   "n": 11,
+   "seen": "Wall between the balls has broken into red shreds; yellow-green stain; lower ball looks like glass",
+   "setting": "perforated intestine walls",
+   "camera": "front, close",
+   "camera_same_as_previous": true
+  },
+  {
+   "n": 12,
+   "seen": "Same perforation, slightly closer",
+   "setting": "perforated intestine walls",
+   "camera": "front, close",
+   "camera_same_as_previous": true
+  },
+  {
+   "n": 13,
+   "seen": "X-ray of ribs, spine and pelvis with two white dots near the lower spine",
+   "setting": "abdominal X-ray",
+   "camera": "front, medium",
+   "camera_same_as_previous": false
+  },
+  {
+   "n": 14,
+   "seen": "Closer X-ray with two white dots; white curved objects poke in from the right",
+   "setting": "abdominal X-ray",
+   "camera": "front, closer",
+   "camera_same_as_previous": true
+  },
+  {
+   "n": 15,
+   "seen": "The boy stands in front of a teal curtain",
+   "setting": "hospital-like room",
+   "camera": "front, full body",
+   "camera_same_as_previous": false
+  },
+  {
+   "n": 16,
+   "seen": "Closer on the boy; a round window on the belly shows intestine and two white discs",
+   "setting": "hospital-like room",
+   "camera": "front, medium",
+   "camera_same_as_previous": true
+  }
+ ],
+ "rows": [
+  {
+   "row": 1,
+   "seen": "No ball in a; a ball is already low in the neck in b with no entry through the mouth; in c two balls sit at the bottom of the neck tube",
+   "motion": "teleports",
+   "liquid": "none"
+  },
+  {
+   "row": 2,
+   "seen": "No ball in a; a ball hangs mid-stomach in b; in c it has not moved and a second ball is in the gullet; neither falls into the liquid",
+   "motion": "teleports",
+   "liquid": "none"
+  },
+  {
+   "row": 3,
+   "seen": "Three practically identical views of the empty duodenum",
+   "motion": "nothing moves",
+   "liquid": "none"
+  },
+  {
+   "row": 4,
+   "seen": "No ball in a; a ball in the upper loop in b; a ball in a different, lower loop in c with no path between",
+   "motion": "teleports",
+   "liquid": "none"
+  },
+  {
+   "row": 5,
+   "seen": "One ball with field lines; a second ball comes in above; both end up pressed wall to wall",
+   "motion": "continuous",
+   "liquid": "none"
+  },
+  {
+   "row": 6,
+   "seen": "Balls stay put against the walls; slight camera change only",
+   "motion": "nothing moves",
+   "liquid": "none"
+  },
+  {
+   "row": 7,
+   "seen": "Balls barely move while the tissue fades from red to purple",
+   "motion": "nothing moves",
+   "liquid": "none"
+  },
+  {
+   "row": 8,
+   "seen": "Balls static for two moments, then torn red shreds appear all at once in c",
+   "motion": "nothing moves",
+   "liquid": "none"
+  },
+  {
+   "row": 9,
+   "seen": "Wall breaks up, yellow-green stain spreads, lower ball turns transparent",
+   "motion": "continuous",
+   "liquid": "none"
+  },
+  {
+   "row": 10,
+   "seen": "X-ray camera pushes in; dots do not move; white curved shapes enter the frame in c",
+   "motion": "nothing moves",
+   "liquid": "none"
+  },
+  {
+   "row": 11,
+   "seen": "Camera pushes in on the boy and a round belly window appears",
+   "motion": "continuous",
+   "liquid": "none"
+  }
+ ],
+ "setting_order": [
+  "head and neck section",
+  "bare beige room",
+  "stomach section",
+  "duodenum section",
+  "intestine loops",
+  "pinched and perforated intestine walls",
+  "abdominal X-ray",
+  "hospital-like room"
+ ],
+ "repeated_camera_angles": "Frames 6-12 are the same straight-on view of the two loops (7-12 nearly identical); 13-14 same X-ray view; 2, 15 and 16 are near-identical front views of the standing boy",
+ "story": "A boy stands; a small metal ball is shown in his throat, then in his stomach, and a second one follows. The duodenum and intestine are shown. Two balls in neighbouring loops attract each other, pinch the two walls together, the tissue turns purple and breaks open, leaking yellow-green. An X-ray shows two dots near the lower spine. The boy stands in a hospital room and a window on his belly shows the two balls in the gut.",
+ "defects": [
+  {
+   "frame": 1,
+   "kind": "cartoon",
+   "what": "Head section is a kit of smooth parts: uniform pink veined texture fills face and neck, tongue is a red blob, windpipe is rows of beads, no nose, lips or teeth"
+  },
+  {
+   "frame": 1,
+   "kind": "detached",
+   "what": "Face front is missing and a dark flat scrap sticks out at lower left, unattached to the head"
+  },
+  {
+   "frame": 1,
+   "kind": "floating",
+   "what": "Ball in the neck sits on the cut face of the tube, not inside it"
+  },
+  {
+   "frame": "1b",
+   "kind": "teleport",
+   "what": "Ball appears already low in the neck; it is never seen entering the mouth or being swallowed"
+  },
+  {
+   "frame": "1c",
+   "kind": "floating",
+   "what": "Lower ball sits at the very bottom edge of the cut neck, seemingly past the end of the tube"
+  },
+  {
+   "frame": 2,
+   "kind": "cartoon",
+   "what": "Mannequin boy: mask-like face, plastic hair cap with huge forehead, stiff pose"
+  },
+  {
+   "frame": 2,
+   "kind": "flat",
+   "what": "Room is two flat colour planes, no objects or depth"
+  },
+  {
+   "frame": 3,
+   "kind": "floating",
+   "what": "Ball hangs in mid-air inside the stomach above the liquid, or is stuck on the cut face; nothing supports it"
+  },
+  {
+   "frame": 3,
+   "kind": "flat",
+   "what": "Liquid surface is a flat straight beige bar, like a drawn shelf"
+  },
+  {
+   "frame": "2b",
+   "kind": "teleport",
+   "what": "Ball appears mid-stomach without coming down the gullet"
+  },
+  {
+   "frame": "2c",
+   "kind": "floating",
+   "what": "Both balls hang unsupported and never fall into the liquid; no splash"
+  },
+  {
+   "frame": 3,
+   "kind": "flat",
+   "what": "Background is a flat purple gradient with dark smooth untextured tubes"
+  },
+  {
+   "frame": 4,
+   "kind": "other",
+   "what": "Orange stomach liquid stops on a hard straight boundary at the outlet and reads as a paint texture on the wall, not liquid"
+  },
+  {
+   "frame": 4,
+   "kind": "other",
+   "what": "Both balls have vanished"
+  },
+  {
+   "frame": "3b",
+   "kind": "other",
+   "what": "Row is a dead hold: nothing happens across three moments"
+  },
+  {
+   "frame": 5,
+   "kind": "cartoon",
+   "what": "Intestines are identical extruded hoses with evenly spaced ribs, open half-pipes with no folds, villi, mesentery or contents"
+  },
+  {
+   "frame": 5,
+   "kind": "flat",
+   "what": "Behind the loops is an empty purple void, not an abdomen"
+  },
+  {
+   "frame": "4c",
+   "kind": "teleport",
+   "what": "Ball jumps from the upper loop to a lower loop"
+  },
+  {
+   "frame": 6,
+   "kind": "floating",
+   "what": "Balls sit on top of the cut-open half tube like stickers, not enclosed in a lumen"
+  },
+  {
+   "frame": 6,
+   "kind": "flat",
+   "what": "Field lines are thin flat white strokes drawn over the picture"
+  },
+  {
+   "frame": "5a",
+   "kind": "other",
+   "what": "Field lines run off to an off-screen point, connected to nothing visible"
+  },
+  {
+   "frame": "5c",
+   "kind": "other",
+   "what": "Walls go to a perfectly mirrored pinch; reads as a reflected image"
+  },
+  {
+   "frame": 7,
+   "kind": "floating",
+   "what": "Balls do not press into or dent the walls; they hover in front of the surface with no contact shadow"
+  },
+  {
+   "frame": 7,
+   "kind": "other",
+   "what": "Seam between the loops is a straight mirror-like line with duplicated thin strips, a geometry artefact"
+  },
+  {
+   "frame": 8,
+   "kind": "other",
+   "what": "Frames 7 to 10 repeat the same composition with almost no action"
+  },
+  {
+   "frame": 9,
+   "kind": "other",
+   "what": "Purple damage is a texture swap across the whole area, including a mirrored vein pattern, not local injury"
+  },
+  {
+   "frame": 11,
+   "kind": "hole",
+   "what": "Perforation is loose flat red and white ribbons and glass-like shards floating between the balls, not torn tissue with an opening"
+  },
+  {
+   "frame": 11,
+   "kind": "other",
+   "what": "Lower ball turns into a transparent glass bubble"
+  },
+  {
+   "frame": 11,
+   "kind": "detached",
+   "what": "Shreds at the sides hang free of both walls"
+  },
+  {
+   "frame": 12,
+   "kind": "flat",
+   "what": "Leaking contents are a soft yellow-green glow with radiating stripes, not fluid"
+  },
+  {
+   "frame": "8c",
+   "kind": "other",
+   "what": "Torn shreds pop into existence with no tearing motion"
+  },
+  {
+   "frame": 13,
+   "kind": "flat",
+   "what": "Balls are two flat pure-white discs pasted over the X-ray"
+  },
+  {
+   "frame": 13,
+   "kind": "other",
+   "what": "Stray dark red patch under the right ribs"
+  },
+  {
+   "frame": 14,
+   "kind": "detached",
+   "what": "White curved solid objects and a sliver poke into the X-ray from the right, stray geometry clipping into view"
+  },
+  {
+   "frame": 13,
+   "kind": "washed_out",
+   "what": "X-ray skeleton is uniform hazy grey with no soft-tissue or bowel shadows"
+  },
+  {
+   "frame": 15,
+   "kind": "washed_out",
+   "what": "Pale hospital room, flat curtain and blank wall and floor"
+  },
+  {
+   "frame": 15,
+   "kind": "cartoon",
+   "what": "Same mannequin boy with blank expression; ends of hair look painted on"
+  },
+  {
+   "frame": 16,
+   "kind": "flat",
+   "what": "Belly window is a round sticker on the shirt; inside are toy sausage loops and two flat white dots that do not match the metal balls"
+  },
+  {
+   "frame": 16,
+   "kind": "cartoon",
+   "what": "Face up close is waxy and doll-like"
+  }
+ ]
+}

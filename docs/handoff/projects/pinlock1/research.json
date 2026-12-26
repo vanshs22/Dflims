@@ -1,0 +1,110 @@
+{
+ "claims": [
+  {
+   "id": "c1",
+   "claim": "A cylinder (plug) sits in an outer housing and must turn for the lock to open",
+   "value": null,
+   "unit": null,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pin_tumbler_lock",
+    "https://www.explainthatstuff.com/yalelock.html"
+   ],
+   "status": "established"
+  },
+  {
+   "id": "c2",
+   "claim": "Without the key the pins cross the boundary between plug and housing and stop the plug turning",
+   "value": null,
+   "unit": null,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pin_tumbler_lock",
+    "https://www.explainthatstuff.com/yalelock.html"
+   ],
+   "status": "established"
+  },
+  {
+   "id": "c3",
+   "claim": "Each pin position has a lower key pin and a spring-loaded upper driver pin",
+   "value": null,
+   "unit": null,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pin_tumbler_lock",
+    "https://www.explainthatstuff.com/yalelock.html"
+   ],
+   "status": "established"
+  },
+  {
+   "id": "c4",
+   "claim": "The plug turns only when the split in every pin pair sits at the boundary (shear line)",
+   "value": null,
+   "unit": null,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pin_tumbler_lock",
+    "https://www.explainthatstuff.com/yalelock.html"
+   ],
+   "status": "established"
+  },
+  {
+   "id": "c5",
+   "claim": "The key lifts the pins; key pins have different lengths so each is lifted its own amount",
+   "value": null,
+   "unit": null,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pin_tumbler_lock",
+    "https://www.explainthatstuff.com/yalelock.html"
+   ],
+   "status": "established"
+  },
+  {
+   "id": "c6",
+   "claim": "A wrong key leaves pins misaligned, so the plug cannot turn",
+   "value": null,
+   "unit": null,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pin_tumbler_lock",
+    "https://www.explainthatstuff.com/yalelock.html"
+   ],
+   "status": "established"
+  },
+  {
+   "id": "c7",
+   "claim": "The correct key aligns all pins and the plug rotates freely",
+   "value": null,
+   "unit": null,
+   "sources": [
+    "https://en.wikipedia.org/wiki/Pin_tumbler_lock",
+    "https://www.explainthatstuff.com/yalelock.html"
+   ],
+   "status": "established"
+  }
+ ],
+ "mechanism": [
+  {
+   "step": "step_1",
+   "state": "No key: springs push upper pins down; every upper pin crosses the shear line, partly in housing, partly in plug"
+  },
+  {
+   "step": "step_2",
+   "state": "Key enters the keyway inside the plug, under the lower pins; lower pin tips rest on the key edge"
+  },
+  {
+   "step": "step_3",
+   "state": "Key slides in: each lower pin rides over ridges and settles in its own cut; springs compress and relax"
+  },
+  {
+   "step": "step_4",
+   "state": "Wrong key: at least one upper or lower pin is left crossing the shear line; plug cannot rotate"
+  },
+  {
+   "step": "step_5",
+   "state": "Right key: every upper/lower split is level with the shear line; lower pins wholly in plug, upper wholly in housing"
+  },
+  {
+   "step": "step_6",
+   "state": "Plug rotates about the keyway axis carrying key and lower pins; upper pins and springs stay in housing"
+  }
+ ],
+ "cut": [
+  "five pins as a universal count (not in either source; say nothing)"
+ ]
+}

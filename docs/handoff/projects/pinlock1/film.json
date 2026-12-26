@@ -1,0 +1,643 @@
+{
+ "title": "Why the wrong key cannot turn your lock",
+ "shape": "how-it-works",
+ "hook_type": "premise",
+ "mechanism": true,
+ "remember": "One pin crossing the edge is enough to stop the lock.",
+ "question": "Why can't your key turn right away?",
+ "sources": [
+  "Wikipedia, Pin tumbler lock: https://en.wikipedia.org/wiki/Pin_tumbler_lock",
+  "Explain that Stuff, locks: https://www.explainthatstuff.com/yalelock.html"
+ ],
+ "voice": {
+  "name": "blend",
+  "speed": 0.82,
+  "lead": 0.06,
+  "gap": 0.16,
+  "outro": 0.8
+ },
+ "music": "assets/music/sneaky-adventure.mp3",
+ "causality_dag": [
+  {
+   "id": "blocked",
+   "zone": "lock",
+   "things": [
+    "lock"
+   ],
+   "mode": "external",
+   "say": "can't turn"
+  },
+  {
+   "id": "split",
+   "zone": "lock",
+   "things": [
+    "lock"
+   ],
+   "mode": "external",
+   "say": "cut in two"
+  },
+  {
+   "id": "wrong",
+   "zone": "lock",
+   "things": [
+    "bad"
+   ],
+   "mode": "external",
+   "say": "wrong key"
+  },
+  {
+   "id": "open",
+   "zone": "lock",
+   "things": [
+    "lock"
+   ],
+   "mode": "external",
+   "say": "right key"
+  }
+ ],
+ "scenes": [
+  {
+   "is_establishing": true,
+   "world": {
+    "is": "workshop"
+   },
+   "atmosphere": "workshop_lamp",
+   "cast": {
+    "lock": {
+     "is": "lock",
+     "at": [
+      0,
+      1,
+      0
+     ]
+    },
+    "bench": {
+     "is": "box",
+     "size": [
+      2.4,
+      0.6,
+      0.7
+     ],
+     "at": [
+      0.1,
+      0.3,
+      -0.05
+     ],
+     "mat": "wood"
+    },
+    "edge": {
+     "is": "box",
+     "size": [
+      1.0,
+      0.014,
+      0.004
+     ],
+     "at": [
+      -0.04,
+      1.204,
+      0.058
+     ],
+     "color": "#00E5FF"
+    }
+   },
+   "beats": [
+    {
+     "say": "When you slide your key in, it can't turn right away.",
+     "key": "key",
+     "see": "a key goes partway into a cut-open lock and nothing turns",
+     "cam": {
+      "look": "lock.body",
+      "size": 3.0,
+      "from": [
+       20,
+       10
+      ],
+      "cut": true,
+      "move": "dolly_in_slow"
+     },
+     "do": [
+      {
+       "who": "lock",
+       "act": "fill",
+       "on": "slide",
+       "amount": 0.6,
+       "over": 1.6
+      }
+     ],
+     "sfx": [
+      {
+       "play": "click",
+       "on": "slide"
+      }
+     ]
+    },
+    {
+     "say": "It sits in a metal cylinder, inside a solid metal housing.",
+     "key": "cylinder",
+     "see": "the half cylinder lights up, then the housing around it",
+     "cam": {
+      "look": "lock.body",
+      "size": 2.6,
+      "from": [
+       42,
+       18
+      ],
+      "cut": true
+     },
+     "do": [
+      {
+       "who": "lock.barrel",
+       "act": "glow",
+       "on": "cylinder",
+       "to": "#FFB020",
+       "amount": 1,
+       "over": 0.3
+      },
+      {
+       "who": "lock.barrel",
+       "act": "glow",
+       "on": "inside",
+       "to": "#FFB020",
+       "amount": 0,
+       "over": 0.3
+      },
+      {
+       "who": "lock.body",
+       "act": "glow",
+       "on": "housing",
+       "to": "#4FA8FF",
+       "amount": 0.7,
+       "over": 0.3
+      }
+     ]
+    },
+    {
+     "say": "Spring-loaded pins poke across both, holding them together.",
+     "key": "pins",
+     "see": "the key leaves and springs push two-colour pins down across the cylinder edge",
+     "cam": {
+      "look": [
+       "lock.pin1",
+       "lock.pin5",
+       "lock.driver1",
+       "lock.driver5",
+       "lock.line"
+      ],
+      "size": "fit",
+      "from": [
+       8,
+       6
+      ],
+      "cut": true,
+      "set": [
+       {
+        "who": "lock.body",
+        "act": "glow",
+        "on": 0,
+        "to": "#4FA8FF",
+        "amount": 0,
+        "over": 0
+       }
+      ]
+     },
+     "do": [
+      {
+       "who": "lock",
+       "act": "fill",
+       "on": "Spring-loaded",
+       "amount": 0,
+       "over": 1.4
+      }
+     ],
+     "sfx": [
+      {
+       "play": "click",
+       "on": "together"
+      }
+     ]
+    },
+    {
+     "say": "But each pin is secretly cut in two.",
+     "key": "two",
+     "see": "single pins light up: a yellow piece and a red piece",
+     "cam": {
+      "look": [
+       "lock.pin1",
+       "lock.driver5"
+      ],
+      "size": 1.5,
+      "from": [
+       0,
+       4
+      ],
+      "cut": true
+     },
+     "do": [
+      {
+       "who": "lock.pin2",
+       "act": "glow",
+       "on": "cut",
+       "to": "#FFE066",
+       "amount": 1,
+       "over": 0.3
+      },
+      {
+       "who": "lock.driver2",
+       "act": "glow",
+       "on": "two",
+       "to": "#FF5040",
+       "amount": 1,
+       "over": 0.3
+      },
+      {
+       "who": "lock.pin3",
+       "act": "glow",
+       "on": "cut",
+       "to": "#FFE066",
+       "amount": 1,
+       "over": 0.3
+      },
+      {
+       "who": "lock.driver3",
+       "act": "glow",
+       "on": "two",
+       "to": "#FF5040",
+       "amount": 1,
+       "over": 0.3
+      }
+     ]
+    },
+    {
+     "say": "The cylinder only turns when every cut sits exactly on its edge.",
+     "key": "edge",
+     "see": "the key goes home and every split meets the white edge line",
+     "cam": {
+      "look": [
+       "lock.pin1",
+       "lock.pin5",
+       "lock.driver1",
+       "lock.driver5",
+       "lock.line"
+      ],
+      "size": "fit",
+      "from": [
+       0,
+       2
+      ],
+      "cut": true,
+      "set": [
+       {
+        "who": "lock.pin2",
+        "act": "glow",
+        "on": 0,
+        "to": "#FFE066",
+        "amount": 0,
+        "over": 0
+       },
+       {
+        "who": "lock.driver2",
+        "act": "glow",
+        "on": 0,
+        "to": "#FF5040",
+        "amount": 0,
+        "over": 0
+       },
+       {
+        "who": "lock.pin3",
+        "act": "glow",
+        "on": 0,
+        "to": "#FFE066",
+        "amount": 0,
+        "over": 0
+       },
+       {
+        "who": "lock.driver3",
+        "act": "glow",
+        "on": 0,
+        "to": "#FF5040",
+        "amount": 0,
+        "over": 0
+       },
+       {
+        "who": "lock",
+        "act": "fill",
+        "on": 0,
+        "amount": 0.7,
+        "over": 0
+       }
+      ]
+     },
+     "do": [
+      {
+       "who": "lock",
+       "act": "fill",
+       "on": "only",
+       "amount": 1,
+       "over": 1.2
+      }
+     ],
+     "sfx": [
+      {
+       "play": "click",
+       "on": "exactly"
+      }
+     ]
+    },
+    {
+     "say": "Your key's bumps and dips lift each pin by a different amount.",
+     "key": "lift",
+     "see": "the key slides in and each yellow pin rides its bumps",
+     "cam": {
+      "look": [
+       "lock.pin1",
+       "lock.pin5",
+       "lock.driver5",
+       "lock.line",
+       "lock.spring1"
+      ],
+      "size": "fit",
+      "from": [
+       22,
+       12
+      ],
+      "cut": true,
+      "set": [
+       {
+        "who": "lock",
+        "act": "fill",
+        "on": 0,
+        "amount": 0,
+        "over": 0
+       }
+      ],
+      "move": "dolly_in_slow"
+     },
+     "do": [
+      {
+       "who": "lock",
+       "act": "fill",
+       "on": "key's",
+       "amount": 1,
+       "over": 3.6
+      }
+     ],
+     "sfx": [
+      {
+       "play": "click",
+       "on": "amount"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "is_establishing": false,
+   "world": {
+    "is": "workshop"
+   },
+   "atmosphere": "workshop_lamp",
+   "cast": {
+    "bad": {
+     "is": "lock",
+     "at": [
+      0,
+      1,
+      0
+     ],
+     "wrong": true
+    },
+    "bench": {
+     "is": "box",
+     "size": [
+      2.4,
+      0.6,
+      0.7
+     ],
+     "at": [
+      0.1,
+      0.3,
+      -0.05
+     ],
+     "mat": "wood"
+    },
+    "edge": {
+     "is": "box",
+     "size": [
+      1.0,
+      0.014,
+      0.004
+     ],
+     "at": [
+      -0.04,
+      1.204,
+      0.058
+     ],
+     "color": "#00E5FF"
+    }
+   },
+   "beats": [
+    {
+     "say": "The wrong key lifts some too high, and others not enough.",
+     "key": "wrong",
+     "see": "a red key goes in and the splits end above and below the line",
+     "cam": {
+      "look": "bad.body",
+      "size": 3.0,
+      "from": [
+       14,
+       8
+      ],
+      "cut": true,
+      "set": [
+       {
+        "who": "bad",
+        "act": "colour",
+        "to": "#C00000",
+        "amount": 1,
+        "over": 0
+       },
+       {
+        "who": "bad",
+        "act": "fill",
+        "on": 0,
+        "amount": 0,
+        "over": 0
+       }
+      ],
+      "move": "dolly_in_slow"
+     },
+     "do": [
+      {
+       "who": "bad",
+       "act": "fill",
+       "on": "wrong",
+       "amount": 1,
+       "over": 2.4
+      }
+     ],
+     "sfx": [
+      {
+       "play": "click",
+       "on": "high"
+      }
+     ]
+    },
+    {
+     "say": "Now pins still cross the edge. Even just one would jam it.",
+     "key": "jam",
+     "see": "the lock jolts and the cylinder stays put",
+     "cam": {
+      "look": [
+       "bad.pin1",
+       "bad.pin5",
+       "bad.driver1",
+       "bad.driver5",
+       "bad.line"
+      ],
+      "size": "fit",
+      "from": [
+       -16,
+       3
+      ],
+      "cut": true,
+      "move": "dolly_in_slow"
+     },
+     "do": [
+      {
+       "who": "bad",
+       "act": "fill",
+       "on": "jam",
+       "amount": 2,
+       "over": 0.3
+      }
+     ],
+     "hit": {
+      "on": "jam",
+      "play": "thump"
+     }
+    }
+   ]
+  },
+  {
+   "is_establishing": false,
+   "world": {
+    "is": "workshop"
+   },
+   "atmosphere": "workshop_lamp",
+   "cast": {
+    "lock": {
+     "is": "lock",
+     "at": [
+      0,
+      1,
+      0
+     ]
+    },
+    "bench": {
+     "is": "box",
+     "size": [
+      2.4,
+      0.6,
+      0.7
+     ],
+     "at": [
+      0.1,
+      0.3,
+      -0.05
+     ],
+     "mat": "wood"
+    },
+    "edge": {
+     "is": "box",
+     "size": [
+      1.0,
+      0.014,
+      0.004
+     ],
+     "at": [
+      -0.04,
+      1.204,
+      0.058
+     ],
+     "color": "#00E5FF"
+    }
+   },
+   "beats": [
+    {
+     "say": "The right key lines up every cut at once.",
+     "key": "every",
+     "see": "the right key goes in and every split lands on the line",
+     "cam": {
+      "look": [
+       "lock.pin1",
+       "lock.pin5",
+       "lock.driver5",
+       "lock.line",
+       "lock.spring1"
+      ],
+      "size": "fit",
+      "from": [
+       -10,
+       10
+      ],
+      "cut": true,
+      "set": [
+       {
+        "who": "lock",
+        "act": "fill",
+        "on": 0,
+        "amount": 0,
+        "over": 0
+       }
+      ],
+      "move": "dolly_in_slow"
+     },
+     "do": [
+      {
+       "who": "lock",
+       "act": "fill",
+       "on": "right",
+       "amount": 1,
+       "over": 1.2
+      }
+     ],
+     "sfx": [
+      {
+       "play": "click",
+       "on": "once"
+      }
+     ]
+    },
+    {
+     "say": "Suddenly, nothing is in the way, and the cylinder turns.",
+     "key": "turns",
+     "see": "the cylinder rolls over with the key and yellow pins; red pins stay",
+     "cam": {
+      "look": "lock.body",
+      "size": 3.0,
+      "from": [
+       55,
+       16
+      ],
+      "cut": true
+     },
+     "do": [
+      {
+       "who": "lock",
+       "act": "fill",
+       "on": "nothing",
+       "amount": 2,
+       "over": 1.2
+      }
+     ],
+     "sfx": [
+      {
+       "play": "click",
+       "on": "turns"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

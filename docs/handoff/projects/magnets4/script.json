@@ -1,0 +1,72 @@
+{
+ "title": "Two magnets, one gut \ud83e\uddf2",
+ "voice": "blend",
+ "speed": 0.9,
+ "lead": 0.1,
+ "outro": 0.3,
+ "loop": false,
+ "gap": 0.18,
+ "music": "assets/music/envision.mp3",
+ "lines": [
+  {
+   "text": "If your child swallows two tiny magnets,",
+   "caps": "If your child | swallows two tiny | magnets,",
+   "claim": "c1"
+  },
+  {
+   "text": "you might see nothing wrong.",
+   "caps": "you might see | nothing *wrong.",
+   "claim": "c1"
+  },
+  {
+   "text": "Each one slides down the throat and lands in the stomach.",
+   "caps": "Each one slides | down the throat | and lands | in the stomach.",
+   "claim": "c3"
+  },
+  {
+   "text": "A single magnet often just passes through.",
+   "caps": "A single magnet | often just passes | through.",
+   "claim": "c2"
+  },
+  {
+   "text": "But two can find each other.",
+   "caps": "But two can | find each other.",
+   "claim": "c3"
+  },
+  {
+   "text": "Through the walls of your child's gut, they snap together.",
+   "caps": "Through the walls | of your child's | gut, | they snap | together.",
+   "claim": "c3"
+  },
+  {
+   "text": "Two loops of bowel are now clamped between them.",
+   "caps": "Two loops | of bowel | are now clamped | between them.",
+   "claim": "c3"
+  },
+  {
+   "text": "The squeeze cuts off the blood, so the trapped wall begins to die.",
+   "caps": "The squeeze cuts | off the *blood, | so the trapped | wall begins | to die.",
+   "claim": "c4"
+  },
+  {
+   "text": "Within hours, it can tear open.",
+   "caps": "Within hours, | it can tear | open.",
+   "claim": "c5"
+  },
+  {
+   "text": "Then what is inside the gut can leak into your child's belly.",
+   "caps": "Then what | is inside | the gut can | leak into | your child's | belly.",
+   "claim": "c6"
+  },
+  {
+   "text": "An X-ray finds them, but getting them out can take surgery.",
+   "caps": "An X-ray finds | them, | but getting them | out can take | surgery.",
+   "claim": "c7"
+  },
+  {
+   "text": "So even without pain, this is an emergency.",
+   "caps": "So even without | *pain, | this | is an emergency.",
+   "claim": "c7"
+  }
+ ]
+}

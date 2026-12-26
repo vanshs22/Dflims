@@ -1,0 +1,62 @@
+{
+ "title": "Why the wrong key cannot turn your lock",
+ "voice": "blend",
+ "speed": 0.82,
+ "lead": 0.06,
+ "outro": 0.8,
+ "loop": false,
+ "gap": 0.16,
+ "music": "assets/music/sneaky-adventure.mp3",
+ "lines": [
+  {
+   "text": "When you slide your key in, it can't turn right away.",
+   "caps": "When you slide | your *key in, | it can't turn | right away.",
+   "claim": "c2"
+  },
+  {
+   "text": "It sits in a metal cylinder, inside a solid metal housing.",
+   "caps": "It sits | in a metal | *cylinder, | inside a solid | metal housing.",
+   "claim": "c1"
+  },
+  {
+   "text": "Spring-loaded pins poke across both, holding them together.",
+   "caps": "Spring-loaded | *pins poke across | both, | holding them | together.",
+   "claim": "c2"
+  },
+  {
+   "text": "But each pin is secretly cut in two.",
+   "caps": "But each pin | is secretly cut | in *two.",
+   "claim": "c3"
+  },
+  {
+   "text": "The cylinder only turns when every cut sits exactly on its edge.",
+   "caps": "The cylinder only | turns when every | cut sits exactly | on its *edge.",
+   "claim": "c4"
+  },
+  {
+   "text": "Your key's bumps and dips lift each pin by a different amount.",
+   "caps": "Your key's bumps | and dips *lift | each pin | by a different | amount.",
+   "claim": "c5"
+  },
+  {
+   "text": "The wrong key lifts some too high, and others not enough.",
+   "caps": "The *wrong key | lifts some too | high, | and others not | enough.",
+   "claim": "c6"
+  },
+  {
+   "text": "Now pins still cross the edge. Even just one would jam it.",
+   "caps": "Now pins still | cross the edge. | Even just one | would *jam it.",
+   "claim": "c6"
+  },
+  {
+   "text": "The right key lines up every cut at once.",
+   "caps": "The right key | lines up *every | cut at once.",
+   "claim": "c7"
+  },
+  {
+   "text": "Suddenly, nothing is in the way, and the cylinder turns.",
+   "caps": "Suddenly, | nothing is | in the way, | and the cylinder | *turns.",
+   "claim": "c7"
+  }
+ ]
+}

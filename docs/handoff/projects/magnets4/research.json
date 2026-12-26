@@ -1,0 +1,122 @@
+{
+ "claims": [
+  {
+   "id": "c1",
+   "claim": "A child may have no symptoms at first after swallowing magnets",
+   "value": null,
+   "unit": null,
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8783755/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6834100/"
+   ],
+   "status": "established"
+  },
+  {
+   "id": "c2",
+   "claim": "A single magnet can often be managed by watching it pass",
+   "value": null,
+   "unit": null,
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6834100/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8783755/"
+   ],
+   "status": "likely"
+  },
+  {
+   "id": "c3",
+   "claim": "Magnets swallowed can be forced together through the bowel",
+   "value": null,
+   "unit": null,
+   "sources": [
+    "https://www.gov.uk/government/news/hidden-danger-in-your-home-button-batteries-and-powerful-magnets",
+    "https://www.gloshospitals.nhs.uk/media/documents/Foreign_bodies_CHILD_Dec_2021.pdf"
+   ],
+   "status": "established"
+  },
+  {
+   "id": "c4",
+   "claim": "This squeezes the tissue and cuts off blood supply",
+   "value": null,
+   "unit": null,
+   "sources": [
+    "https://www.gov.uk/government/news/hidden-danger-in-your-home-button-batteries-and-powerful-magnets",
+    "https://www.gloshospitals.nhs.uk/media/documents/Foreign_bodies_CHILD_Dec_2021.pdf"
+   ],
+   "status": "established"
+  },
+  {
+   "id": "c5",
+   "claim": "Compression can cause necrosis or perforation within hours",
+   "value": null,
+   "unit": null,
+   "sources": [
+    "https://www.gloshospitals.nhs.uk/media/documents/Foreign_bodies_CHILD_Dec_2021.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8783755/"
+   ],
+   "status": "established"
+  },
+  {
+   "id": "c6",
+   "claim": "A perforation can let bowel contents into the belly (peritonitis)",
+   "value": null,
+   "unit": null,
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8783755/",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6834100/"
+   ],
+   "status": "established"
+  },
+  {
+   "id": "c7",
+   "claim": "X-ray finds them; removal can need endoscopy or surgery; urgent even without symptoms",
+   "value": null,
+   "unit": null,
+   "sources": [
+    "https://www.gloshospitals.nhs.uk/media/documents/Foreign_bodies_CHILD_Dec_2021.pdf",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8783755/"
+   ],
+   "status": "established"
+  }
+ ],
+ "mechanism": [
+  {
+   "step": "step_1",
+   "state": "two small magnets in the mouth, outside the throat"
+  },
+  {
+   "step": "step_2",
+   "state": "each goes down the gullet, inside its hollow"
+  },
+  {
+   "step": "step_3",
+   "state": "both inside the stomach, apart"
+  },
+  {
+   "step": "step_4",
+   "state": "one passes the pylorus ahead; they lie in two different loops of small bowel"
+  },
+  {
+   "step": "step_5",
+   "state": "magnets attract across two walls; the walls bend toward each other"
+  },
+  {
+   "step": "step_6",
+   "state": "both walls flattened between the magnets, each magnet still in its own loop"
+  },
+  {
+   "step": "step_7",
+   "state": "squeezed wall blanches, then darkens (no blood)"
+  },
+  {
+   "step": "step_8",
+   "state": "dead spot opens into a hole; bowel contents leak into the belly"
+  },
+  {
+   "step": "step_9",
+   "state": "X-ray shows the two beads; surgeon opens the bowel before removing them"
+  }
+ ],
+ "cut": [
+  "'the child feels fine' as a certainty: worded 'may'"
+ ]
+}

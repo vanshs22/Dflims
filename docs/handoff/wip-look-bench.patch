@@ -1,0 +1,144 @@
+diff --git a/.claude/skills/cinematic-studio/overlay/atmosphere.js b/.claude/skills/cinematic-studio/overlay/atmosphere.js
+index 2efa1b1..b3b89d8 100644
+--- a/.claude/skills/cinematic-studio/overlay/atmosphere.js
++++ b/.claude/skills/cinematic-studio/overlay/atmosphere.js
+@@ -1,7 +1,7 @@
+ // "atmosphere": "<name>" on a scene or a beat: one rig (key, fill, rim, environment, AO, tone curve, depth of field, fog,
+ // backdrop, light cone) that eases into the next name. Everything is a pure function of film time.
+ import * as THREE from 'three';
+-import { setPost, POST } from './postfx.js';
++import { setPost, POST, softbox } from './postfx.js';
+ import { threePoint } from './lighting.js';
+ import { softUniforms, SOFT_GLSL } from './spray.js';
+ import { RELIEF_GLSL } from './bio_shaders.js';
+@@ -12,7 +12,7 @@ export const ATMOS = {
+   internal_medical_clean:    { top: '#A4626A', bot: '#240A10', key: 4.0, keyC: '#FFE6D6', ratio: 4.5, rim: 2.8, rimC: '#FFB0A0', env: 0.65, ao: '#3b0e16', aoR: 28, tone: M, dof: 2.6, fog: 0.22, exp: 2.1, vig: 0.5, warm: 0.05, cone: 0, grid: 0, mist: 0.7 },
+   internal_medical_trauma:   { top: '#7A3038', bot: '#160508', key: 4.4, keyC: '#FFD2BC', ratio: 7.0, rim: 3.2, rimC: '#FF5A48', env: 0.4,  ao: '#1c040c', aoR: 34, tone: M, dof: 3.2, fog: 0.32, exp: 2.25, vig: 0.62, warm: 0.08, cone: 0, grid: 0, mist: 1.0 },
+   clinical_xray_or:          { top: '#56788C', bot: '#101E2A', key: 3.8, keyC: '#EAF6FF', ratio: 5.5, rim: 3.0, rimC: '#6FD8FF', env: 0.45, ao: '#0b1622', aoR: 28, tone: M, dof: 1.8, fog: 0.15, exp: 1.3, vig: 0.55, warm: -0.04, cone: 0.16, grid: 0, bloom: 0.22, bloomThr: 1.4, mist: 0.6 },
+-  workshop_lamp:             { top: '#6E6A62', bot: '#17150F', key: 4.2, keyC: '#FFE9C4', ratio: 5.0, rim: 2.6, rimC: '#9FC4FF', env: 0.6,  ao: '#140f08', aoR: 26, tone: M, dof: 1.8, fog: 0.16, exp: 1.15, vig: 0.5, warm: 0.04, cone: 0.16, grid: 0, mist: 0.7 },
++  workshop_lamp:             { top: '#6E6A62', bot: '#17150F', key: 4.2, keyC: '#FFE9C4', ratio: 5.0, rim: 2.6, rimC: '#9FC4FF', env: 0.6,  ao: '#140f08', aoR: 26, tone: M, dof: 1.8, fog: 0.08, exp: 2.15, vig: 0.5, warm: 0.04, cone: 0.16, grid: 0, mist: 0.35, box: 1 },
+   exterior_daylight_haze:    { top: '#B4D2F0', bot: '#6C7C90', key: 4.6, keyC: '#FFF1DC', ratio: 4.0, rim: 2.4, rimC: '#CFE4FF', env: 0.85, ao: '#16243b', aoR: 24, tone: M, dof: 2.0, fog: 0.28, exp: 1.0, vig: 0.4, warm: 0.04, cone: 0.07, grid: 0 },
+   night_mystery_noir:        { top: '#3A4C70', bot: '#090D18', key: 3.4, keyC: '#C4D4FF', ratio: 8.0, rim: 3.5, rimC: '#5C86FF', env: 0.3,  ao: '#050a14', aoR: 32, tone: F, dof: 3.6, fog: 0.3, exp: 1.05, vig: 0.65, warm: -0.06, cone: 0, grid: 0, mist: 0.9 },
+   mechanical_blueprint_grid: { top: '#4A78B0', bot: '#142A4A', key: 3.6, keyC: '#F4F8FF', ratio: 4.0, rim: 2.6, rimC: '#8FC8FF', env: 0.6,  ao: '#18202c', aoR: 22, tone: F, dof: 1.0, fog: 0.08, exp: 1.0, vig: 0.45, warm: -0.05, cone: 0, grid: 1 },
+@@ -23,14 +23,14 @@ let BASE = null;
+ export const basePost = () => { if (BASE) setPost(BASE); };
+ 
+ const COL = ['top', 'bot', 'keyC', 'rimC', 'ao'], NUM = ['key', 'ratio', 'rim', 'env', 'aoR', 'dof', 'fog', 'exp', 'vig', 'warm', 'cone', 'grid', 'bloom', 'bloomThr', 'mist'];
+-const parse = (n) => { const P = ATMOS[n]; if (!P) throw new Error(`"atmosphere": "${n}"? Use ${Object.keys(ATMOS).join(', ')}`); return { mist: 0, bloom: 0.35, bloomThr: 1.05, ...P, ...Object.fromEntries(COL.map((k) => [k, new THREE.Color(P[k])])) }; };
+-function mix(a, b, k) { const o = { tone: k < 0.5 ? a.tone : b.tone }; for (const q of COL) o[q] = a[q].clone().lerp(b[q], k); for (const q of NUM) o[q] = a[q] + (b[q] - a[q]) * k; return o; }
++const parse = (n) => { const P = ATMOS[n]; if (!P) throw new Error(`"atmosphere": "${n}"? Use ${Object.keys(ATMOS).join(', ')}`); return { box: 0, mist: 0, bloom: 0.35, bloomThr: 1.05, ...P, ...Object.fromEntries(COL.map((k) => [k, new THREE.Color(P[k])])) }; };
++function mix(a, b, k) { const o = { tone: k < 0.5 ? a.tone : b.tone, box: k < 0.5 ? a.box : b.box }; for (const q of COL) o[q] = a[q].clone().lerp(b[q], k); for (const q of NUM) o[q] = a[q] + (b[q] - a[q]) * k; return o; }
+ 
+ /** keys = [{ t, name }] in time order; returns null when the scene names none. apply(t, look) once a frame, before render */
+ export function atmosphere(W, keys, scale = 1) {
+   if (!keys.length) return null;
+   BASE ||= { ...POST };
+-  const P = keys.map((k) => ({ t: k.t, p: parse(k.name) })), sc = W.scene, L = threePoint(W);
++  const P = keys.map((k) => ({ t: k.t, p: parse(k.name) })), sc = W.scene, L = threePoint(W), env = sc.environment;
+   const cv = document.createElement('canvas'); cv.width = 144; cv.height = 256; const g = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+   if (sc.background?.mapping !== THREE.EquirectangularReflectionMapping) sc.background = tex;   // a photographed sky stays
+   sc.fog = new THREE.FogExp2(0x000000, 0.01);   // attached once: only density and colour move, so nothing recompiles
+@@ -50,7 +50,7 @@ export function atmosphere(W, keys, scale = 1) {
+     apply(t, at, h, dist, look) {
+       let p = P[0].p; for (const k of P.slice(1)) { const u = Math.min(1, Math.max(0, (t - k.t) / FADE)); if (u > 0) p = mix(p, k.p, u * u * (3 - 2 * u)); }
+       L.key.color.copy(p.keyC); L.key.intensity = p.key * scale; L.fill.color.set('#DDE8FF'); L.fill.intensity = (p.key / p.ratio) * scale; L.rim.color.copy(p.rimC); L.rim.intensity = p.rim * scale; L.rim2.intensity = 0;
+-      sc.environmentIntensity = p.env * scale; backdrop(p); sc.fog.color.copy(p.bot); sc.fog.density = p.fog / Math.max(0.1, dist);
++      sc.environment = p.box ? softbox : env; sc.environmentIntensity = p.env * scale; backdrop(p); sc.fog.color.copy(p.bot); sc.fog.density = p.fog / Math.max(0.1, dist);
+       setPost({ tone: p.tone, aoColor: '#' + p.ao.getHexString(), aoRadius: p.aoR, dof: p.dof, exposure: p.exp, bloom: p.bloom, bloomThreshold: p.bloomThr });
+       cone.set(at, h, p.cone, p.keyC); air.set(t, at, h, p.mist, p.cone, p.keyC, p.rimC); look.vignette = p.vig; look.warm = p.warm;
+     },
+diff --git a/.claude/skills/cinematic-studio/overlay/lands.js b/.claude/skills/cinematic-studio/overlay/lands.js
+index f5981ff..32bd604 100644
+--- a/.claude/skills/cinematic-studio/overlay/lands.js
++++ b/.claude/skills/cinematic-studio/overlay/lands.js
+@@ -18,10 +18,43 @@ function sun(sc, color, power, rim, rimPower) { const k = new THREE.DirectionalL
+ const many = (geo, mat, n, put) => { const m = new THREE.InstancedMesh(geo, mat, n), o = new THREE.Object3D(); for (let i = 0; i < n; i++) { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); const c = put(o, i); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (c?.isColor) m.setColorAt(i, c); } m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; };
+ 
+ let shopLight;
++/** {"is": "workshop", "bench": true}: a wooden bench (top at y = 0.90, 1.8 x 0.8 m) in front of a plank wall with a window. "color": wall */
++function benchShop(w, sc) {
++  const back = -1.3, mat = (color, roughness = 0.7, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
++  const add = (geo, m, x, y, z, cast = z > back + 0.2 && y > 0.05) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.receiveShadow = true; o.castShadow = cast; sc.add(o); return o; };
++  const box = (sx, sy, sz, m, x, y, z, cast) => add(new THREE.BoxGeometry(sx, sy, sz), m, x, y, z, cast), rod = (r, len, m, x, y, z, cast) => add(new THREE.CylinderGeometry(r, r, len, 24), m, x, y, z, cast);
++  sc.background = C('#2A231C'); sc.fog = null;
++  const floor = add(new THREE.PlaneGeometry(26, 26), mat('#1E1712', 0.9), 0, 0, 0, false); floor.rotation.x = -Math.PI / 2;
++  const wall = w.color || '#D6BF9C'; for (let i = -24; i <= 24; i++) box(0.275, 6, 0.04, mat(C(wall).multiplyScalar(0.88 + 0.24 * hash(i, 7)), 0.9), i * 0.28, 3, back - 0.02, false);
++  const wood = look('wood', '#4A2D1A'), dark = look('wood', '#35200F');
++  box(1.8, 0.07, 0.8, wood, 0, 0.865, 0); box(1.66, 0.14, 0.03, dark, 0, 0.76, 0.33); box(1.66, 0.04, 0.66, dark, 0, 0.3, 0);
++  box(1.66, 0.83, 0.02, new THREE.MeshBasicMaterial({ color: '#070504' }), 0, 0.415, -0.32, false);   // closed back: the dark under the bench
++  for (const x of [-0.82, 0.82]) for (const z of [-0.32, 0.32]) box(0.09, 0.83, 0.09, dark, x, 0.415, z);
++  // window, high on the left, and the light that falls from it
++  const frame = mat('#3A2718', 0.6), wx = -0.72, wy = 2.2;
++  add(new THREE.PlaneGeometry(0.8, 1), new THREE.MeshBasicMaterial({ color: C('#BBD6F2').multiplyScalar(1.15) }), wx, wy, back + 0.01, false);
++  for (const x of [-0.43, 0, 0.43]) box(x ? 0.08 : 0.035, 1.08, 0.06, frame, wx + x, wy, back + 0.04);
++  for (const y of [-0.53, 0, 0.53]) box(0.94, y ? 0.08 : 0.035, 0.06, frame, wx, wy + y, back + 0.04);
++  box(1.02, 0.05, 0.14, frame, wx, wy - 0.59, back + 0.07);
++  const beam = add(new THREE.CylinderGeometry(0.34, 0.85, 2, 40, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { tint: { value: C('#FFE3B8') } },
++    vertexShader: 'varying float vY, vF; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vY = uv.y; vF = abs(dot(normalize(normalMatrix * normal), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }',
++    fragmentShader: 'uniform vec3 tint; varying float vY, vF; void main() { gl_FragColor = vec4(tint, 0.09 * vF * vF * smoothstep(0.0, 0.45, vY) * smoothstep(1.0, 0.7, vY)); }' }), wx + 0.45, wy - 0.75, back + 0.5, false);
++  beam.rotation.set(-0.35, 0, 0.55); beam.receiveShadow = false; beam.userData.noAO = true;
++  // things that stay behind the work: a shelf with jars, hanging tools, odds and ends at the ends of the bench
++  box(0.8, 0.04, 0.2, dark, 0.72, 1.85, back + 0.1);
++  for (const [i, c] of ['#7F9C8A', '#A8542F', '#C9A45A', '#56718C'].entries()) { const h = 0.16 + 0.1 * hash(i, 2), x = 0.43 + i * 0.19; rod(0.065, h, mat(c, 0.3), x, 1.87 + h / 2, back + 0.1); rod(0.05, 0.03, mat('#2B2B2E', 0.4, 0.8), x, 1.885 + h, back + 0.1); }
++  const steel = mat('#8E949B', 0.35, 0.9);
++  for (const [i, c] of ['#C0392B', '#E0A020', '#2E6DA4'].entries()) { const x = 0.55 + i * 0.17; rod(0.012, 0.3, steel, x, 1.47, back + 0.05); rod(0.035, 0.16, mat(c, 0.45), x, 1.68, back + 0.05); }
++  rod(0.075, 0.13, mat('#8C3B2A', 0.35, 0.4), -0.72, 0.965, -0.22); rod(0.05, 0.19, mat('#B8B2A0', 0.3, 0.7), -0.56, 0.995, -0.3);
++  box(0.24, 0.1, 0.18, mat('#2F4A5C', 0.45, 0.5), 0.68, 0.95, -0.2); box(0.24, 0.09, 0.05, steel, 0.68, 1.045, -0.25); box(0.24, 0.09, 0.05, steel, 0.68, 1.045, -0.15);
++  const file = rod(0.016, 0.34, steel, -0.62, 0.917, 0.2); file.rotation.set(0, 0.5, Math.PI / 2); const grip = rod(0.028, 0.13, mat('#D08A2E', 0.5), -0.413, 0.928, 0.087); grip.rotation.copy(file.rotation);
++  return { scene: sc, key: sun(sc, '#FFF1DE', 2.7, '#BFDCFF', 2.2), ao: 0.9 };
++}
+ /** a machine hall: long lamps overhead, big windows, dark corners. "color": wall, "floor" */
+ function workshop(w) {
+   const sc = new THREE.Scene(), strip = (x, a, b, s) => smooth(a - s, a, x) * (1 - smooth(b, b + s, x));
+   shopLight ||= surroundings((v) => { const az = Math.atan2(v.x, v.z) * 57.3, el = Math.asin(clamp(v.y, -1, 1)) * 57.3, dark = 0.05 + 0.12 * clamp(v.y + 0.35); let k = dark; if (v.y > 0.2) for (const x of [-1.1, -0.1, 0.9]) k += 3.4 * strip(v.x / v.y, x, x + 0.22, 0.05) * strip(Math.abs(v.z / v.y), -1, 2.2, 0.1); k += 3 * strip(az, -118, -68, 3) * strip(el, -4, 38, 3) * (Math.abs((az + 93) % 17) < 1 ? 0.2 : 1) + 2.6 * strip(az, 74, 104, 4) * strip(el, -6, 44, 4); return v.y < -0.1 ? [0.11, 0.105, 0.1] : [k, k * 1.01, k * 1.04]; });
++  if (w.bench) { sc.environment = shopLight; return benchShop(w, sc); }
+   const wall = C(w.color || '#3F5563'), back = -(w.depth || 3.2); sc.environment = shopLight; sc.environmentIntensity = 0.75; sc.background = wall.clone().multiplyScalar(0.5); sc.fog = new THREE.Fog(wall.clone().multiplyScalar(0.55), 7, 26);
+   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.receiveShadow = true; m.castShadow = z > back + 0.3 && y > 0.01; sc.add(m); return m; };
+   const floor = add(new THREE.PlaneGeometry(26, 26), look('concrete', w.floor || '#6C7072'), 0, 0, 0); floor.rotation.x = -Math.PI / 2; floor.material.roughness = 0.55; for (let i = -5; i <= 5; i++) { const l = add(new THREE.PlaneGeometry(0.012, 26), new THREE.MeshStandardMaterial({ color: '#4A4E50', roughness: 1 }), i * 1.6 + 0.8, 0.001, 0); l.rotation.x = -Math.PI / 2; l.castShadow = false; }
+diff --git a/.claude/skills/cinematic-studio/overlay/lighting.js b/.claude/skills/cinematic-studio/overlay/lighting.js
+index 70ca694..1efea5a 100644
+--- a/.claude/skills/cinematic-studio/overlay/lighting.js
++++ b/.claude/skills/cinematic-studio/overlay/lighting.js
+@@ -46,9 +46,9 @@ export function relight(W, name) {
+ export function threePoint(W) {
+   const sc = W.scene, old = []; sc.traverse((o) => { if (o.isDirectionalLight || o.isHemisphereLight) old.push(o); }); old.forEach((o) => o.removeFromParent());
+   const light = (color, x, y, z) => { const l = new THREE.DirectionalLight(color, 1); l.position.set(x, y, z); sc.add(l); return l; };
+-  const key = light('#FFF3E4', -2.4, 2.9, 1.9); key.castShadow = true; key.shadow.mapSize.set(SHADOW, SHADOW); key.shadow.radius = 6; key.shadow.bias = -0.0003; key.shadow.normalBias = 0.01; sc.add(key.target);
++  const key = light('#FFF3E4', -2.4, 2.9, 1.9); key.castShadow = true; key.shadow.mapSize.set(SHADOW, SHADOW); key.shadow.radius = 3; key.shadow.bias = -0.0003; key.shadow.normalBias = 0.01; sc.add(key.target);
+   const fill = light('#E6F0FF', 2.6, 1.2, 2.4), rim = light('#4FE0FF', 2.4, 2.2, -2.2), rim2 = light('#FFB45A', -2.6, 1.4, -2);
+   W.key = key;
+-  W.aimKey = (at, h) => { const r = Math.min(4, Math.max(0.15, h * 0.9)); key.target.position.copy(at); key.position.set(at.x - 2.4, at.y + 2.9, at.z + 1.9); Object.assign(key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: 12 }); key.shadow.camera.updateProjectionMatrix(); key.target.updateMatrixWorld(); };
++  W.aimKey = (at, h) => { const r = Math.min(4, Math.max(0.15, h * 0.65)); key.target.position.copy(at); key.position.set(at.x - 2.4, at.y + 2.9, at.z + 1.9); Object.assign(key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: 12 }); key.shadow.camera.updateProjectionMatrix(); key.target.updateMatrixWorld(); };
+   return { key, fill, rim, rim2 };
+ }
+diff --git a/.claude/skills/cinematic-studio/overlay/postfx.js b/.claude/skills/cinematic-studio/overlay/postfx.js
+index fa0902d..2a8a271 100644
+--- a/.claude/skills/cinematic-studio/overlay/postfx.js
++++ b/.claude/skills/cinematic-studio/overlay/postfx.js
+@@ -9,6 +9,15 @@ import { N8AOPostPass } from 'n8ao';
+ export const POST = { exposure: 1, tone: 'AGX', aoColor: '#3b0e16', aoRadius: 28, aoIntensity: 3.2, bloom: 0.35, bloomThreshold: 1.05, dof: 2.6 };
+ export const setPost = (s) => Object.assign(POST, s);
+ 
++// a dark studio with three softboxes, so brass and steel get long clean highlights. Only atmosphere "workshop_lamp" uses it
++export let softbox = null;
++function softboxes() {
++  const sc = new THREE.Scene(), box = (size, k, at, side) => { const m = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshBasicMaterial({ color: new THREE.Color(...k), side })); m.position.set(...at); sc.add(m); };
++  box([10, 10, 10], [0.16, 0.14, 0.12], [0, 0, 0], THREE.BackSide);
++  box([6, 0.1, 1.6], [7, 6.6, 6], [0, 4.8, 1]); box([0.1, 6, 1.1], [5, 4.4, 3.6], [-4.8, 0.5, 2]); box([0.1, 6, 0.7], [2.6, 3.2, 4.2], [4.8, 0.5, -1]);
++  return sc;
++}
++
+ // vignette, warmth, contrast, saturation and grain, as the old grade pass did them (on the display colour)
+ class GradeEffect extends Effect {
+   constructor() {
+@@ -27,8 +36,8 @@ class GradeEffect extends Effect {
+ export function makeEngine(canvas, { w = 1080, h = 1920, shadowSize = 2048 } = {}) {
+   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+   renderer.setSize(w, h, false); renderer.setPixelRatio(1); renderer.toneMapping = THREE.NoToneMapping;
+-  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
+-  const envMap = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
++  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.outputColorSpace = THREE.SRGBColorSpace;
++  const pmrem = new THREE.PMREMGenerator(renderer), envMap = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; softbox = pmrem.fromScene(softboxes(), 0.04).texture;
+   renderer.userData = { shadowSize };
+   const scene0 = new THREE.Scene(), cam0 = new THREE.PerspectiveCamera();
+   const composer = new EffectComposer(renderer, { frameBufferType: THREE.HalfFloatType, multisampling: 0 });
