@@ -18,10 +18,43 @@ function sun(sc, color, power, rim, rimPower) { const k = new THREE.DirectionalL
 const many = (geo, mat, n, put) => { const m = new THREE.InstancedMesh(geo, mat, n), o = new THREE.Object3D(); for (let i = 0; i < n; i++) { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.set(1, 1, 1); const c = put(o, i); o.updateMatrix(); m.setMatrixAt(i, o.matrix); if (c?.isColor) m.setColorAt(i, c); } m.castShadow = m.receiveShadow = true; m.frustumCulled = false; return m; };
 
 let shopLight;
+/** {"is": "workshop", "bench": true}: a wooden bench (top at y = 0.90, 1.8 x 0.8 m) in front of a plank wall with a window. "color": wall */
+function benchShop(w, sc) {
+  const back = -1.3, mat = (color, roughness = 0.7, metalness = 0) => new THREE.MeshStandardMaterial({ color, roughness, metalness });
+  const add = (geo, m, x, y, z, cast = z > back + 0.2 && y > 0.05) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.receiveShadow = true; o.castShadow = cast; sc.add(o); return o; };
+  const box = (sx, sy, sz, m, x, y, z, cast) => add(new THREE.BoxGeometry(sx, sy, sz), m, x, y, z, cast), rod = (r, len, m, x, y, z, cast) => add(new THREE.CylinderGeometry(r, r, len, 24), m, x, y, z, cast);
+  sc.background = C('#2A231C'); sc.fog = null;
+  const floor = add(new THREE.PlaneGeometry(26, 26), mat('#1E1712', 0.9), 0, 0, 0, false); floor.rotation.x = -Math.PI / 2;
+  const wall = w.color || '#D6BF9C'; for (let i = -24; i <= 24; i++) box(0.275, 6, 0.04, mat(C(wall).multiplyScalar(0.88 + 0.24 * hash(i, 7)), 0.9), i * 0.28, 3, back - 0.02, false);
+  const wood = look('wood', '#4A2D1A'), dark = look('wood', '#35200F');
+  box(1.8, 0.07, 0.8, wood, 0, 0.865, 0); box(1.66, 0.14, 0.03, dark, 0, 0.76, 0.33); box(1.66, 0.04, 0.66, dark, 0, 0.3, 0);
+  box(1.66, 0.83, 0.02, new THREE.MeshBasicMaterial({ color: '#070504' }), 0, 0.415, -0.32, false);   // closed back: the dark under the bench
+  for (const x of [-0.82, 0.82]) for (const z of [-0.32, 0.32]) box(0.09, 0.83, 0.09, dark, x, 0.415, z);
+  // window, high on the left, and the light that falls from it
+  const frame = mat('#3A2718', 0.6), wx = -0.72, wy = 2.2;
+  add(new THREE.PlaneGeometry(0.8, 1), new THREE.MeshBasicMaterial({ color: C('#BBD6F2').multiplyScalar(1.15) }), wx, wy, back + 0.01, false);
+  for (const x of [-0.43, 0, 0.43]) box(x ? 0.08 : 0.035, 1.08, 0.06, frame, wx + x, wy, back + 0.04);
+  for (const y of [-0.53, 0, 0.53]) box(0.94, y ? 0.08 : 0.035, 0.06, frame, wx, wy + y, back + 0.04);
+  box(1.02, 0.05, 0.14, frame, wx, wy - 0.59, back + 0.07);
+  const beam = add(new THREE.CylinderGeometry(0.34, 0.85, 2, 40, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { tint: { value: C('#FFE3B8') } },
+    vertexShader: 'varying float vY, vF; void main() { vec4 p = modelViewMatrix * vec4(position, 1.0); vY = uv.y; vF = abs(dot(normalize(normalMatrix * normal), normalize(-p.xyz))); gl_Position = projectionMatrix * p; }',
+    fragmentShader: 'uniform vec3 tint; varying float vY, vF; void main() { gl_FragColor = vec4(tint, 0.09 * vF * vF * smoothstep(0.0, 0.45, vY) * smoothstep(1.0, 0.7, vY)); }' }), wx + 0.45, wy - 0.75, back + 0.5, false);
+  beam.rotation.set(-0.35, 0, 0.55); beam.receiveShadow = false; beam.userData.noAO = true;
+  // things that stay behind the work: a shelf with jars, hanging tools, odds and ends at the ends of the bench
+  box(0.8, 0.04, 0.2, dark, 0.72, 1.85, back + 0.1);
+  for (const [i, c] of ['#7F9C8A', '#A8542F', '#C9A45A', '#56718C'].entries()) { const h = 0.16 + 0.1 * hash(i, 2), x = 0.43 + i * 0.19; rod(0.065, h, mat(c, 0.3), x, 1.87 + h / 2, back + 0.1); rod(0.05, 0.03, mat('#2B2B2E', 0.4, 0.8), x, 1.885 + h, back + 0.1); }
+  const steel = mat('#8E949B', 0.35, 0.9);
+  for (const [i, c] of ['#C0392B', '#E0A020', '#2E6DA4'].entries()) { const x = 0.55 + i * 0.17; rod(0.012, 0.3, steel, x, 1.47, back + 0.05); rod(0.035, 0.16, mat(c, 0.45), x, 1.68, back + 0.05); }
+  rod(0.075, 0.13, mat('#8C3B2A', 0.35, 0.4), -0.72, 0.965, -0.22); rod(0.05, 0.19, mat('#B8B2A0', 0.3, 0.7), -0.56, 0.995, -0.3);
+  box(0.24, 0.1, 0.18, mat('#2F4A5C', 0.45, 0.5), 0.68, 0.95, -0.2); box(0.24, 0.09, 0.05, steel, 0.68, 1.045, -0.25); box(0.24, 0.09, 0.05, steel, 0.68, 1.045, -0.15);
+  const file = rod(0.016, 0.34, steel, -0.62, 0.917, 0.2); file.rotation.set(0, 0.5, Math.PI / 2); const grip = rod(0.028, 0.13, mat('#D08A2E', 0.5), -0.413, 0.928, 0.087); grip.rotation.copy(file.rotation);
+  return { scene: sc, key: sun(sc, '#FFF1DE', 2.7, '#BFDCFF', 2.2), ao: 0.9 };
+}
 /** a machine hall: long lamps overhead, big windows, dark corners. "color": wall, "floor" */
 function workshop(w) {
   const sc = new THREE.Scene(), strip = (x, a, b, s) => smooth(a - s, a, x) * (1 - smooth(b, b + s, x));
   shopLight ||= surroundings((v) => { const az = Math.atan2(v.x, v.z) * 57.3, el = Math.asin(clamp(v.y, -1, 1)) * 57.3, dark = 0.05 + 0.12 * clamp(v.y + 0.35); let k = dark; if (v.y > 0.2) for (const x of [-1.1, -0.1, 0.9]) k += 3.4 * strip(v.x / v.y, x, x + 0.22, 0.05) * strip(Math.abs(v.z / v.y), -1, 2.2, 0.1); k += 3 * strip(az, -118, -68, 3) * strip(el, -4, 38, 3) * (Math.abs((az + 93) % 17) < 1 ? 0.2 : 1) + 2.6 * strip(az, 74, 104, 4) * strip(el, -6, 44, 4); return v.y < -0.1 ? [0.11, 0.105, 0.1] : [k, k * 1.01, k * 1.04]; });
+  if (w.bench) { sc.environment = shopLight; return benchShop(w, sc); }
   const wall = C(w.color || '#3F5563'), back = -(w.depth || 3.2); sc.environment = shopLight; sc.environmentIntensity = 0.75; sc.background = wall.clone().multiplyScalar(0.5); sc.fog = new THREE.Fog(wall.clone().multiplyScalar(0.55), 7, 26);
   const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.receiveShadow = true; m.castShadow = z > back + 0.3 && y > 0.01; sc.add(m); return m; };
   const floor = add(new THREE.PlaneGeometry(26, 26), look('concrete', w.floor || '#6C7072'), 0, 0, 0); floor.rotation.x = -Math.PI / 2; floor.material.roughness = 0.55; for (let i = -5; i <= 5; i++) { const l = add(new THREE.PlaneGeometry(0.012, 26), new THREE.MeshStandardMaterial({ color: '#4A4E50', roughness: 1 }), i * 1.6 + 0.8, 0.001, 0); l.rotation.x = -Math.PI / 2; l.castShadow = false; }

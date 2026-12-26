@@ -39,7 +39,7 @@ The new lock model and the templates have **not** been scored. No video was rend
 ## Remaining
 
 ### A. Finish Proof 1 (lock, three shots)
-1. **Workbench and studio light.** `lighting.js` and `postfx.js` of [wip-look-bench.patch](wip-look-bench.patch) are already in. Still missing are the bench (`lands.js`) and the softbox hookup (`atmosphere.js`). The whole patch no longer applies; use `git apply --include='*/overlay/atmosphere.js' --include='*/overlay/lands.js' docs/handoff/wip-look-bench.patch`. Nobody has viewed a render. Needed: `{"is": "workshop", "bench": true}`, bench top at y = 0.90 m, back wall with window, median luma 0.44 to 0.52, near-black 4 to 12%.
+1. **Workbench and studio light.** The code of [wip-look-bench.patch](wip-look-bench.patch) is applied but **nobody has viewed a render**; if it looks worse, revert that commit. Needed: `{"is": "workshop", "bench": true}`, bench top at y = 0.90 m, back wall with window, median luma 0.44 to 0.52, near-black 4 to 12%.
 2. Run the three templates on the lock. Only `tpl_cutaway_solid` has been rendered (with the old lock). `tpl_blocked_attempt` and `tpl_align_and_release` have never been rendered.
 3. Template camera fixes: wide shots make the lock small. At fill 0 use `"look": ["lock.body","lock.key","lock.bolt"], "size": "fit", "from": [40, 14]`.
 4. A beat added after expansion gets no camera until `_tpl` is deleted from the scene.
