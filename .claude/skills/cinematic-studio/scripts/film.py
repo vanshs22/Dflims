@@ -9,6 +9,7 @@
   film.py object <name> <thing>   one object of the cast by itself: from all sides, open, running -> review/object-<thing>.jpg
   film.py voice <name>      speak the script and time every word
   film.py scroll <name>     second-by-second sheet for ten test viewers -> review/scroll.txt; run again to collect their reasons
+  film.py scene <name> <i>  one scene (1 = first): every "heroes" thing big enough, and a 3-frame strip -> review/scenes/scene_<i>.png
   film.py look <name>       one picture per beat -> review/look.jpg, plus framing problems
   film.py mute <name>       the film as wordless pictures -> review/mute.jpg, for someone who has not read the script
   film.py contact <name>    one still per beat, 1080x1920, no captions -> review/qa_contact_clean.png and qa_contact_labeled.png, then triplets
@@ -758,7 +759,9 @@ if __name__ == '__main__':
         if g: shutil.copy(g, P / 'script-given.txt')
         print(f'fill in {P}/story.md first, then replace every line and picture of film.json: the starter shows the form, not your story. film.py crew {name} says who does what next'); sys.exit()
     if not (P / 'film.json').exists(): sys.exit(f'there is no project "{name}" yet. Make it: film.py new {name} --shape ' + ' | '.join(SHAPES) + ' (which one: references/story.md, step 3)')
-    F = json.loads((P / 'film.json').read_text()); F['_dir'] = name; sync(P); none = unpack(F)
+    F = json.loads((P / 'film.json').read_text()); was = json.dumps(F); import shot_templates; none = shot_templates.expand(F)   # "template" scenes become plain fields
+    if json.dumps(F) != was: (P / 'film.json').write_text(json.dumps(F, indent=1))
+    F['_dir'] = name; sync(P); none += unpack(F)
     if mode == 'crew': crew(P, F); sys.exit()
     if mode == 'brief': brief(P, ' '.join(a[2:])); sys.exit()   # before the name checks: a half-made film.json still has jobs
     bad = none + (name_problems(F, STUDIO / 'assets/shared') + field_problems(F) if not none else [])
@@ -767,7 +770,7 @@ if __name__ == '__main__':
     if mode == 'check' and (P / 'director_plan.json').exists():
         import director_check
         if lock := director_check.check(P): print('\n'.join('- ' + b for b in lock)); sys.exit('LOGIC LOCK FAILS: fix director_plan.json before any 3D work')
-    if mode in ('voice', 'look', 'preview', 'final') and not os.environ.get('NOGATE'):
+    if mode in ('voice', 'look', 'preview', 'final', 'scene') and not os.environ.get('NOGATE'):
         who, w = turn(P, F)
         if who in ('Researcher', 'Scriptwriter', 'Director'): print('\n'.join('- missing: ' + x for x in w)); sys.exit(f'NOT YET: the {who.lower()} has not done the job. Pictures are built on the story, not before it. film.py crew {name}')
     if mode == 'object':
@@ -792,10 +795,13 @@ if __name__ == '__main__':
         print(run([sys.executable, SKILL / 'scripts/timing.py', P], P).strip())
         print(run([sys.executable, STUDIO / 'scripts/words.py', P], P, HF_HUB_OFFLINE='1').strip()[-300:]); stamp.write_text(spoken)   # offline: the model on disk, or words.py says it estimates
     if mode == 'scroll': sys.exit(0 if scroll(P, F) else 1)
-    if mode in ('look', 'contact', 'triplets', 'final'): import telemetry; telemetry.write(P, F, run)   # camera_log.json, data/scene_telemetry.json
+    if mode in ('look', 'contact', 'triplets', 'final', 'scene'): import telemetry; telemetry.write(P, F, run)   # camera_log.json, data/scene_telemetry.json
     if mode == 'look' and look(P, F): sys.exit(1)
     if mode == 'contact': import telemetry; telemetry.contact(P, run)
     if mode in ('contact', 'triplets'): import telemetry; telemetry.triplets(P, run)
+    if mode == 'scene':
+        if len(a) < 3 or not a[2].isdigit(): sys.exit('which scene? film.py scene <name> <i>  (1 = first)')
+        if not shot_templates.scene_check(P, F, int(a[2]), run): sys.exit(1)
     if mode == 'mute': mute(P, F)
     if mode == 'frames' and frames(P): sys.exit(1)
     if mode == 'listen': listen(P, F)
