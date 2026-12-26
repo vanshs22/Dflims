@@ -46,9 +46,9 @@ export function relight(W, name) {
 export function threePoint(W) {
   const sc = W.scene, old = []; sc.traverse((o) => { if (o.isDirectionalLight || o.isHemisphereLight) old.push(o); }); old.forEach((o) => o.removeFromParent());
   const light = (color, x, y, z) => { const l = new THREE.DirectionalLight(color, 1); l.position.set(x, y, z); sc.add(l); return l; };
-  const key = light('#FFF3E4', -2.4, 2.9, 1.9); key.castShadow = true; key.shadow.mapSize.set(SHADOW, SHADOW); key.shadow.radius = 6; key.shadow.bias = -0.0003; key.shadow.normalBias = 0.01; sc.add(key.target);
+  const key = light('#FFF3E4', -2.4, 2.9, 1.9); key.castShadow = true; key.shadow.mapSize.set(SHADOW, SHADOW); key.shadow.radius = 3; key.shadow.bias = -0.0003; key.shadow.normalBias = 0.01; sc.add(key.target);
   const fill = light('#E6F0FF', 2.6, 1.2, 2.4), rim = light('#4FE0FF', 2.4, 2.2, -2.2), rim2 = light('#FFB45A', -2.6, 1.4, -2);
   W.key = key;
-  W.aimKey = (at, h) => { const r = Math.min(4, Math.max(0.15, h * 0.9)); key.target.position.copy(at); key.position.set(at.x - 2.4, at.y + 2.9, at.z + 1.9); Object.assign(key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: 12 }); key.shadow.camera.updateProjectionMatrix(); key.target.updateMatrixWorld(); };
+  W.aimKey = (at, h) => { const r = Math.min(4, Math.max(0.15, h * 0.65)); key.target.position.copy(at); key.position.set(at.x - 2.4, at.y + 2.9, at.z + 1.9); Object.assign(key.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: 12 }); key.shadow.camera.updateProjectionMatrix(); key.target.updateMatrixWorld(); };
   return { key, fill, rim, rim2 };
 }
