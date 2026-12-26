@@ -1,0 +1,6 @@
+# Reveal window, other verbs
+
+  - `reveal`: a round, soft-edged glass window in the skin and clothes, to show what is wrong inside. `{"who": "man", "act": "reveal", "part": "belly", "inside": "gut", "press": "R"}`. `part`: any place on the person (head, chest, belly, handL, thighR, ...). `inside`: `gut` (default), `bones`, or the name of a thing in the scene's cast (any prop, model or shape; give it `"hidden": true`, it is shrunk into the window) or of an `organ` cast entry (stays at its true place: chest or belly). `spot`: a pulsing red trouble spot (on by default with `gut`). `press`: "R" or "L", that hand rests beside the window; use the other side's hand for an arm, and no hand reaches a leg of a standing person. `amount` 0 closes it. For the reaction add pose `hurt` and face `pain` (or `strain`). A head window makes the whole face and hair go: show the face first, then the window. A long thin thing can stick out of an arm or leg: keep those insides small.
+  - nerve, vessels, air, windpipe: flow, stop, squeeze, release, storm, calm, show, hide, grow, colour, bulge, tear, heal
+  - sprays: burst, stream, stop, colour. Organs: show, hide, grow, colour, clear, pulse, calm
+  - Every `colour`, `face`, `pose`, `look` and `move` says where it goes with `to`. `film.py check` names a field that an action does not know.

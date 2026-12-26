@@ -1,0 +1,8 @@
+# Gut tube
+
+  - `gut`: a soft thick-walled tube of living tissue (bowel, gullet, vessel wall close up). `path` [[x, y, z], ...] from its `at`, `radius` of the hollow (default 0.1; a list such as [0.04, 0.12, 0.06] spreads along the path into bulges), `wall` (0.4 × the widest radius), `"shape": "gullet"` (ribbed food pipe, 1 m long) or `"stomach"` (J-shaped bag, `fluid` 0 to 1 of its height in amber; both bring their own path, anything you give wins), `window`: degrees cut open towards the lens (130 is good), or {"open", "from", "to" (0 to 1 along it), "face" [x, y, z]}; the cut edge shows mucosa, muscle and serosa. `"sss": true` lets light shine through thin wall (slower; for a real GPU). Verbs, each with `on`, `over`, `amount` (0 to 1, 0 undoes):
+    - `peristalsis`: rings of squeeze run along it, `speed` waves a second.
+    - `pinch`: the wall is drawn `toward` another gut's name or a point [x, y, z] and pressed flat there. For two loops crushed together give each one `pinch` toward the other. `at` (0 to 1) picks the place when there is no `toward`.
+    - `ischemia`: starts at the clamp contact only and spreads out as a round patch: 0 to 0.35 a pale blanched ring round the contact, 0.35 to 0.75 the capillary pulse stops and dark plum spreads outward, 0.75 to 1 a dead dark centre that goes soft and, above 0.92, tears open by itself. Take 2 s or more.
+    - `tear`: a ragged hole with everted red lips opens towards the lens, dark inside. The window closes round that spot at the first `ischemia` or `tear` key, so the hole is in whole wall; put that key on a cut, and show what is inside before it.
+    - Look at `"loop.pinch"` for the squeezed spot. Two U-shaped loops read as two when a gap about one `radius` wide is left between their outer walls.

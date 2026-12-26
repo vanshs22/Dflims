@@ -1,0 +1,22 @@
+# Learned from failed frames
+
+- Show the cause, not just the result. A pinched nerve was missed until a red arrow pressed on it.
+- Open one limb, not the whole body, for a close look. Leave the part that pushes solid.
+- Keep hands and props out of the way of the thing that matters.
+- A colour change must finish while the camera is still on it.
+- Cuts are cheap and clear; long flying moves are not. A face in the middle of a fast move is never seen.
+- Move a sitting person forward when they stand, or they stand inside the chair.
+- End on the first picture, so the short loops.
+- Show the whole thing before the close view of a part, or nobody knows what they are looking at.
+- A small object in space must stay inside the frame and above the captions for the whole shot. Look at the last picture of the shot, not only the first.
+- Breath and smoke need a `size` near 0.01 beside a face. Larger hides the face.
+- Verbs on things make a small sound; `"sfx": false` keeps one quiet. Cuts make none. Build the sound of each moment on purpose.
+- A tear or crash lands harder after a short `quiet`.
+- An organ or tube seen close needs the skin over it open: use `bust`, not `head`, for anything below the chin.
+- Another person's hand (a doctor's glove) is a second `person` standing just out of the picture, with `touch`.
+- The hand that holds the nose hides the face: film from the other side.
+- A swollen neck under a collar needs the finger on bare skin above it.
+- Two people from one model look like twins: give one an `outfit`, `cap` and `mask`.
+- Air is invisible: `flow` on `air` or `windpipe` draws arrowheads. A negative `speed` turns them around, so "it had nowhere to go, so it went back" needs no words.
+- With `"cut": true` the camera jumps exactly on its word. What the new picture needs goes in its `set`.
+- The odd effect first, then its cause: "it crackled, because air had leaked under his skin".

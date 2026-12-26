@@ -1,0 +1,4 @@
+# Swallowed tract and leak
+
+  - `leak`: what comes out of a tear: thick amber-green drops that sag on a strand and fall, and sharp specks. `"stick": "loop.hole"`; `fill` 0 to 1 starts it. Use it for any fluid leaving a hole, never a spray or a cone.
+  - `tract`: the whole way of a swallowed thing as one tube: pharynx, gullet, stomach (amber fluid; a bead leaves the gullet, falls through the air and meets the surface with a ripple and small bubbles), pylorus, five coils of small intestine at three depths with circular folds, dim loops behind. One flat window faces +z along all of it, in front of the centreline, so beads lie inside a deep half-pipe. `at` is its middle; it is 2.5 m tall at `unit` 0.24 (metres per unit; do not use `size`), so give `at` a height of 1.5. `fluid` 0 to 1, `window` degrees, `wall`. Keep one tract through a scene and move the camera, so the picture never jumps to another organ. Verbs `peristalsis`, `ischemia`, `tear` as for a `gut`, and:
